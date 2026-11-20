@@ -32,7 +32,10 @@ function NotFoundCard() {
       <CardHeader>
         <CardTitle>Halaman tidak ditemukan</CardTitle>
         <CardDescription>
-          <Link to="/summary" className="underline underline-offset-4">
+          <Link
+            to="/summary"
+            className="text-link underline underline-offset-4"
+          >
             Kembali ke Ringkasan
           </Link>
         </CardDescription>
