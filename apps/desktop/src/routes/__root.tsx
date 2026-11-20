@@ -1,51 +1,74 @@
-import { useRef } from "react";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { type QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
-  HeadContent,
   Link,
   Outlet,
   useMatches,
   type StaticDataRouteOption,
 } from "@tanstack/react-router";
 import { ChartPie, List, Settings, ShieldAlert } from "lucide-react";
-import { appVersionQueryOptions } from "@/app/api";
+import type { ParseKeysWithoutVariables } from "i18next";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 
 const navigationItems = [
-  { to: "/summary", label: "Ringkasan", icon: ChartPie },
-  { to: "/events", label: "Event", icon: List },
-  { to: "/risk", label: "Risiko", icon: ShieldAlert },
-  { to: "/settings", label: "Pengaturan", icon: Settings },
+  { to: "/summary", label: "nav.summary", icon: ChartPie },
+  { to: "/events", label: "nav.events", icon: List },
+  { to: "/risk", label: "nav.risk", icon: ShieldAlert },
+  { to: "/settings", label: "nav.settings", icon: Settings },
 ] as const;
 
-function pageTitle(matches: { staticData: StaticDataRouteOption }[]) {
+const firstHalf = Math.ceil(navigationItems.length / 2);
+
+function pageTitle(
+  matches: { staticData: StaticDataRouteOption }[],
+): ParseKeysWithoutVariables {
   return (
     matches
       .map((match) => match.staticData.title)
       .filter(Boolean)
-      .at(-1) ?? "Halaman tidak ditemukan"
+      .at(-1) ?? "errors.notFound.title"
   );
 }
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
-  head: ({ matches }) => ({
-    meta: [{ title: `${pageTitle(matches)} | zeNitH` }],
-  }),
   component: RootLayout,
 });
 
 function RootLayout() {
-  const title = useMatches({ select: pageTitle });
-  const appVersion = useQuery(appVersionQueryOptions);
+  const { t } = useTranslation();
+  const title = t(useMatches({ select: pageTitle }));
   const contentHeading = useRef<HTMLHeadingElement>(null);
 
+  useEffect(() => {
+    document.title = `${title} | zeNitH`;
+  }, [title]);
+
+  const navigationLink = ({
+    to,
+    label,
+    icon: Icon,
+  }: (typeof navigationItems)[number]) => (
+    <Button
+      key={to}
+      asChild
+      variant="ghost"
+      className="nav-pill h-9 gap-0 rounded-full px-2.5 aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground forced-colors:aria-[current=page]:border-2"
+    >
+      <Link to={to}>
+        <Icon />
+        <span className="nav-pill-label">
+          <span className="ps-1.5">{t(label)}</span>
+        </span>
+      </Link>
+    </Button>
+  );
+
   return (
-    <div className="flex h-screen bg-background text-foreground">
-      <HeadContent />
+    <div className="flex h-screen flex-col bg-background pt-3 text-foreground">
       <a
         href="#content"
         onClick={(event) => {
@@ -54,48 +77,38 @@ function RootLayout() {
         }}
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
-        Lewati ke konten utama
+        {t("shell.skipLink")}
       </a>
-      <div className="flex w-56 shrink-0 flex-col gap-4 border-r bg-sidebar bg-linear-to-b from-sidebar to-sidebar-end p-4 text-sidebar-foreground">
-        <span className="brand-lockup px-2 py-1 text-[2rem] text-foreground">
-          <span aria-hidden="true" className="brand-mark" />
-          <span className="brand-wordmark">zenith</span>
-        </span>
-        <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
-          {navigationItems.map(({ to, label, icon: Icon }) => (
-            <Button
-              key={to}
-              asChild
-              variant="ghost"
-              className="justify-start aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--sidebar-primary)] forced-colors:aria-[current=page]:border-s-4"
-            >
-              <Link to={to}>
-                <Icon />
-                {label}
-              </Link>
-            </Button>
-          ))}
-        </nav>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between px-6">
+      <nav
+        aria-label={t("nav.label")}
+        className="pointer-events-none z-40 grid grid-cols-[1fr_auto_1fr] text-card-foreground drop-shadow-lg"
+      >
+        <div className="pointer-events-auto flex items-center gap-1 justify-self-end rounded-s-full border-y border-s bg-card py-1.5 ps-1.5 pe-1">
+          {navigationItems.slice(0, firstHalf).map(navigationLink)}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-auto flex items-center border-y bg-card px-2 text-2xl"
+        >
+          <span className="brand-mark brand-mark--nav" />
+        </div>
+        <div className="pointer-events-auto flex items-center gap-1 justify-self-start rounded-e-full border-y border-e bg-card py-1.5 ps-1 pe-1.5">
+          {navigationItems.slice(firstHalf).map(navigationLink)}
+        </div>
+      </nav>
+      <main className="min-h-0 flex-1 overflow-auto">
+        <div className="relative mx-auto max-w-5xl p-6">
           <h1
             id="content"
             ref={contentHeading}
             tabIndex={-1}
-            className="text-base font-medium"
+            className="mb-4 text-xl font-medium"
           >
             {title}
           </h1>
-          <span className="text-sm text-muted-foreground">
-            v{appVersion.data ?? "-"}
-          </span>
-        </header>
-        <Separator />
-        <main className="flex-1 overflow-auto p-6">
           <Outlet />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
