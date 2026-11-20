@@ -6,4 +6,182 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("app_version", undefined, options),
+	getConnectionSettings: (options?: InvokeOptions) => __TAURI_INVOKE<ConnectionSettingsDto>("get_connection_settings", undefined, options),
+	saveConnectionSettings: (settings: ConnectionSettingsInput, password: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("save_connection_settings", { settings, password }, options),
+	healthCheck: (options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("health_check", undefined, options),
+	getSummary: (options?: InvokeOptions) => __TAURI_INVOKE<SummaryDto_Serialize>("get_summary", undefined, options),
+	listEvents: (filter: EventFilterInput_Deserialize, page: number, size: number, options?: InvokeOptions) => __TAURI_INVOKE<EventPageDto_Serialize>("list_events", { filter, page, size }, options),
+	getEvent: (seq: number, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("get_event", { seq }, options),
+	verifyLedger: (options?: InvokeOptions) => __TAURI_INVOKE<VerificationDto_Serialize>("verify_ledger", undefined, options),
 };
+
+/* Types */
+export type CommandError = {
+	kind: CommandErrorKind,
+	message: string,
+};
+
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal";
+
+export type ConnectionSettingsDto = {
+	host: string,
+	port: number,
+	database: string,
+	user: string,
+	has_password: boolean,
+};
+
+export type ConnectionSettingsInput = {
+	host: string,
+	port: number,
+	database: string,
+	user: string,
+};
+
+export type EventDto = EventDto_Serialize | EventDto_Deserialize;
+
+export type EventDto_Deserialize = {
+	seq: number,
+	event_type: string,
+	asset?: string | null,
+	quantity?: string | null,
+	price_usd?: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note?: string | null,
+	reverses_seq?: number | null,
+	reversed_by?: number | null,
+	event_id?: string | null,
+	occurred_at?: string | null,
+	recorded_at?: string | null,
+	source?: string | null,
+	leaf_hash: string,
+	chain_hash: string,
+};
+
+export type EventDto_Serialize = {
+	seq: number,
+	event_type: string,
+	asset: string | null,
+	quantity: string | null,
+	price_usd: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note: string | null,
+	reverses_seq: number | null,
+	reversed_by: number | null,
+	event_id: string | null,
+	occurred_at: string | null,
+	recorded_at: string | null,
+	source: string | null,
+	leaf_hash: string,
+	chain_hash: string,
+};
+
+export type EventFilterInput = EventFilterInput_Serialize | EventFilterInput_Deserialize;
+
+export type EventFilterInput_Deserialize = {
+	event_types: string[],
+	asset?: string | null,
+	occurred_from?: string | null,
+	occurred_to?: string | null,
+	note_contains?: string | null,
+};
+
+export type EventFilterInput_Serialize = {
+	event_types: string[],
+	asset: string | null,
+	occurred_from: string | null,
+	occurred_to: string | null,
+	note_contains: string | null,
+};
+
+export type EventPageDto = EventPageDto_Serialize | EventPageDto_Deserialize;
+
+export type EventPageDto_Deserialize = {
+	items: EventDto_Deserialize[],
+	total: number,
+	page: number,
+	size: number,
+};
+
+export type EventPageDto_Serialize = {
+	items: EventDto_Serialize[],
+	total: number,
+	page: number,
+	size: number,
+};
+
+export type HealthDto = HealthDto_Serialize | HealthDto_Deserialize;
+
+export type HealthDto_Deserialize = {
+	status: HealthStatus,
+	detail?: string | null,
+};
+
+export type HealthDto_Serialize = {
+	status: HealthStatus,
+	detail: string | null,
+};
+
+export type HealthStatus = "connected" | "not_configured" | "unreachable";
+
+export type PositionDto = PositionDto_Serialize | PositionDto_Deserialize;
+
+export type PositionDto_Deserialize = {
+	asset: string,
+	quantity: string,
+	cost: string,
+	average_cost?: string | null,
+};
+
+export type PositionDto_Serialize = {
+	asset: string,
+	quantity: string,
+	cost: string,
+	average_cost: string | null,
+};
+
+export type SummaryDto = SummaryDto_Serialize | SummaryDto_Deserialize;
+
+export type SummaryDto_Deserialize = {
+	cash: string,
+	capital: string,
+	realized_pnl: string,
+	positions: PositionDto_Deserialize[],
+	event_count: number,
+	head_seq?: number | null,
+	head_chain_hash?: string | null,
+};
+
+export type SummaryDto_Serialize = {
+	cash: string,
+	capital: string,
+	realized_pnl: string,
+	positions: PositionDto_Serialize[],
+	event_count: number,
+	head_seq: number | null,
+	head_chain_hash: string | null,
+};
+
+export type VerificationDto = VerificationDto_Serialize | VerificationDto_Deserialize;
+
+export type VerificationDto_Deserialize = {
+	status: VerificationStatus,
+	head_seq?: number | null,
+	head_chain_hash?: string | null,
+	checked_at: string,
+	tampered_seq?: number | null,
+	reason?: string | null,
+};
+
+export type VerificationDto_Serialize = {
+	status: VerificationStatus,
+	head_seq: number | null,
+	head_chain_hash: string | null,
+	checked_at: string,
+	tampered_seq: number | null,
+	reason: string | null,
+};
+
+export type VerificationStatus = "ok" | "tampered";
