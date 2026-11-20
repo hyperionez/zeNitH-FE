@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EventsPage } from "@/features/events/EventsPage";
+import { validateEventSearch } from "@/features/events/search";
 
 export const Route = createFileRoute("/events")({
   staticData: { title: "page.events.title" },
-  component: EventsPage,
+  validateSearch: validateEventSearch,
 });
