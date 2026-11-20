@@ -79,7 +79,7 @@ describe("launch splash", () => {
     expect(appIsInert()).toBe(true);
     expect(animate).toHaveBeenCalled();
 
-    advance(2999);
+    advance(4199);
     expect(splash()).not.toBeNull();
 
     advance(1);
@@ -87,7 +87,7 @@ describe("launch splash", () => {
     expect(appIsInert()).toBe(false);
   });
 
-  it("skips the ripple without WebGL and still shatters and finishes", () => {
+  it("keeps the mark without WebGL and fades out at the end", () => {
     preferReducedMotion(false);
     vi.stubGlobal(
       "Image",
@@ -110,19 +110,21 @@ describe("launch splash", () => {
         set: () => true,
       },
     );
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((
-      contextId: string,
-    ) => (contextId === "2d" ? fakeContext2d : null)) as never);
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation(((contextId: string) =>
+        contextId === "2d" ? fakeContext2d : null) as never);
     renderGate();
 
-    advance(1900);
-    expect(splash()).toHaveAttribute("data-phase", "");
-    expect(document.querySelector(".splash-ripple")).toBeNull();
+    advance(1800);
+    expect(getContext).toHaveBeenCalledWith("webgl2", expect.anything());
+    expect(splash()).not.toHaveAttribute("data-phase");
 
-    advance(300);
-    expect(splash()).toHaveAttribute("data-phase", "shatter");
+    advance(2399);
+    expect(splash()).not.toBeNull();
+    expect(splash()).not.toHaveAttribute("data-phase");
 
-    advance(800);
+    advance(1);
     expect(splash()).toBeNull();
     expect(appIsInert()).toBe(false);
   });
