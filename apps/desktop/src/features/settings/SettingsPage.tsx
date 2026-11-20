@@ -1,7 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { appVersionQueryOptions } from "@/app/api";
+import { errorMessageKey } from "@/app/errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  connectionSettingsQueryOptions,
+  useSaveConnectionSettings,
+} from "./api";
+import { ConnectionForm } from "./ConnectionForm";
 import { ThemeToggle } from "./ThemeToggle";
 
 const languages = [
@@ -12,12 +19,28 @@ const languages = [
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const appVersion = useQuery(appVersionQueryOptions);
+  const settings = useQuery(connectionSettingsQueryOptions);
+  const connection = useSaveConnectionSettings();
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="absolute top-6 right-6">
+      <div className="flex justify-end">
         <ThemeToggle />
       </div>
+      {settings.isError ? (
+        <p role="alert" className="flex items-center gap-1 text-destructive">
+          <CircleAlert className="size-4 shrink-0" />
+          {t("settings.connection.loadError")}{" "}
+          {t(errorMessageKey(settings.error))}
+        </p>
+      ) : null}
+      <ConnectionForm
+        settings={settings.data}
+        pending={connection.isPending}
+        health={connection.data}
+        error={connection.error}
+        onSubmit={connection.save}
+      />
       <Card>
         <CardContent>
           <fieldset className="flex flex-col gap-2">
