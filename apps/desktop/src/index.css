@@ -23,6 +23,8 @@
   --font-sans: "Geist Variable", sans-serif;
   --font-wordmark: "Lexend Variable", sans-serif;
   --color-link: var(--link);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
   --color-sidebar-end: var(--sidebar-end);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -125,9 +127,11 @@
     color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 10%)
   );
   --input: light-dark(
-    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 16%),
-    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 18%)
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 45%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 42%)
   );
+  --gain: light-dark(oklch(0.48 0.12 160), oklch(0.78 0.16 158));
+  --loss: light-dark(oklch(0.52 0.19 27), oklch(0.72 0.17 22));
   --ring: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
   --link: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
   --chart-1: oklch(0.87 0 0);
