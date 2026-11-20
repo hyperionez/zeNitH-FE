@@ -1,7 +1,12 @@
 use std::error::Error;
 
-use tauri::Wry;
+use tauri::{Manager, Wry};
 use tauri_specta::{Builder, collect_commands};
+
+mod commands;
+mod dto;
+mod error;
+mod settings;
 
 #[cfg(debug_assertions)]
 const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts");
@@ -13,7 +18,16 @@ fn app_version() -> String {
 }
 
 fn specta_builder() -> Builder<Wry> {
-    Builder::<Wry>::new().commands(collect_commands![app_version])
+    Builder::<Wry>::new().commands(collect_commands![
+        app_version,
+        commands::get_connection_settings,
+        commands::save_connection_settings,
+        commands::health_check,
+        commands::get_summary,
+        commands::list_events,
+        commands::get_event,
+        commands::verify_ledger,
+    ])
 }
 
 pub fn run() -> Result<(), Box<dyn Error>> {
@@ -24,6 +38,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .invoke_handler(builder.invoke_handler())
+        .setup(|app| {
+            let config_dir = app.path().app_config_dir()?;
+            app.manage(commands::AppState::new(config_dir));
+            Ok(())
+        })
         .run(tauri::generate_context!())?;
     Ok(())
 }
