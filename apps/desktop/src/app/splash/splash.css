@@ -19,7 +19,7 @@
   opacity: 0;
 }
 
-.splash[data-phase="shatter"] {
+.splash[data-phase="dissolve"] {
   background-color: transparent;
 }
 
@@ -64,25 +64,19 @@
   }
 }
 
-.splash-ripple,
-.splash-fragments {
+.splash-scene {
   position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   visibility: hidden;
 }
 
-.splash-fragments {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.splash[data-phase="ripple"] .splash-ripple,
-.splash[data-phase="shatter"] .splash-fragments {
+.splash[data-phase] .splash-scene {
   visibility: visible;
 }
 
-.splash[data-phase="ripple"] .splash-mark,
-.splash[data-phase="shatter"] .splash-lockup {
+.splash[data-phase] .splash-lockup {
   visibility: hidden;
 }
