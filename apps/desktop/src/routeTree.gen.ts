@@ -14,6 +14,8 @@ import { Route as EventsRouteImport } from './routes/events'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
+import { Route as EventsIndexRouteImport } from './routes/events.index'
+import { Route as EventsSeqRouteImport } from './routes/events.$seq'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,40 +42,70 @@ const SummaryRoute = SummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventsIndexRoute = EventsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EventsRoute,
+} as any)
+const EventsSeqRoute = EventsSeqRouteImport.update({
+  id: '/$seq',
+  path: '/$seq',
+  getParentRoute: () => EventsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/events': typeof EventsRoute
+  '/events': typeof EventsRouteWithChildren
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/events/$seq': typeof EventsSeqRoute
+  '/events/': typeof EventsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/events': typeof EventsRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/events/$seq': typeof EventsSeqRoute
+  '/events': typeof EventsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/events': typeof EventsRoute
+  '/events': typeof EventsRouteWithChildren
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/events/$seq': typeof EventsSeqRoute
+  '/events/': typeof EventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/events' | '/risk' | '/settings' | '/summary'
+  fullPaths:
+    | '/'
+    | '/events'
+    | '/risk'
+    | '/settings'
+    | '/summary'
+    | '/events/$seq'
+    | '/events/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/events' | '/risk' | '/settings' | '/summary'
-  id: '__root__' | '/' | '/events' | '/risk' | '/settings' | '/summary'
+  to: '/' | '/risk' | '/settings' | '/summary' | '/events/$seq' | '/events'
+  id:
+    | '__root__'
+    | '/'
+    | '/events'
+    | '/risk'
+    | '/settings'
+    | '/summary'
+    | '/events/$seq'
+    | '/events/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  EventsRoute: typeof EventsRoute
+  EventsRoute: typeof EventsRouteWithChildren
   RiskRoute: typeof RiskRoute
   SettingsRoute: typeof SettingsRoute
   SummaryRoute: typeof SummaryRoute
@@ -116,12 +148,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/events/': {
+      id: '/events/'
+      path: '/'
+      fullPath: '/events/'
+      preLoaderRoute: typeof EventsIndexRouteImport
+      parentRoute: typeof EventsRoute
+    }
+    '/events/$seq': {
+      id: '/events/$seq'
+      path: '/$seq'
+      fullPath: '/events/$seq'
+      preLoaderRoute: typeof EventsSeqRouteImport
+      parentRoute: typeof EventsRoute
+    }
   }
 }
 
+interface EventsRouteChildren {
+  EventsSeqRoute: typeof EventsSeqRoute
+  EventsIndexRoute: typeof EventsIndexRoute
+}
+
+const EventsRouteChildren: EventsRouteChildren = {
+  EventsSeqRoute: EventsSeqRoute,
+  EventsIndexRoute: EventsIndexRoute,
+}
+
+const EventsRouteWithChildren =
+  EventsRoute._addFileChildren(EventsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  EventsRoute: EventsRoute,
+  EventsRoute: EventsRouteWithChildren,
   RiskRoute: RiskRoute,
   SettingsRoute: SettingsRoute,
   SummaryRoute: SummaryRoute,
