@@ -1,0 +1,22 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { QueryClient } from "@tanstack/react-query";
+import { createHashHistory, RouterProvider } from "@tanstack/react-router";
+import { createAppRouter } from "@/app/router";
+import "./index.css";
+
+const rootElement = document.getElementById("root");
+if (!rootElement) {
+  throw new Error("Missing #root element");
+}
+
+const router = createAppRouter({
+  history: createHashHistory(),
+  queryClient: new QueryClient(),
+});
+
+ReactDOM.createRoot(rootElement).render(
+  <React.StrictMode>
+    <RouterProvider router={router} />
+  </React.StrictMode>,
+);
