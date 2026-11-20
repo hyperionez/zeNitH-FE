@@ -1,0 +1,60 @@
+{
+  "nav": {
+    "label": "Primary",
+    "summary": "Summary",
+    "events": "Events",
+    "risk": "Risk",
+    "settings": "Settings"
+  },
+  "shell": {
+    "skipLink": "Skip to main content"
+  },
+  "page": {
+    "summary": {
+      "title": "Summary",
+      "placeholder": "Positions, balances, and portfolio allocation will appear here."
+    },
+    "events": {
+      "title": "Events",
+      "placeholder": "Ledger event history will appear here."
+    },
+    "risk": {
+      "title": "Risk",
+      "placeholder": "Portfolio risk metrics will appear here."
+    },
+    "settings": {
+      "title": "Settings"
+    }
+  },
+  "errors": {
+    "route": {
+      "title": "Something went wrong"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "back": "Back to Summary"
+    }
+  },
+  "settings": {
+    "theme": {
+      "switchToDark": "Switch to dark theme",
+      "switchToLight": "Switch to light theme",
+      "systemDefault": "System default",
+      "override": "Manual override"
+    },
+    "language": {
+      "legend": "Language"
+    },
+    "about": {
+      "title": "About",
+      "version": "Version"
+    }
+  },
+  "pagination": {
+    "pageOf": "Page {{current}} of {{total}}"
+  },
+  "events": {
+    "count_one": "{{count}} event",
+    "count_other": "{{count}} events"
+  }
+}

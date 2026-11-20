@@ -1,0 +1,59 @@
+{
+  "nav": {
+    "label": "Utama",
+    "summary": "Ringkasan",
+    "events": "Event",
+    "risk": "Risiko",
+    "settings": "Pengaturan"
+  },
+  "shell": {
+    "skipLink": "Lewati ke konten utama"
+  },
+  "page": {
+    "summary": {
+      "title": "Ringkasan",
+      "placeholder": "Posisi, saldo, dan alokasi portofolio akan tampil di sini."
+    },
+    "events": {
+      "title": "Event",
+      "placeholder": "Riwayat event ledger akan tampil di sini."
+    },
+    "risk": {
+      "title": "Risiko",
+      "placeholder": "Metrik risiko portofolio akan tampil di sini."
+    },
+    "settings": {
+      "title": "Pengaturan"
+    }
+  },
+  "errors": {
+    "route": {
+      "title": "Terjadi kesalahan"
+    },
+    "notFound": {
+      "title": "Halaman tidak ditemukan",
+      "back": "Kembali ke Ringkasan"
+    }
+  },
+  "settings": {
+    "theme": {
+      "switchToDark": "Ganti ke tema gelap",
+      "switchToLight": "Ganti ke tema terang",
+      "systemDefault": "Mengikuti sistem",
+      "override": "Pilihan manual"
+    },
+    "language": {
+      "legend": "Bahasa"
+    },
+    "about": {
+      "title": "Tentang",
+      "version": "Versi"
+    }
+  },
+  "pagination": {
+    "pageOf": "Halaman {{current}} dari {{total}}"
+  },
+  "events": {
+    "count_other": "{{count}} event"
+  }
+}
