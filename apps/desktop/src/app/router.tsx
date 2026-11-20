@@ -1,7 +1,6 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createRouter,
-  Link,
   type ErrorComponentProps,
   type RouterHistory,
 } from "@tanstack/react-router";
@@ -11,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { NotFoundCard } from "@/components/StateCards";
 import { useTranslation } from "react-i18next";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { routeTree } from "@/routeTree.gen";
@@ -29,23 +29,8 @@ function RouteErrorCard({ error }: ErrorComponentProps) {
   );
 }
 
-function NotFoundCard() {
-  const { t } = useTranslation();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("errors.notFound.title")}</CardTitle>
-        <CardDescription>
-          <Link
-            to="/summary"
-            className="text-link underline underline-offset-4"
-          >
-            {t("errors.notFound.back")}
-          </Link>
-        </CardDescription>
-      </CardHeader>
-    </Card>
-  );
+export function createQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
 export function createAppRouter({
