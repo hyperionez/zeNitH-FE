@@ -11,12 +11,10 @@
   },
   "page": {
     "summary": {
-      "title": "Summary",
-      "placeholder": "Positions, balances, and portfolio allocation will appear here."
+      "title": "Summary"
     },
     "events": {
-      "title": "Events",
-      "placeholder": "Ledger event history will appear here."
+      "title": "Events"
     },
     "risk": {
       "title": "Risk",
@@ -24,6 +22,9 @@
     },
     "settings": {
       "title": "Settings"
+    },
+    "eventDetail": {
+      "title": "Event detail"
     }
   },
   "errors": {
@@ -33,7 +34,19 @@
     "notFound": {
       "title": "Page not found",
       "back": "Back to Summary"
-    }
+    },
+    "kind": {
+      "notConfigured": "The database connection is not configured.",
+      "dbUnavailable": "The database cannot be reached.",
+      "notFound": "The data was not found.",
+      "invalidQuery": "The filter is not valid.",
+      "invalidSettings": "The connection settings are not valid.",
+      "tampered": "Ledger verification failed: the hash chain does not match.",
+      "credential": "The password could not be read or stored.",
+      "internal": "An internal error occurred.",
+      "unknown": "An unknown error occurred."
+    },
+    "passwordRequired": "Enter the password because the connection target changed."
   },
   "settings": {
     "theme": {
@@ -48,13 +61,154 @@
     "about": {
       "title": "About",
       "version": "Version"
+    },
+    "connection": {
+      "title": "Database connection",
+      "requiredNote": "Fields marked * are required.",
+      "host": "Host",
+      "port": "Port",
+      "database": "Database",
+      "user": "User",
+      "password": "Password",
+      "passwordKeep": "Leave empty to keep the stored password.",
+      "passwordReenter": "The connection target changed. Enter the password again.",
+      "loadError": "The saved connection settings could not be loaded. The form shows the defaults.",
+      "showPassword": "Show password",
+      "errorPrefix": "Error:",
+      "hostError": "Enter the database host.",
+      "portError": "Enter a port between 1 and 65535.",
+      "databaseError": "Enter the database name.",
+      "userError": "Enter the database user.",
+      "submit": "Save & connect",
+      "pending": "Connecting…",
+      "result": "Connection status: {{status}}"
     }
   },
   "pagination": {
-    "pageOf": "Page {{current}} of {{total}}"
+    "pageOf": "Page {{current}} of {{total}}",
+    "label": "Pagination",
+    "size": "Rows per page",
+    "first": "First page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "last": "Last page"
   },
   "events": {
     "count_one": "{{count}} event",
-    "count_other": "{{count}} events"
+    "count_other": "{{count}} events",
+    "types": {
+      "BUY": "Buy",
+      "SELL": "Sell",
+      "DEPOSIT": "Deposit",
+      "WITHDRAW": "Withdraw",
+      "LOSS": "Loss",
+      "PROFIT": "Profit",
+      "REVERSAL": "Reversal",
+      "FIAT_BUY": "Fiat buy",
+      "FIAT_SELL": "Fiat sell",
+      "AIRDROP": "Airdrop",
+      "COIN_LOSS": "Coin loss"
+    },
+    "filter": {
+      "label": "Filter events",
+      "types": "Event types",
+      "asset": "Asset",
+      "from": "From date",
+      "to": "To date",
+      "note": "Search notes",
+      "apply": "Apply",
+      "reset": "Reset"
+    },
+    "table": {
+      "caption": "Event list",
+      "seq": "No.",
+      "date": "Date",
+      "type": "Type",
+      "asset": "Asset",
+      "quantity": "Quantity",
+      "price": "Price",
+      "amount": "Amount",
+      "fee": "Fee",
+      "status": "Status",
+      "reversedBy": "Reversed by #{{seq}}",
+      "reverses": "Reverses #{{seq}}",
+      "empty": "No events match the filter."
+    },
+    "detail": {
+      "heading": "Event #{{seq}}",
+      "back": "Back to event list",
+      "eventId": "Event ID",
+      "type": "Type",
+      "occurredAt": "Occurred",
+      "recordedAt": "Recorded",
+      "asset": "Asset",
+      "quantity": "Quantity",
+      "price": "Price",
+      "amount": "Amount",
+      "fee": "Fee",
+      "source": "Source",
+      "note": "Note",
+      "reverses": "Reverses",
+      "reversedBy": "Reversed by",
+      "leafHash": "Leaf hash",
+      "chainHash": "Chain hash",
+      "copyLeaf": "Copy leaf hash",
+      "copyChain": "Copy chain hash",
+      "copied": "{{label}} copied"
+    }
+  },
+  "privacy": {
+    "hidden": "Amount hidden",
+    "toggle": "Hide amounts"
+  },
+  "dbStatus": {
+    "label": "Database",
+    "connected": "Connected",
+    "not_configured": "Not configured",
+    "unreachable": "Unreachable",
+    "checking": "Checking…"
+  },
+  "state": {
+    "loading": "Loading…",
+    "error": "Could not load data",
+    "openSettings": "Open Settings",
+    "notConfigured": {
+      "title": "Database not connected",
+      "body": "Set up the database connection to show ledger data."
+    },
+    "empty": {
+      "title": "The ledger is empty",
+      "body": "No events have been recorded yet. Check the database connection if this looks wrong."
+    }
+  },
+  "summary": {
+    "kpi": {
+      "cash": "Cash",
+      "capital": "Capital",
+      "realizedPnl": "Realized PnL"
+    },
+    "positions": {
+      "caption": "Positions",
+      "asset": "Asset",
+      "quantity": "Quantity",
+      "averageCost": "Average cost",
+      "cost": "Cost basis",
+      "empty": "No open positions yet."
+    },
+    "integrity": {
+      "title": "Ledger integrity",
+      "events": "Events",
+      "head": "Head",
+      "chainHash": "Chain hash",
+      "status": "Status",
+      "checking": "Checking…",
+      "ok": "Verified",
+      "tampered": "Chain broken",
+      "tamperedAt": "Chain broken at #{{seq}}",
+      "failed": "Verification failed.",
+      "checkedAt": "Checked",
+      "reverify": "Verify again",
+      "verifying": "Verifying…"
+    }
   }
 }

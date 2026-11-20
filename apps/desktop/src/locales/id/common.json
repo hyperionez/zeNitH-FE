@@ -11,12 +11,10 @@
   },
   "page": {
     "summary": {
-      "title": "Ringkasan",
-      "placeholder": "Posisi, saldo, dan alokasi portofolio akan tampil di sini."
+      "title": "Ringkasan"
     },
     "events": {
-      "title": "Event",
-      "placeholder": "Riwayat event ledger akan tampil di sini."
+      "title": "Event"
     },
     "risk": {
       "title": "Risiko",
@@ -24,6 +22,9 @@
     },
     "settings": {
       "title": "Pengaturan"
+    },
+    "eventDetail": {
+      "title": "Detail event"
     }
   },
   "errors": {
@@ -33,7 +34,19 @@
     "notFound": {
       "title": "Halaman tidak ditemukan",
       "back": "Kembali ke Ringkasan"
-    }
+    },
+    "kind": {
+      "notConfigured": "Koneksi database belum dikonfigurasi.",
+      "dbUnavailable": "Database tidak dapat dihubungi.",
+      "notFound": "Data tidak ditemukan.",
+      "invalidQuery": "Filter tidak valid.",
+      "invalidSettings": "Pengaturan koneksi tidak valid.",
+      "tampered": "Ledger gagal diverifikasi: rantai hash tidak cocok.",
+      "credential": "Password tidak dapat dibaca atau disimpan.",
+      "internal": "Terjadi kesalahan internal.",
+      "unknown": "Terjadi kesalahan yang tidak dikenal."
+    },
+    "passwordRequired": "Masukkan password karena target koneksi berubah."
   },
   "settings": {
     "theme": {
@@ -48,12 +61,153 @@
     "about": {
       "title": "Tentang",
       "version": "Versi"
+    },
+    "connection": {
+      "title": "Koneksi database",
+      "requiredNote": "Kolom bertanda * wajib diisi.",
+      "host": "Host",
+      "port": "Port",
+      "database": "Database",
+      "user": "Pengguna",
+      "password": "Password",
+      "passwordKeep": "Kosongkan untuk mempertahankan password tersimpan.",
+      "passwordReenter": "Target koneksi berubah. Masukkan password lagi.",
+      "loadError": "Pengaturan koneksi tersimpan tidak dapat dimuat. Formulir menampilkan nilai bawaan.",
+      "showPassword": "Tampilkan password",
+      "errorPrefix": "Kesalahan:",
+      "hostError": "Isi alamat host database.",
+      "portError": "Masukkan port antara 1 dan 65535.",
+      "databaseError": "Isi nama database.",
+      "userError": "Isi nama pengguna database.",
+      "submit": "Simpan & sambungkan",
+      "pending": "Menyambungkan…",
+      "result": "Status koneksi: {{status}}"
     }
   },
   "pagination": {
-    "pageOf": "Halaman {{current}} dari {{total}}"
+    "pageOf": "Halaman {{current}} dari {{total}}",
+    "label": "Paginasi",
+    "size": "Baris per halaman",
+    "first": "Halaman pertama",
+    "previous": "Halaman sebelumnya",
+    "next": "Halaman berikutnya",
+    "last": "Halaman terakhir"
   },
   "events": {
-    "count_other": "{{count}} event"
+    "count_other": "{{count}} event",
+    "types": {
+      "BUY": "Beli",
+      "SELL": "Jual",
+      "DEPOSIT": "Setor",
+      "WITHDRAW": "Tarik",
+      "LOSS": "Rugi",
+      "PROFIT": "Untung",
+      "REVERSAL": "Pembalikan",
+      "FIAT_BUY": "Beli fiat",
+      "FIAT_SELL": "Jual fiat",
+      "AIRDROP": "Airdrop",
+      "COIN_LOSS": "Koin hilang"
+    },
+    "filter": {
+      "label": "Filter event",
+      "types": "Jenis event",
+      "asset": "Aset",
+      "from": "Dari tanggal",
+      "to": "Sampai tanggal",
+      "note": "Cari di catatan",
+      "apply": "Terapkan",
+      "reset": "Atur ulang"
+    },
+    "table": {
+      "caption": "Daftar event",
+      "seq": "No.",
+      "date": "Tanggal",
+      "type": "Jenis",
+      "asset": "Aset",
+      "quantity": "Kuantitas",
+      "price": "Harga",
+      "amount": "Jumlah",
+      "fee": "Biaya",
+      "status": "Status",
+      "reversedBy": "Dibalik oleh #{{seq}}",
+      "reverses": "Membalik #{{seq}}",
+      "empty": "Tidak ada event yang cocok dengan filter."
+    },
+    "detail": {
+      "heading": "Event #{{seq}}",
+      "back": "Kembali ke daftar event",
+      "eventId": "ID event",
+      "type": "Jenis",
+      "occurredAt": "Terjadi",
+      "recordedAt": "Dicatat",
+      "asset": "Aset",
+      "quantity": "Kuantitas",
+      "price": "Harga",
+      "amount": "Jumlah",
+      "fee": "Biaya",
+      "source": "Sumber",
+      "note": "Catatan",
+      "reverses": "Membalik",
+      "reversedBy": "Dibalik oleh",
+      "leafHash": "Hash daun",
+      "chainHash": "Hash rantai",
+      "copyLeaf": "Salin hash daun",
+      "copyChain": "Salin hash rantai",
+      "copied": "{{label}} disalin"
+    }
+  },
+  "privacy": {
+    "hidden": "Nominal disembunyikan",
+    "toggle": "Sembunyikan nominal"
+  },
+  "dbStatus": {
+    "label": "Database",
+    "connected": "Terhubung",
+    "not_configured": "Belum dikonfigurasi",
+    "unreachable": "Tidak terjangkau",
+    "checking": "Memeriksa…"
+  },
+  "state": {
+    "loading": "Memuat…",
+    "error": "Gagal memuat data",
+    "openSettings": "Buka Pengaturan",
+    "notConfigured": {
+      "title": "Database belum terhubung",
+      "body": "Atur koneksi database untuk menampilkan data ledger."
+    },
+    "empty": {
+      "title": "Ledger masih kosong",
+      "body": "Belum ada event yang tercatat. Periksa koneksi database bila ini tidak sesuai."
+    }
+  },
+  "summary": {
+    "kpi": {
+      "cash": "Kas",
+      "capital": "Modal",
+      "realizedPnl": "PnL terealisasi"
+    },
+    "positions": {
+      "caption": "Posisi",
+      "asset": "Aset",
+      "quantity": "Kuantitas",
+      "averageCost": "Biaya rata-rata",
+      "cost": "Basis biaya",
+      "empty": "Belum ada posisi terbuka."
+    },
+    "integrity": {
+      "title": "Integritas ledger",
+      "events": "Jumlah event",
+      "head": "Kepala",
+      "chainHash": "Hash rantai",
+      "status": "Status",
+      "checking": "Memeriksa…",
+      "ok": "Terverifikasi",
+      "tampered": "Rantai rusak",
+      "tamperedAt": "Rantai rusak di #{{seq}}",
+      "failed": "Verifikasi gagal.",
+      "checkedAt": "Diperiksa",
+      "reverify": "Verifikasi ulang",
+      "verifying": "Memverifikasi…"
+    }
   }
 }
