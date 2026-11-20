@@ -49,6 +49,26 @@ export default defineConfig(
     files: ["src/**"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [bindingsOutsideApi] }],
+      "jsx-a11y/no-noninteractive-tabindex": [
+        "error",
+        {
+          tags: [],
+          roles: ["tabpanel", "region"],
+          allowExpressionValues: true,
+        },
+      ],
+      "@typescript-eslint/only-throw-error": [
+        "error",
+        {
+          allow: [
+            {
+              from: "package",
+              package: "@tanstack/router-core",
+              name: "NotFoundError",
+            },
+          ],
+        },
+      ],
     },
   },
   {
