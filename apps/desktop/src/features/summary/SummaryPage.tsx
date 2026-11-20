@@ -1,19 +1,25 @@
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { summaryQueryOptions, verificationQueryOptions } from "./api";
+import { SummaryView } from "./SummaryView";
 
 export function SummaryPage() {
-  const { t } = useTranslation();
+  const summary = useQuery(summaryQueryOptions);
+  const verification = useQuery({
+    ...verificationQueryOptions,
+    enabled: summary.isSuccess,
+  });
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("page.summary.title")}</CardTitle>
-        <CardDescription>{t("page.summary.placeholder")}</CardDescription>
-      </CardHeader>
-    </Card>
+    <SummaryView
+      summary={summary.data}
+      isPending={summary.isPending}
+      error={summary.error}
+      verification={verification.data}
+      verificationError={verification.error}
+      verifying={verification.isFetching}
+      onVerify={() => {
+        void verification.refetch();
+      }}
+    />
   );
 }
