@@ -1,0 +1,32 @@
+[package]
+name = "zenith-desktop"
+version = "0.1.0"
+description = "Desktop app for the verifiable crypto portfolio ledger"
+edition = "2024"
+publish = false
+
+[lib]
+name = "zenith_desktop_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+specta = "=2.0.0-rc.28"
+specta-typescript = "=0.0.15"
+tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
+ledger-app = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.1.0" }
+adapter-postgres = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.1.0" }
+analytics = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.1.0" }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
