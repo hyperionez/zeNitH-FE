@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { type QueryClient } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   Link,
@@ -10,7 +10,10 @@ import {
 import { ChartPie, List, Settings, ShieldAlert } from "lucide-react";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
+import { healthQueryOptions } from "@/app/api";
 import { Button } from "@/components/ui/button";
+import { DbStatusBadge } from "@/components/DbStatusBadge";
+import { HideAmountsToggle } from "@/components/HideAmountsToggle";
 
 const navigationItems = [
   { to: "/summary", label: "nav.summary", icon: ChartPie },
@@ -22,8 +25,11 @@ const navigationItems = [
 const firstHalf = Math.ceil(navigationItems.length / 2);
 
 function pageTitle(
-  matches: { staticData: StaticDataRouteOption }[],
+  matches: { staticData: StaticDataRouteOption; status: string }[],
 ): ParseKeysWithoutVariables {
+  if (matches.some((match) => match.status === "notFound")) {
+    return "errors.notFound.title";
+  }
   return (
     matches
       .map((match) => match.staticData.title)
@@ -42,6 +48,7 @@ function RootLayout() {
   const { t } = useTranslation();
   const title = t(useMatches({ select: pageTitle }));
   const contentHeading = useRef<HTMLHeadingElement>(null);
+  const health = useQuery(healthQueryOptions);
 
   useEffect(() => {
     document.title = `${title} | zeNitH`;
@@ -98,14 +105,22 @@ function RootLayout() {
       </nav>
       <main className="min-h-0 flex-1 overflow-auto">
         <div className="relative mx-auto max-w-5xl p-6">
-          <h1
-            id="content"
-            ref={contentHeading}
-            tabIndex={-1}
-            className="mb-4 text-xl font-medium"
-          >
-            {title}
-          </h1>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h1
+              id="content"
+              ref={contentHeading}
+              tabIndex={-1}
+              className="text-xl font-medium"
+            >
+              {title}
+            </h1>
+            <div className="flex items-center gap-2">
+              <DbStatusBadge
+                status={health.isError ? "unreachable" : health.data?.status}
+              />
+              <HideAmountsToggle />
+            </div>
+          </div>
           <Outlet />
         </div>
       </main>
