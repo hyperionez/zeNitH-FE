@@ -4,15 +4,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslation } from "react-i18next";
 
 export function EventsPage() {
+  const { t } = useTranslation();
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Event</CardTitle>
-        <CardDescription>
-          Riwayat event ledger akan tampil di sini.
-        </CardDescription>
+        <CardTitle>{t("page.events.title")}</CardTitle>
+        <CardDescription>{t("page.events.placeholder")}</CardDescription>
       </CardHeader>
     </Card>
   );
