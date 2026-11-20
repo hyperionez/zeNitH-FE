@@ -4,6 +4,20 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/lexend";
 
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) *
+    ) {
+      @slot;
+    }
+  }
+
+  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
@@ -52,6 +66,15 @@
 
 :root {
   color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   --brand-ink: #030504;
   --brand-paper: #f4f7f6;
   --brand-cyan: #01e6d7;
@@ -61,106 +84,82 @@
     var(--brand-cyan),
     var(--brand-ink) 50%
   );
-  --background: var(--brand-paper);
-  --foreground: var(--brand-ink);
-  --card: color-mix(in oklab, var(--brand-paper), #fff 60%);
-  --card-foreground: var(--brand-ink);
-  --popover: color-mix(in oklab, var(--brand-paper), #fff 60%);
-  --popover-foreground: var(--brand-ink);
-  --primary: var(--brand-ink);
-  --primary-foreground: var(--brand-paper);
-  --secondary: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%);
-  --secondary-foreground: var(--brand-ink);
-  --muted: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%);
-  --muted-foreground: color-mix(
-    in oklab,
-    var(--brand-paper),
-    var(--brand-ink) 62%
+  --background: light-dark(var(--brand-paper), var(--brand-ink));
+  --foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --card: light-dark(
+    color-mix(in oklab, var(--brand-paper), #fff 60%),
+    var(--brand-graphite)
   );
-  --accent: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 8%);
-  --accent-foreground: var(--brand-ink);
-  --destructive: color-mix(
-    in oklab,
-    oklch(0.577 0.245 27.325),
-    var(--brand-ink) 15%
+  --card-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --popover: light-dark(
+    color-mix(in oklab, var(--brand-paper), #fff 60%),
+    var(--brand-graphite)
   );
-  --border: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 12%);
-  --input: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 16%);
-  --ring: var(--brand-cyan-strong);
-  --link: var(--brand-cyan-strong);
+  --popover-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --primary: light-dark(var(--brand-ink), var(--brand-cyan));
+  --primary-foreground: light-dark(var(--brand-paper), var(--brand-ink));
+  --secondary: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%),
+    var(--brand-graphite)
+  );
+  --secondary-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --muted: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%),
+    var(--brand-graphite)
+  );
+  --muted-foreground: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 62%),
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 30%)
+  );
+  --accent: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 8%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 8%)
+  );
+  --accent-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --destructive: light-dark(
+    color-mix(in oklab, oklch(0.577 0.245 27.325), var(--brand-ink) 15%),
+    oklch(0.704 0.191 22.216)
+  );
+  --border: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 12%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 10%)
+  );
+  --input: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 16%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 18%)
+  );
+  --ring: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
+  --link: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 4%);
-  --sidebar-end: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 8%);
-  --sidebar-foreground: var(--brand-ink);
-  --sidebar-primary: var(--brand-cyan-strong);
-  --sidebar-primary-foreground: var(--brand-paper);
-  --sidebar-accent: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 16%);
-  --sidebar-accent-foreground: var(--brand-ink);
-  --sidebar-border: color-mix(
-    in oklab,
-    var(--brand-paper),
-    var(--brand-ink) 12%
+  --sidebar: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 4%),
+    color-mix(in oklab, var(--brand-ink), var(--brand-graphite) 50%)
   );
-  --sidebar-ring: var(--brand-cyan-strong);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--brand-ink);
-    --foreground: var(--brand-paper);
-    --card: var(--brand-graphite);
-    --card-foreground: var(--brand-paper);
-    --popover: var(--brand-graphite);
-    --popover-foreground: var(--brand-paper);
-    --primary: var(--brand-cyan);
-    --primary-foreground: var(--brand-ink);
-    --secondary: var(--brand-graphite);
-    --secondary-foreground: var(--brand-paper);
-    --muted: var(--brand-graphite);
-    --muted-foreground: color-mix(
-      in oklab,
-      var(--brand-paper),
-      var(--brand-ink) 30%
-    );
-    --accent: color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 8%);
-    --accent-foreground: var(--brand-paper);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: color-mix(
-      in oklab,
-      var(--brand-graphite),
-      var(--brand-paper) 10%
-    );
-    --input: color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 18%);
-    --ring: var(--brand-cyan);
-    --link: var(--brand-cyan);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: color-mix(in oklab, var(--brand-ink), var(--brand-graphite) 50%);
-    --sidebar-end: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 5%);
-    --sidebar-foreground: var(--brand-paper);
-    --sidebar-primary: var(--brand-cyan);
-    --sidebar-primary-foreground: var(--brand-ink);
-    --sidebar-accent: color-mix(
-      in oklab,
-      var(--brand-graphite),
-      var(--brand-cyan) 10%
-    );
-    --sidebar-accent-foreground: var(--brand-paper);
-    --sidebar-border: color-mix(
-      in oklab,
-      var(--brand-graphite),
-      var(--brand-paper) 10%
-    );
-    --sidebar-ring: var(--brand-cyan);
-  }
+  --sidebar-end: light-dark(
+    color-mix(in oklab, var(--sidebar), var(--brand-cyan) 8%),
+    color-mix(in oklab, var(--sidebar), var(--brand-cyan) 5%)
+  );
+  --sidebar-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --sidebar-primary: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
+  --sidebar-primary-foreground: light-dark(
+    var(--brand-paper),
+    var(--brand-ink)
+  );
+  --sidebar-accent: light-dark(
+    color-mix(in oklab, var(--sidebar), var(--brand-cyan) 16%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-cyan) 10%)
+  );
+  --sidebar-accent-foreground: light-dark(var(--brand-ink), var(--brand-paper));
+  --sidebar-border: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-ink) 12%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 10%)
+  );
+  --sidebar-ring: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
 }
 
 @layer base {
@@ -175,6 +174,13 @@
   }
   html {
     @apply font-sans;
+    overflow: hidden;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
   }
 }
 
@@ -233,6 +239,39 @@
 
     @media (forced-colors: active) {
       background: CanvasText;
+    }
+  }
+
+  .brand-mark--nav {
+    @variant dark {
+      @media (forced-colors: none) {
+        background: var(--brand-paper);
+      }
+    }
+  }
+
+  .nav-pill-label {
+    display: block;
+    inline-size: 0;
+    overflow: clip;
+    clip-path: inset(0 100% 0 0);
+    white-space: nowrap;
+    interpolate-size: allow-keywords;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        inline-size 200ms ease-in,
+        clip-path 200ms ease-in;
+    }
+
+    .nav-pill:is(:hover, :focus-visible, [aria-current="page"]) > & {
+      inline-size: auto;
+      clip-path: inset(0);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition-duration: 320ms;
+        transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      }
     }
   }
 
