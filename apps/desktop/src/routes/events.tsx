@@ -2,6 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EventsPage } from "@/features/events/EventsPage";
 
 export const Route = createFileRoute("/events")({
-  staticData: { title: "Event" },
+  staticData: { title: "page.events.title" },
   component: EventsPage,
 });
