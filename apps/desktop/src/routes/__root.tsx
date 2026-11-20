@@ -56,15 +56,18 @@ function RootLayout() {
       >
         Lewati ke konten utama
       </a>
-      <div className="flex w-56 shrink-0 flex-col gap-4 border-r bg-sidebar p-4 text-sidebar-foreground">
-        <span className="px-2 text-lg font-semibold">zeNitH</span>
+      <div className="flex w-56 shrink-0 flex-col gap-4 border-r bg-sidebar bg-linear-to-b from-sidebar to-sidebar-end p-4 text-sidebar-foreground">
+        <span className="brand-lockup px-2 py-1 text-[2rem] text-foreground">
+          <span aria-hidden="true" className="brand-mark" />
+          <span className="brand-wordmark">zenith</span>
+        </span>
         <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
           {navigationItems.map(({ to, label, icon: Icon }) => (
             <Button
               key={to}
               asChild
               variant="ghost"
-              className="justify-start aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--sidebar-foreground)] forced-colors:aria-[current=page]:border-s-4"
+              className="justify-start aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--sidebar-primary)] forced-colors:aria-[current=page]:border-s-4"
             >
               <Link to={to}>
                 <Icon />
