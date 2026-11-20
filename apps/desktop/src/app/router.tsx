@@ -11,13 +11,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslation } from "react-i18next";
+import type { ParseKeysWithoutVariables } from "i18next";
 import { routeTree } from "@/routeTree.gen";
 
 function RouteErrorCard({ error }: ErrorComponentProps) {
+  const { t } = useTranslation();
   return (
     <Card role="alert">
       <CardHeader>
-        <CardTitle>Terjadi kesalahan</CardTitle>
+        <CardTitle>{t("errors.route.title")}</CardTitle>
         <CardDescription>
           {error instanceof Error ? error.message : String(error)}
         </CardDescription>
@@ -27,16 +30,17 @@ function RouteErrorCard({ error }: ErrorComponentProps) {
 }
 
 function NotFoundCard() {
+  const { t } = useTranslation();
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Halaman tidak ditemukan</CardTitle>
+        <CardTitle>{t("errors.notFound.title")}</CardTitle>
         <CardDescription>
           <Link
             to="/summary"
             className="text-link underline underline-offset-4"
           >
-            Kembali ke Ringkasan
+            {t("errors.notFound.back")}
           </Link>
         </CardDescription>
       </CardHeader>
@@ -55,6 +59,7 @@ export function createAppRouter({
     routeTree,
     history,
     context: { queryClient },
+    scrollToTopSelectors: ["main"],
     defaultErrorComponent: RouteErrorCard,
     defaultNotFoundComponent: NotFoundCard,
     Wrap: ({ children }) => (
@@ -68,6 +73,6 @@ declare module "@tanstack/react-router" {
     router: ReturnType<typeof createAppRouter>;
   }
   interface StaticDataRouteOption {
-    title?: string;
+    title?: ParseKeysWithoutVariables;
   }
 }
