@@ -1,0 +1,11 @@
+node_modules
+dist
+target
+apps/desktop/src-tauri/gen
+.env
+.cargo/config.toml
+*.log
+*.local
+.DS_Store
+*.md
+!README.md
