@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient } from "@tanstack/react-query";
 import { createHashHistory, RouterProvider } from "@tanstack/react-router";
 import { createAppRouter } from "@/app/router";
+import { SplashGate } from "@/app/splash/splash";
 import "./index.css";
 
 const rootElement = document.getElementById("root");
@@ -17,6 +18,8 @@ const router = createAppRouter({
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <RouterProvider router={router} />
+    <SplashGate>
+      <RouterProvider router={router} />
+    </SplashGate>
   </React.StrictMode>,
 );
