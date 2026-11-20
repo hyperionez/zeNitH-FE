@@ -1,9 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { QueryClient } from "@tanstack/react-query";
+import { focusManager } from "@tanstack/react-query";
 import { createHashHistory, RouterProvider } from "@tanstack/react-router";
 import "@/app/i18n";
-import { createAppRouter } from "@/app/router";
+import { createAppRouter, createQueryClient } from "@/app/router";
 import { SplashGate } from "@/app/splash/splash";
 import { applyScheme, readStoredScheme } from "@/app/theme";
 import "./index.css";
@@ -15,9 +15,19 @@ if (!rootElement) {
 
 applyScheme(readStoredScheme());
 
+focusManager.setEventListener((handleFocus) => {
+  const refocus = () => {
+    handleFocus();
+  };
+  window.addEventListener("focus", refocus);
+  return () => {
+    window.removeEventListener("focus", refocus);
+  };
+});
+
 const router = createAppRouter({
   history: createHashHistory(),
-  queryClient: new QueryClient(),
+  queryClient: createQueryClient(),
 });
 
 ReactDOM.createRoot(rootElement).render(
