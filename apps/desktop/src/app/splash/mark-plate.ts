@@ -55,7 +55,6 @@ function paintColouredMark(
 export function paintMarkPlate(
   mark: HTMLElement,
   image: CanvasImageSource,
-  ink: string,
   pixelRatio: number,
 ): MarkPlate | null {
   const box = mark.getBoundingClientRect();
@@ -73,8 +72,6 @@ export function paintMarkPlate(
   if (!colouredMark || !context) {
     return null;
   }
-  context.fillStyle = ink;
-  context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(colouredMark, margin, margin);
   return {
     canvas,

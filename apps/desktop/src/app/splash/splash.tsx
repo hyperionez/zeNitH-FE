@@ -7,8 +7,7 @@ import {
 } from "react";
 import logoMarkUrl from "@/assets/brand/logo-mark.png";
 import { paintMarkPlate } from "./mark-plate";
-import { createRipple, type Ripple } from "./ripple";
-import { createShatter, type Shatter } from "./shatter";
+import { createWaterScene, type WaterScene } from "./water";
 import "./splash.css";
 
 const timeline = {
@@ -18,16 +17,24 @@ const timeline = {
   lockupDuration: 850,
   lockupRevealedAt: 500,
   lockupHoldUntil: 600,
-  rippleStart: 1750,
-  rippleEnd: 2400,
-  shatterStart: 2050,
-  end: 3000,
+  waterIn: 1750,
+  touch: 2350,
+  dissolve: 3000,
+  stormPeak: 3200,
+  end: 4200,
   reducedEnd: 450,
 } as const;
 
+const sceneTiming = {
+  waterIn: timeline.waterIn / 1000,
+  touch: timeline.touch / 1000,
+  stormPeak: timeline.stormPeak / 1000,
+  dissolve: timeline.dissolve / 1000,
+  end: timeline.end / 1000,
+};
+
 const exitTimeout = 2000;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-const touchPoint = { x: 0.6, y: 0.38 };
 const easeInOut = "cubic-bezier(0.65, 0, 0.35, 1)";
 const easeOut = "cubic-bezier(0.22, 1, 0.36, 1)";
 const easeIn = "cubic-bezier(0.55, 0, 1, 0.45)";
@@ -87,14 +94,14 @@ function Splash({ onDone }: { onDone: () => void }) {
   const lockupRef = useRef<HTMLSpanElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
   const wordmarkRef = useRef<HTMLSpanElement>(null);
-  const fragmentsRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
     const lockup = lockupRef.current;
     const mark = markRef.current;
-    const fragmentsCanvas = fragmentsRef.current;
-    if (!root || !lockup || !mark || !fragmentsCanvas) {
+    const sceneCanvas = sceneRef.current;
+    if (!root || !lockup || !mark || !sceneCanvas) {
       return;
     }
     const startedAt = performance.now();
@@ -102,7 +109,7 @@ function Splash({ onDone }: { onDone: () => void }) {
     let frame = 0;
     let active = true;
     let exiting = false;
-    let ripple: Ripple | null = null;
+    let scene: WaterScene | null = null;
     let image: HTMLImageElement | null = null;
     let imageReady = false;
     const animations: Animation[] = [];
@@ -136,73 +143,26 @@ function Splash({ onDone }: { onDone: () => void }) {
       });
     };
 
-    const startCanvasPhase = () => {
+    const startScene = () => {
       if (!imageReady || !image) {
         return;
       }
       const pixelRatio = window.devicePixelRatio;
-      const ink = getComputedStyle(root).backgroundColor;
-      const plate = paintMarkPlate(mark, image, ink, pixelRatio);
-      if (!plate) {
+      const plate = paintMarkPlate(mark, image, pixelRatio);
+      const activeScene =
+        plate && createWaterScene(sceneCanvas, plate, pixelRatio, sceneTiming);
+      if (!activeScene) {
         return;
       }
-      const touchX = plate.margin + plate.markWidth * touchPoint.x;
-      const touchY = plate.margin + plate.markHeight * touchPoint.y;
-      ripple = createRipple(
-        plate.canvas,
-        {
-          x: touchX / plate.canvas.width,
-          y: 1 - touchY / plate.canvas.height,
-        },
-        (timeline.rippleEnd - timeline.rippleStart) / 1000,
-      );
-      if (ripple) {
-        ripple.canvas.className = "splash-ripple";
-        ripple.canvas.style.left = `${String(plate.left / pixelRatio)}px`;
-        ripple.canvas.style.top = `${String(plate.top / pixelRatio)}px`;
-        ripple.canvas.style.width = `${String(plate.canvas.width / pixelRatio)}px`;
-        ripple.canvas.style.height = `${String(plate.canvas.height / pixelRatio)}px`;
-        root.append(ripple.canvas);
-      }
-
-      fragmentsCanvas.width = Math.round(window.innerWidth * pixelRatio);
-      fragmentsCanvas.height = Math.round(window.innerHeight * pixelRatio);
-      const surface = document.createElement("canvas");
-      surface.width = fragmentsCanvas.width;
-      surface.height = fragmentsCanvas.height;
-      const surfaceContext = surface.getContext("2d");
-      const shatter: Shatter | null = surfaceContext
-        ? createShatter(
-            fragmentsCanvas,
-            { x: plate.left + touchX, y: plate.top + touchY },
-            pixelRatio,
-            timeline.end - timeline.shatterStart,
-          )
-        : null;
-
+      scene = activeScene;
       const drawFrame = (now: number) => {
         const elapsed = now - startedAt;
-        const rippling =
-          ripple !== null &&
-          !ripple.isLost() &&
-          elapsed >= timeline.rippleStart &&
-          elapsed < timeline.rippleEnd;
-        if (rippling) {
-          ripple?.render((elapsed - timeline.rippleStart) / 1000);
+        if (activeScene.isLost()) {
+          root.removeAttribute("data-phase");
+          return;
         }
-        if (elapsed < timeline.shatterStart || !shatter || !surfaceContext) {
-          root.dataset.phase = rippling ? "ripple" : "";
-        } else {
-          root.dataset.phase = "shatter";
-          surfaceContext.fillStyle = ink;
-          surfaceContext.fillRect(0, 0, surface.width, surface.height);
-          surfaceContext.drawImage(
-            rippling && ripple ? ripple.canvas : plate.canvas,
-            plate.left,
-            plate.top,
-          );
-          shatter.draw(elapsed - timeline.shatterStart, surface);
-        }
+        root.dataset.phase = elapsed < timeline.dissolve ? "water" : "dissolve";
+        activeScene.render(elapsed / 1000);
         if (elapsed < timeline.end) {
           frame = requestAnimationFrame(drawFrame);
         }
@@ -233,7 +193,7 @@ function Splash({ onDone }: { onDone: () => void }) {
       });
       image.src = logoMarkUrl;
       timers.push(
-        window.setTimeout(startCanvasPhase, timeline.rippleStart),
+        window.setTimeout(startScene, timeline.waterIn),
         window.setTimeout(finish, timeline.end),
       );
     }
@@ -247,7 +207,7 @@ function Splash({ onDone }: { onDone: () => void }) {
       animations.forEach((animation) => {
         animation.cancel();
       });
-      ripple?.dispose();
+      scene?.dispose();
     };
   }, [onDone, reducedMotion]);
 
@@ -267,7 +227,7 @@ function Splash({ onDone }: { onDone: () => void }) {
           </span>
         )}
       </span>
-      <canvas ref={fragmentsRef} className="splash-fragments" />
+      <canvas ref={sceneRef} className="splash-scene" />
     </div>
   );
 }
