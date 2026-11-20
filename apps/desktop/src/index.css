@@ -2,10 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/lexend";
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
+  --font-wordmark: "Lexend Variable", sans-serif;
+  --color-link: var(--link);
+  --color-sidebar-end: var(--sidebar-end);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +52,114 @@
 
 :root {
   color-scheme: light dark;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.556 0 0);
+  --brand-ink: #030504;
+  --brand-paper: #f4f7f6;
+  --brand-cyan: #01e6d7;
+  --brand-graphite: #202224;
+  --brand-cyan-strong: color-mix(
+    in oklab,
+    var(--brand-cyan),
+    var(--brand-ink) 50%
+  );
+  --background: var(--brand-paper);
+  --foreground: var(--brand-ink);
+  --card: color-mix(in oklab, var(--brand-paper), #fff 60%);
+  --card-foreground: var(--brand-ink);
+  --popover: color-mix(in oklab, var(--brand-paper), #fff 60%);
+  --popover-foreground: var(--brand-ink);
+  --primary: var(--brand-ink);
+  --primary-foreground: var(--brand-paper);
+  --secondary: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%);
+  --secondary-foreground: var(--brand-ink);
+  --muted: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 6%);
+  --muted-foreground: color-mix(
+    in oklab,
+    var(--brand-paper),
+    var(--brand-ink) 62%
+  );
+  --accent: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 8%);
+  --accent-foreground: var(--brand-ink);
+  --destructive: color-mix(
+    in oklab,
+    oklch(0.577 0.245 27.325),
+    var(--brand-ink) 15%
+  );
+  --border: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 12%);
+  --input: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 16%);
+  --ring: var(--brand-cyan-strong);
+  --link: var(--brand-cyan-strong);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: color-mix(in oklab, var(--brand-paper), var(--brand-ink) 4%);
+  --sidebar-end: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 8%);
+  --sidebar-foreground: var(--brand-ink);
+  --sidebar-primary: var(--brand-cyan-strong);
+  --sidebar-primary-foreground: var(--brand-paper);
+  --sidebar-accent: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 16%);
+  --sidebar-accent-foreground: var(--brand-ink);
+  --sidebar-border: color-mix(
+    in oklab,
+    var(--brand-paper),
+    var(--brand-ink) 12%
+  );
+  --sidebar-ring: var(--brand-cyan-strong);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: var(--brand-ink);
+    --foreground: var(--brand-paper);
+    --card: var(--brand-graphite);
+    --card-foreground: var(--brand-paper);
+    --popover: var(--brand-graphite);
+    --popover-foreground: var(--brand-paper);
+    --primary: var(--brand-cyan);
+    --primary-foreground: var(--brand-ink);
+    --secondary: var(--brand-graphite);
+    --secondary-foreground: var(--brand-paper);
+    --muted: var(--brand-graphite);
+    --muted-foreground: color-mix(
+      in oklab,
+      var(--brand-paper),
+      var(--brand-ink) 30%
+    );
+    --accent: color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 8%);
+    --accent-foreground: var(--brand-paper);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.708 0 0);
+    --border: color-mix(
+      in oklab,
+      var(--brand-graphite),
+      var(--brand-paper) 10%
+    );
+    --input: color-mix(in oklab, var(--brand-graphite), var(--brand-paper) 18%);
+    --ring: var(--brand-cyan);
+    --link: var(--brand-cyan);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: color-mix(in oklab, var(--brand-ink), var(--brand-graphite) 50%);
+    --sidebar-end: color-mix(in oklab, var(--sidebar), var(--brand-cyan) 5%);
+    --sidebar-foreground: var(--brand-paper);
+    --sidebar-primary: var(--brand-cyan);
+    --sidebar-primary-foreground: var(--brand-ink);
+    --sidebar-accent: color-mix(
+      in oklab,
+      var(--brand-graphite),
+      var(--brand-cyan) 10%
+    );
+    --sidebar-accent-foreground: var(--brand-paper);
+    --sidebar-border: color-mix(
+      in oklab,
+      var(--brand-graphite),
+      var(--brand-paper) 10%
+    );
+    --sidebar-ring: var(--brand-cyan);
   }
 }
 
@@ -125,7 +170,78 @@
   body {
     @apply bg-background text-foreground;
   }
+  body:has(#root:empty) {
+    background-color: var(--brand-ink);
+  }
   html {
     @apply font-sans;
+  }
+}
+
+@layer components {
+  .brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.33em;
+  }
+
+  .brand-mark {
+    --brand-bar-1-top: #34383e;
+    --brand-bar-1-bottom: #2c2f35;
+    --brand-bar-1-start: 43.75%;
+    --brand-bar-1-end: 98.63%;
+    --brand-bar-2-top: #535f68;
+    --brand-bar-2-bottom: #4a5660;
+    --brand-bar-2-start: 22.66%;
+    --brand-bar-2-end: 93.95%;
+    --brand-bar-3-top: var(--brand-cyan);
+    --brand-bar-3-bottom: #01d3d4;
+    --brand-bar-3-start: 1.17%;
+    --brand-bar-3-end: 93.95%;
+    --brand-bar-split-1: 31.65%;
+    --brand-bar-split-2: 67.76%;
+    display: block;
+    flex: none;
+    height: 1em;
+    aspect-ratio: 504 / 512;
+    mask: url("./assets/brand/logo-mark.png") center / contain no-repeat;
+    background-image:
+      linear-gradient(
+        to bottom,
+        var(--brand-bar-1-top) var(--brand-bar-1-start),
+        var(--brand-bar-1-bottom) var(--brand-bar-1-end)
+      ),
+      linear-gradient(
+        to bottom,
+        var(--brand-bar-3-top) var(--brand-bar-3-start),
+        var(--brand-bar-3-bottom) var(--brand-bar-3-end)
+      ),
+      linear-gradient(
+        to bottom,
+        var(--brand-bar-2-top) var(--brand-bar-2-start),
+        var(--brand-bar-2-bottom) var(--brand-bar-2-end)
+      );
+    background-size:
+      var(--brand-bar-split-1) 100%,
+      calc(100% - var(--brand-bar-split-2)) 100%,
+      100% 100%;
+    background-position:
+      left top,
+      right top,
+      left top;
+    background-repeat: no-repeat;
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
+  }
+
+  .brand-wordmark {
+    font-family: var(--font-wordmark);
+    font-size: 0.82em;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    translate: 0 -0.073em;
   }
 }
