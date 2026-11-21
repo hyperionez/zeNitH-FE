@@ -27,12 +27,14 @@ pub struct ConnectionSettingsDto {
     pub port: u32,
     pub database: String,
     pub user: String,
+    pub allow_remote: bool,
     pub has_password: bool,
 }
 
 pub trait Credentials {
     fn read_password(&self) -> Result<Option<String>, CommandError>;
     fn write_password(&self, password: &str) -> Result<(), CommandError>;
+    fn delete_password(&self) -> Result<(), CommandError>;
 }
 
 impl Credentials for CredentialStore {
@@ -45,6 +47,10 @@ impl Credentials for CredentialStore {
     fn write_password(&self, password: &str) -> Result<(), CommandError> {
         Ok(self.write(PASSWORD_ACCOUNT, password)?)
     }
+
+    fn delete_password(&self) -> Result<(), CommandError> {
+        Ok(self.delete(PASSWORD_ACCOUNT)?)
+    }
 }
 
 pub fn apply_connection_settings(
@@ -54,16 +60,23 @@ pub fn apply_connection_settings(
     password: Option<String>,
 ) -> Result<(), CommandError> {
     settings::validated_port(settings)?;
-    let password = password.filter(|password| !password.is_empty());
-    if password.is_none() && settings::saved(config_dir).as_ref() != Some(settings) {
-        return Err(CommandError::new(
-            CommandErrorKind::InvalidSettings,
-            "password required when connection target changes",
-        ));
-    }
-    settings::save(config_dir, settings)?;
-    if let Some(password) = password {
-        credentials.write_password(&password)?;
+    let Some(password) = password.filter(|password| !password.is_empty()) else {
+        if settings::saved(config_dir).as_ref() != Some(settings) {
+            return Err(CommandError::new(
+                CommandErrorKind::InvalidSettings,
+                "password required when connection target changes",
+            ));
+        }
+        return settings::save(config_dir, settings);
+    };
+    let previous = credentials.read_password()?;
+    credentials.write_password(&password)?;
+    if let Err(error) = settings::save(config_dir, settings) {
+        match previous {
+            Some(previous) => credentials.write_password(&previous)?,
+            None => credentials.delete_password()?,
+        }
+        return Err(error);
     }
     Ok(())
 }
@@ -179,6 +192,7 @@ pub async fn get_connection_settings(
         port: settings.port,
         database: settings.database,
         user: settings.user,
+        allow_remote: settings.allow_remote,
         has_password: state.credentials.read_password()?.is_some(),
     })
 }
@@ -405,17 +419,33 @@ mod tests {
     #[derive(Default)]
     struct FakeCredentials {
         reads: Cell<u32>,
-        written: RefCell<Option<String>>,
+        writes: Cell<u32>,
+        stored: RefCell<Option<String>>,
+    }
+
+    impl FakeCredentials {
+        fn holding(password: &str) -> Self {
+            Self {
+                stored: RefCell::new(Some(password.to_owned())),
+                ..Self::default()
+            }
+        }
     }
 
     impl Credentials for FakeCredentials {
         fn read_password(&self) -> Result<Option<String>, CommandError> {
             self.reads.set(self.reads.get() + 1);
-            Ok(Some("made-up-stored".into()))
+            Ok(self.stored.borrow().clone())
         }
 
         fn write_password(&self, password: &str) -> Result<(), CommandError> {
-            *self.written.borrow_mut() = Some(password.to_owned());
+            self.writes.set(self.writes.get() + 1);
+            *self.stored.borrow_mut() = Some(password.to_owned());
+            Ok(())
+        }
+
+        fn delete_password(&self) -> Result<(), CommandError> {
+            *self.stored.borrow_mut() = None;
             Ok(())
         }
     }
@@ -438,6 +468,7 @@ mod tests {
             port: 6543,
             database: "made_up".into(),
             user: "reader".into(),
+            allow_remote: true,
         }
     }
 
@@ -479,7 +510,7 @@ mod tests {
                     "password required when connection target changes"
                 );
                 assert_eq!(credentials.reads.get(), 0);
-                assert_eq!(*credentials.written.borrow(), None);
+                assert_eq!(credentials.writes.get(), 0);
                 assert_eq!(settings::saved(&dir), Some(stored.clone()));
                 let _ = std::fs::remove_dir_all(&dir);
             }
@@ -511,7 +542,7 @@ mod tests {
         let credentials = FakeCredentials::default();
         apply_connection_settings(&dir, &credentials, &stored, None).unwrap();
         assert_eq!(credentials.reads.get(), 0);
-        assert_eq!(*credentials.written.borrow(), None);
+        assert_eq!(credentials.writes.get(), 0);
         assert_eq!(settings::saved(&dir), Some(stored));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -523,8 +554,73 @@ mod tests {
         let changed = target("10.0.0.6");
         apply_connection_settings(&dir, &credentials, &changed, Some("made-up-new".into()))
             .unwrap();
-        assert_eq!(credentials.written.borrow().as_deref(), Some("made-up-new"));
+        assert_eq!(credentials.stored.borrow().as_deref(), Some("made-up-new"));
         assert_eq!(settings::saved(&dir), Some(changed));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn allow_remote_change_requires_the_password() {
+        let stored = ConnectionSettingsInput::default();
+        let dir = config_dir_with("allow-remote", Some(&stored));
+        let credentials = FakeCredentials::default();
+        let changed = ConnectionSettingsInput {
+            allow_remote: true,
+            ..stored.clone()
+        };
+        let error = apply_connection_settings(&dir, &credentials, &changed, None).unwrap_err();
+        assert_eq!(
+            error.message,
+            "password required when connection target changes"
+        );
+        assert_eq!(settings::saved(&dir), Some(stored));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn config_dir_that_cannot_be_written(name: &str) -> PathBuf {
+        let dir = config_dir_with(name, None);
+        std::fs::create_dir_all(dir.join("config.json")).unwrap();
+        dir
+    }
+
+    fn assert_config_untouched(dir: &Path) {
+        assert!(dir.join("config.json").is_dir());
+        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn failed_config_write_restores_the_previous_password() {
+        let dir = config_dir_that_cannot_be_written("rollback-restore");
+        let credentials = FakeCredentials::holding("made-up-old");
+        let error = apply_connection_settings(
+            &dir,
+            &credentials,
+            &target("10.0.0.6"),
+            Some("made-up-new".into()),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Internal);
+        assert_eq!(credentials.writes.get(), 2);
+        assert_eq!(credentials.stored.borrow().as_deref(), Some("made-up-old"));
+        assert_config_untouched(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn failed_config_write_deletes_a_password_that_did_not_exist() {
+        let dir = config_dir_that_cannot_be_written("rollback-delete");
+        let credentials = FakeCredentials::default();
+        let error = apply_connection_settings(
+            &dir,
+            &credentials,
+            &target("10.0.0.6"),
+            Some("made-up-new".into()),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Internal);
+        assert_eq!(credentials.writes.get(), 1);
+        assert_eq!(*credentials.stored.borrow(), None);
+        assert_config_untouched(&dir);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -540,7 +636,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(error.kind, CommandErrorKind::InvalidSettings);
-        assert_eq!(*credentials.written.borrow(), None);
+        assert_eq!(credentials.writes.get(), 0);
         assert!(!dir.exists());
     }
 
