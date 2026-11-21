@@ -46,7 +46,8 @@
       "internal": "Terjadi kesalahan internal.",
       "unknown": "Terjadi kesalahan yang tidak dikenal."
     },
-    "passwordRequired": "Masukkan password karena target koneksi berubah."
+    "passwordRequired": "Masukkan password karena target koneksi berubah.",
+    "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya."
   },
   "settings": {
     "theme": {
@@ -79,6 +80,8 @@
       "portError": "Masukkan port antara 1 dan 65535.",
       "databaseError": "Isi nama database.",
       "userError": "Isi nama pengguna database.",
+      "allowRemote": "Izinkan server remote (wajib TLS)",
+      "allowRemoteHint": "Server lokal (127.0.0.1, ::1, localhost) disambungkan tanpa enkripsi. Server lain hanya bisa dipakai bila opsi ini aktif, dan koneksinya selalu dienkripsi TLS dengan sertifikat yang diverifikasi.",
       "submit": "Simpan & sambungkan",
       "pending": "Menyambungkan…",
       "result": "Status koneksi: {{status}}"

@@ -46,7 +46,8 @@
       "internal": "An internal error occurred.",
       "unknown": "An unknown error occurred."
     },
-    "passwordRequired": "Enter the password because the connection target changed."
+    "passwordRequired": "Enter the password because the connection target changed.",
+    "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it."
   },
   "settings": {
     "theme": {
@@ -79,6 +80,8 @@
       "portError": "Enter a port between 1 and 65535.",
       "databaseError": "Enter the database name.",
       "userError": "Enter the database user.",
+      "allowRemote": "Allow remote server (TLS required)",
+      "allowRemoteHint": "Local servers (127.0.0.1, ::1, localhost) are connected without encryption. Other servers can only be used with this option on, and the connection is always encrypted with TLS and a verified certificate.",
       "submit": "Save & connect",
       "pending": "Connecting…",
       "result": "Connection status: {{status}}"
