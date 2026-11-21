@@ -1,13 +1,14 @@
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, ErrorKind, Write},
+    net::IpAddr,
     path::Path,
     process,
     sync::atomic::{AtomicU64, Ordering},
 };
 
 use serde::{Deserialize, Serialize};
-use sqlx::postgres::PgConnectOptions;
+use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
 use crate::error::{CommandError, CommandErrorKind};
 
@@ -23,6 +24,8 @@ pub struct ConnectionSettingsInput {
     pub port: u32,
     pub database: String,
     pub user: String,
+    #[serde(default)]
+    pub allow_remote: bool,
 }
 
 impl Default for ConnectionSettingsInput {
@@ -32,6 +35,7 @@ impl Default for ConnectionSettingsInput {
             port: 5432,
             database: "ledger".into(),
             user: "postgres".into(),
+            allow_remote: false,
         }
     }
 }
@@ -42,6 +46,15 @@ fn invalid_settings(message: impl Into<String>) -> CommandError {
 
 fn internal(message: &str) -> CommandError {
     CommandError::new(CommandErrorKind::Internal, message)
+}
+
+fn is_loopback(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 pub fn validated_port(settings: &ConnectionSettingsInput) -> Result<u16, CommandError> {
@@ -63,6 +76,9 @@ pub fn validated_port(settings: &ConnectionSettingsInput) -> Result<u16, Command
                 "{field} must be at most {max_len} characters"
             )));
         }
+    }
+    if !settings.allow_remote && !is_loopback(&settings.host) {
+        return Err(invalid_settings("remote host requires allow_remote"));
     }
     u16::try_from(settings.port)
         .ok()
@@ -117,12 +133,18 @@ pub fn connect_options(
     settings: &ConnectionSettingsInput,
     password: &str,
 ) -> Result<PgConnectOptions, CommandError> {
+    let ssl_mode = if is_loopback(&settings.host) {
+        PgSslMode::Disable
+    } else {
+        PgSslMode::VerifyFull
+    };
     Ok(PgConnectOptions::new_without_pgpass()
         .host(&settings.host)
         .port(validated_port(settings)?)
         .database(&settings.database)
         .username(&settings.user)
-        .password(password))
+        .password(password)
+        .ssl_mode(ssl_mode))
 }
 
 pub fn connection_failure(error: &sqlx::Error) -> CommandError {
@@ -158,6 +180,7 @@ mod tests {
             port,
             database: database.into(),
             user: user.into(),
+            allow_remote: true,
         }
     }
 
@@ -309,6 +332,64 @@ mod tests {
         assert_eq!(options.get_port(), 5433);
         assert_eq!(options.get_database(), Some("led%20ger"));
         assert_eq!(options.get_username(), "us@er");
+    }
+
+    fn local(host: &str) -> ConnectionSettingsInput {
+        ConnectionSettingsInput {
+            host: host.into(),
+            ..ConnectionSettingsInput::default()
+        }
+    }
+
+    #[test]
+    fn remote_host_without_opt_in_is_rejected() {
+        for host in [
+            "db.example.test",
+            "10.0.0.5",
+            "[::2]",
+            "localhost.example.test",
+            "127.0.0.1.example.test",
+        ] {
+            let error = validated_port(&local(host)).unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidSettings);
+            assert_eq!(error.message, "remote host requires allow_remote");
+            assert!(connect_options(&local(host), "made-up").is_err());
+        }
+    }
+
+    #[test]
+    fn loopback_hosts_are_accepted_without_opt_in_and_without_tls() {
+        for host in [
+            "127.0.0.1",
+            "::1",
+            "[::1]",
+            "localhost",
+            "LOCALHOST",
+            "127.0.0.2",
+        ] {
+            let options = connect_options(&local(host), "made-up").unwrap();
+            assert!(matches!(options.get_ssl_mode(), PgSslMode::Disable));
+        }
+    }
+
+    #[test]
+    fn remote_host_with_opt_in_requires_verified_tls() {
+        let options =
+            connect_options(&settings("db.example.test", 5432, "l", "u"), "made-up").unwrap();
+        assert!(matches!(options.get_ssl_mode(), PgSslMode::VerifyFull));
+    }
+
+    #[test]
+    fn config_without_allow_remote_loads_as_local_only() {
+        let dir = temp_config_dir("legacy");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join(CONFIG_FILE),
+            br#"{"host":"127.0.0.1","port":5432,"database":"ledger","user":"postgres"}"#,
+        )
+        .unwrap();
+        assert_eq!(load(&dir).unwrap(), ConnectionSettingsInput::default());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
