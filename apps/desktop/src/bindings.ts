@@ -7,7 +7,7 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("app_version", undefined, options),
 	getConnectionSettings: (options?: InvokeOptions) => __TAURI_INVOKE<ConnectionSettingsDto>("get_connection_settings", undefined, options),
-	saveConnectionSettings: (settings: ConnectionSettingsInput, password: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("save_connection_settings", { settings, password }, options),
+	saveConnectionSettings: (settings: ConnectionSettingsInput_Deserialize, password: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("save_connection_settings", { settings, password }, options),
 	healthCheck: (options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("health_check", undefined, options),
 	getSummary: (options?: InvokeOptions) => __TAURI_INVOKE<SummaryDto_Serialize>("get_summary", undefined, options),
 	listEvents: (filter: EventFilterInput_Deserialize, page: number, size: number, options?: InvokeOptions) => __TAURI_INVOKE<EventPageDto_Serialize>("list_events", { filter, page, size }, options),
@@ -28,14 +28,26 @@ export type ConnectionSettingsDto = {
 	port: number,
 	database: string,
 	user: string,
+	allow_remote: boolean,
 	has_password: boolean,
 };
 
-export type ConnectionSettingsInput = {
+export type ConnectionSettingsInput = ConnectionSettingsInput_Serialize | ConnectionSettingsInput_Deserialize;
+
+export type ConnectionSettingsInput_Deserialize = {
 	host: string,
 	port: number,
 	database: string,
 	user: string,
+	allow_remote?: boolean,
+};
+
+export type ConnectionSettingsInput_Serialize = {
+	host: string,
+	port: number,
+	database: string,
+	user: string,
+	allow_remote: boolean,
 };
 
 export type EventDto = EventDto_Serialize | EventDto_Deserialize;
