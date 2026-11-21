@@ -1,0 +1,27 @@
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is part of the zeNitH-BE v0.2.0 public API; replacing it needs a BE release" },
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[licenses.private]
+ignore = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/hyperionez/zeNitH-BE"]
