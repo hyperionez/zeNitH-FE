@@ -205,7 +205,13 @@ describe("settings route", () => {
       "Connection status: Connected",
     );
     expect(commands.saveConnectionSettings).toHaveBeenCalledWith(
-      { host: "127.0.0.1", port: 5432, database: "ledger", user: "postgres" },
+      {
+        host: "127.0.0.1",
+        port: 5432,
+        database: "ledger",
+        user: "postgres",
+        allow_remote: false,
+      },
       "made-up-secret",
     );
     expect(
