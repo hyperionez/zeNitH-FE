@@ -16,13 +16,20 @@ import type { ConnectionSettingsDto, ConnectionSettingsInput } from "./types";
 
 type Field = "host" | "port" | "database" | "user";
 
-const targetFields = ["host", "port", "database", "user"] as const;
+const targetFields = [
+  "host",
+  "port",
+  "database",
+  "user",
+  "allow_remote",
+] as const;
 
 const defaultSettings: ConnectionSettingsDto = {
   host: "127.0.0.1",
   port: 5432,
   database: "ledger",
   user: "postgres",
+  allow_remote: false,
   has_password: false,
 };
 
@@ -43,6 +50,7 @@ function readTarget(form: HTMLFormElement): ConnectionSettingsInput {
     port: Number(text("port")),
     database: text("database"),
     user: text("user"),
+    allow_remote: data.get("allow_remote") === "on",
   };
 }
 
@@ -180,6 +188,8 @@ export function ConnectionForm({
   const titleId = `${id}-title`;
   const passwordId = `${id}-password`;
   const passwordHintId = `${passwordId}-hint`;
+  const remoteId = `${id}-allow-remote`;
+  const remoteHintId = `${remoteId}-hint`;
   const PasswordIcon = passwordShown ? EyeOff : Eye;
   const identifier = {
     autoCapitalize: "none",
@@ -233,6 +243,24 @@ export function ConnectionForm({
             { autoComplete: "username", ...identifier },
             settings.user,
           )}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <input
+                id={remoteId}
+                name="allow_remote"
+                type="checkbox"
+                defaultChecked={settings.allow_remote}
+                aria-describedby={remoteHintId}
+                className="size-4 accent-primary"
+              />
+              <label htmlFor={remoteId}>
+                {t("settings.connection.allowRemote")}
+              </label>
+            </div>
+            <p id={remoteHintId} className="ps-6 text-muted-foreground">
+              {t("settings.connection.allowRemoteHint")}
+            </p>
+          </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={passwordId}>
               {t("settings.connection.password")}
