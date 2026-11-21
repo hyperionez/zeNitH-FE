@@ -18,6 +18,7 @@ export const commands = {
       port: 5432,
       database: "ledger",
       user: "postgres",
+      allow_remote: false,
       has_password: false,
     }),
   ),
