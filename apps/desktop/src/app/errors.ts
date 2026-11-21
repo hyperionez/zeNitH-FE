@@ -23,6 +23,7 @@ export function errorKind(error: unknown): CommandErrorKind | null {
 
 const passwordRequiredMessage =
   "password required when connection target changes";
+const remoteNotAllowedMessage = "remote host requires allow_remote";
 
 export function errorMessageKey(error: unknown) {
   const kind = errorKind(error);
@@ -34,6 +35,12 @@ export function errorMessageKey(error: unknown) {
     (error as { message?: unknown }).message === passwordRequiredMessage
   ) {
     return "errors.passwordRequired";
+  }
+  if (
+    kind === "invalid_settings" &&
+    (error as { message?: unknown }).message === remoteNotAllowedMessage
+  ) {
+    return "errors.remoteNotAllowed";
   }
   return messageKeys[kind];
 }
