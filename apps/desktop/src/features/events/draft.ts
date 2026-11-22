@@ -58,6 +58,14 @@ export function toLocalInput(date: Date) {
     .slice(0, 16);
 }
 
+export const earliestOccurredAt = toLocalInput(
+  new Date("2009-01-03T00:00:00Z"),
+);
+
+export function latestOccurredAt() {
+  return toLocalInput(new Date(Date.now() + 86_400_000));
+}
+
 export function toUtc(local: string) {
   const date = new Date(local);
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
