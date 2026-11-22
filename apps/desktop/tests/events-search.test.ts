@@ -37,6 +37,23 @@ describe("parseEventSearch", () => {
     });
   });
 
+  it("trims and uppercases the asset like a draft", () => {
+    for (const [asset, expected] of [
+      [" btc ", "BTC"],
+      ["Eth", "ETH"],
+      ["\tsol\n", "SOL"],
+      ["   ", undefined],
+      ["", undefined],
+      [undefined, undefined],
+      [{ asset: "btc" }, undefined],
+    ] as const) {
+      expect(parseEventSearch({ asset }).asset).toBe(expected);
+    }
+    expect(toEventFilter(parseEventSearch({ asset: " eth " })).asset).toBe(
+      "ETH",
+    );
+  });
+
   it("falls back on invalid values", () => {
     expect(
       parseEventSearch({
