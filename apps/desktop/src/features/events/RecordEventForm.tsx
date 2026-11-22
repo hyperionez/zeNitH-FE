@@ -6,9 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import {
   assetPattern,
+  earliestOccurredAt,
   eventSources,
   feePattern,
   fieldsOf,
+  latestOccurredAt,
   ledgerErrorMessage,
   quantityPattern,
   readDraft,
@@ -218,6 +220,8 @@ export function RecordEventForm({
               id={occurredId}
               type="datetime-local"
               required
+              min={earliestOccurredAt}
+              max={latestOccurredAt()}
               defaultValue={occurredAt}
               aria-describedby={describedBy(
                 occurredId,
