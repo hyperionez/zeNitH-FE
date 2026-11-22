@@ -181,6 +181,14 @@
     overflow: hidden;
   }
 
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
