@@ -28,7 +28,7 @@ const defaultSettings: ConnectionSettingsDto = {
   host: "127.0.0.1",
   port: 5432,
   database: "ledger",
-  user: "postgres",
+  user: "ledger_runtime",
   allow_remote: false,
   has_password: false,
 };
