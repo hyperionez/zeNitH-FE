@@ -16,6 +16,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsSeqRouteImport } from './routes/events.$seq'
+import { Route as EventsNewRouteImport } from './routes/events.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const EventsSeqRoute = EventsSeqRouteImport.update({
   path: '/$seq',
   getParentRoute: () => EventsRoute,
 } as any)
+const EventsNewRoute = EventsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => EventsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/events/new': typeof EventsNewRoute
   '/events/': typeof EventsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/events/new': typeof EventsNewRoute
   '/events': typeof EventsIndexRoute
 }
 export interface FileRoutesById {
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/events/new': typeof EventsNewRoute
   '/events/': typeof EventsIndexRoute
 }
 export interface FileRouteTypes {
@@ -89,9 +98,17 @@ export interface FileRouteTypes {
     | '/settings'
     | '/summary'
     | '/events/$seq'
+    | '/events/new'
     | '/events/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/risk' | '/settings' | '/summary' | '/events/$seq' | '/events'
+  to:
+    | '/'
+    | '/risk'
+    | '/settings'
+    | '/summary'
+    | '/events/$seq'
+    | '/events/new'
+    | '/events'
   id:
     | '__root__'
     | '/'
@@ -100,6 +117,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/summary'
     | '/events/$seq'
+    | '/events/new'
     | '/events/'
   fileRoutesById: FileRoutesById
 }
@@ -162,16 +180,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsSeqRouteImport
       parentRoute: typeof EventsRoute
     }
+    '/events/new': {
+      id: '/events/new'
+      path: '/new'
+      fullPath: '/events/new'
+      preLoaderRoute: typeof EventsNewRouteImport
+      parentRoute: typeof EventsRoute
+    }
   }
 }
 
 interface EventsRouteChildren {
   EventsSeqRoute: typeof EventsSeqRoute
+  EventsNewRoute: typeof EventsNewRoute
   EventsIndexRoute: typeof EventsIndexRoute
 }
 
 const EventsRouteChildren: EventsRouteChildren = {
   EventsSeqRoute: EventsSeqRoute,
+  EventsNewRoute: EventsNewRoute,
   EventsIndexRoute: EventsIndexRoute,
 }
 
