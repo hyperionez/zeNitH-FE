@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { QueryState } from "@/components/StateCards";
+import { Button } from "@/components/ui/button";
 import { eventsQueryOptions } from "./api";
 import { EventsTable } from "./EventsTable";
 import { FilterBar, type EventFilters } from "./FilterBar";
@@ -27,8 +30,17 @@ export function EventsView({
   onFiltersChange,
   onPageChange,
 }: EventsViewProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <Button asChild>
+          <Link to="/events/new" search={true}>
+            <Plus />
+            {t("events.record.open")}
+          </Link>
+        </Button>
+      </div>
       <FilterBar filters={search} onApply={onFiltersChange} />
       <QueryState data={data} isPending={isPending} error={error}>
         {(page) => (
