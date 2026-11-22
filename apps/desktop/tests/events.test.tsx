@@ -75,6 +75,23 @@ describe("events route", () => {
     expect(screen.getByLabelText("Aset")).toHaveValue("");
   });
 
+  it("queries a typed asset trimmed and uppercased", async () => {
+    renderAppAt("/events");
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Aset"), "  aaa ");
+    await user.click(screen.getByRole("button", { name: "Terapkan" }));
+
+    await waitFor(() => {
+      expect(commands.listEvents).toHaveBeenLastCalledWith(
+        expect.objectContaining({ asset: "AAA" }),
+        1,
+        25,
+      );
+    });
+    expect(screen.getByLabelText("Aset")).toHaveValue("AAA");
+  });
+
   it("keeps the search when returning from an event detail", async () => {
     const router = renderAppAt("/events/42?asset=%22AAA%22&page=2");
     const user = userEvent.setup();
