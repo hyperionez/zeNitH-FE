@@ -36,6 +36,7 @@ export default defineConfig(() => ({
   },
   test: {
     environment: "jsdom",
+    env: { TZ: "Asia/Jakarta" },
     setupFiles: ["./tests/setup.ts"],
   },
 }));
