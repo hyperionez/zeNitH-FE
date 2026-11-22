@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+export const inputClass =
+  "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm user-invalid:border-2 user-invalid:border-destructive aria-invalid:border-2 aria-invalid:border-destructive";
+
+const supportsUserInvalid =
+  "supports" in CSS && CSS.supports("selector(:user-invalid)");
+
+export function useFieldErrors(describe: (name: string) => string) {
+  const [invalid, setInvalid] = useState<Record<string, boolean>>({});
+  const [announcement, setAnnouncement] = useState("");
+  const edited = useRef(new Set<string>());
+  const blurred = useRef(new Set<string>());
+  const announceTimer = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(announceTimer.current);
+    },
+    [],
+  );
+
+  function flagBlank(control: Control) {
+    control.setCustomValidity(
+      control.required && control.value.trim() === ""
+        ? describe(control.name)
+        : "",
+    );
+  }
+
+  function sync(control: Control, announce: boolean, forced?: boolean) {
+    flagBlank(control);
+    const name = control.name;
+    const next =
+      forced ??
+      (supportsUserInvalid
+        ? control.matches(":user-invalid")
+        : edited.current.has(name) &&
+          blurred.current.has(name) &&
+          !control.validity.valid);
+    const previous = invalid[name] ?? false;
+    setInvalid((current) => ({ ...current, [name]: next }));
+    if (next === previous) {
+      return;
+    }
+    window.clearTimeout(announceTimer.current);
+    if (!next) {
+      setAnnouncement("");
+    } else if (announce) {
+      setAnnouncement("");
+      announceTimer.current = window.setTimeout(() => {
+        setAnnouncement(describe(name));
+      }, 500);
+    }
+  }
+
+  function bind(name: string) {
+    return {
+      name,
+      "aria-invalid": invalid[name] ?? false,
+      onInput: (event: { currentTarget: Control }) => {
+        edited.current.add(name);
+        sync(event.currentTarget, false);
+      },
+      onBlur: (event: { currentTarget: Control }) => {
+        blurred.current.add(name);
+        sync(event.currentTarget, true);
+      },
+      onInvalid: (event: { currentTarget: Control }) => {
+        edited.current.add(name);
+        blurred.current.add(name);
+        sync(event.currentTarget, false, true);
+      },
+    };
+  }
+
+  function validate(form: HTMLFormElement) {
+    for (const control of form.elements) {
+      if (
+        control instanceof HTMLInputElement ||
+        control instanceof HTMLTextAreaElement
+      ) {
+        flagBlank(control);
+      }
+    }
+    return form.reportValidity();
+  }
+
+  function reset() {
+    edited.current.clear();
+    blurred.current.clear();
+    setInvalid({});
+    setAnnouncement("");
+  }
+
+  return {
+    isInvalid: (name: string) => invalid[name] ?? false,
+    announcement,
+    bind,
+    validate,
+    reset,
+  };
+}
+
+export function describedBy(id: string, hint: boolean, invalid: boolean) {
+  const ids = [hint && `${id}-hint`, invalid && `${id}-error`].filter(Boolean);
+  return ids.length === 0 ? undefined : ids.join(" ");
+}
+
+export function FormField({
+  id,
+  label,
+  required = false,
+  hint,
+  error,
+  invalid,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  error: string;
+  invalid: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>
+        {label}
+        {required ? <span aria-hidden="true"> *</span> : null}
+      </label>
+      {hint === undefined ? null : (
+        <p id={`${id}-hint`} className="text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {children}
+      <p
+        id={`${id}-error`}
+        hidden={!invalid}
+        className="flex items-center gap-1 text-destructive"
+      >
+        <CircleAlert className="size-4 shrink-0" />
+        <span className="sr-only">{t("settings.connection.errorPrefix")}</span>
+        {error}
+      </p>
+    </div>
+  );
+}
+
+export function markAutofocus(node: HTMLElement | null) {
+  node?.setAttribute("autofocus", "");
+}
