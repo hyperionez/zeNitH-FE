@@ -25,6 +25,9 @@
     },
     "eventDetail": {
       "title": "Event detail"
+    },
+    "recordEvent": {
+      "title": "Record event"
     }
   },
   "errors": {
@@ -44,7 +47,9 @@
       "tampered": "Ledger verification failed: the hash chain does not match.",
       "credential": "The password could not be read or stored.",
       "internal": "An internal error occurred.",
-      "unknown": "An unknown error occurred."
+      "unknown": "An unknown error occurred.",
+      "rejected": "The ledger rejected this event.",
+      "schemaOutdated": "The database schema is out of date. Run ledger-migrate, then try again."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it."
@@ -99,6 +104,7 @@
   "events": {
     "count_one": "{{count}} event",
     "count_other": "{{count}} events",
+    "invalidEntry": "Some input is not allowed. Check the asset code and remove hidden or control characters from the note.",
     "types": {
       "BUY": "Buy",
       "SELL": "Sell",
@@ -158,6 +164,88 @@
       "copyLeaf": "Copy leaf hash",
       "copyChain": "Copy chain hash",
       "copied": "{{label}} copied"
+    },
+    "confirm": {
+      "cancel": "Cancel"
+    },
+    "record": {
+      "open": "Record event",
+      "typeLegend": "Event type",
+      "occurredAt": "Occurred at",
+      "occurredAtHint": "Local time; stored as UTC.",
+      "occurredAtError": "Enter the event date and time.",
+      "asset": "Asset",
+      "assetHint": "Asset code of 1 to 20 letters A–Z or digits 0–9, for example BTC. Saved in uppercase.",
+      "assetError": "Enter an asset code of 1 to 20 letters A–Z or digits 0–9.",
+      "quantity": "Quantity",
+      "quantityHint": "A number above 0 with a dot as the decimal separator, up to 18 decimals.",
+      "quantityError": "Enter a quantity above 0, using a dot, with up to 18 decimals.",
+      "price": "Price (USD)",
+      "priceHint": "A number above 0 with a dot as the decimal separator, up to 8 decimals.",
+      "priceError": "Enter a price above 0, using a dot, with up to 8 decimals.",
+      "amount": "Amount (USD)",
+      "amountHint": "A number above 0 with a dot as the decimal separator, up to 8 decimals.",
+      "amountTradeHint": "Must equal quantity × price, rounded to 8 decimals. Use a dot as the decimal separator.",
+      "amountError": "Enter an amount above 0, using a dot, with up to 8 decimals.",
+      "fee": "Fee (USD)",
+      "feeHint": "A number of 0 or more with a dot as the decimal separator, up to 8 decimals.",
+      "feeError": "Enter a fee of 0 or more, using a dot, with up to 8 decimals.",
+      "note": "Note",
+      "noteHint": "Optional, up to 500 characters.",
+      "noteRequiredHint": "Required for this type, up to 500 characters.",
+      "noteError": "Enter a note for this event type.",
+      "source": "Source",
+      "sourceHint": "Choose Manual unless the event is copied from Bybit or from legacy data.",
+      "sources": {
+        "manual": "Manual (recommended)",
+        "bybit": "Bybit",
+        "legacy": "Legacy data"
+      },
+      "preview": "Preview",
+      "previewing": "Loading preview…",
+      "previewReady": "Preview ready. Check its effect before continuing.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saveHint": "Save turns on after a successful preview. Any change cancels the preview.",
+      "confirmTitle": "Save this event?",
+      "confirmBody": "Events are permanent. Corrections are only possible through a reversal.",
+      "confirm": "Save permanently"
+    },
+    "preview": {
+      "caption": "Preview of the effect",
+      "item": "Item",
+      "before": "Before",
+      "after": "After",
+      "eventCount": "Events",
+      "positionQuantity": "{{asset}} quantity",
+      "positionCost": "{{asset}} cost basis",
+      "change": "Change"
+    },
+    "reverse": {
+      "open": "Reverse this event",
+      "title": "Reverse event #{{seq}}",
+      "intro": "A reversal records a new event that cancels the effect of event #{{seq}}. The original event stays stored.",
+      "note": "Reason for the reversal",
+      "noteHint": "Required, up to 500 characters.",
+      "noteError": "Enter the reason for the reversal.",
+      "unsaved": "Your input is not saved. Choose Discard changes to close, or keep editing.",
+      "discard": "Discard changes",
+      "submit": "Reverse",
+      "confirmTitle": "Reverse event #{{seq}}?",
+      "confirmBody": "A reversal is permanent and cannot be reversed again.",
+      "confirm": "Reverse permanently"
+    },
+    "reasons": {
+      "negative_cash": "Not enough cash: the cash balance would go negative.",
+      "insufficient_quantity": "Not enough of the asset to sell or remove.",
+      "target_not_found": "The event to reverse was not found.",
+      "cannot_reverse_reversal": "A reversal event cannot be reversed.",
+      "already_reversed": "This event has already been reversed.",
+      "invalid_event": "The event is not valid, for example the amount does not equal quantity × price or a required field is empty.",
+      "amount_overflow": "A value exceeds the supported decimal range.",
+      "sequence_gap": "The ledger order changed. Reload, then try again.",
+      "invalid_format": "The input format is not valid. Check the numbers and the date.",
+      "reversalBreaks": "Reversing this event makes event #{{seq}} invalid:"
     }
   },
   "privacy": {
