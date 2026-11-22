@@ -1,22 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorKind } from "@/app/errors";
 import { NotFoundCard, QueryState } from "@/components/StateCards";
-import { eventQueryOptions } from "./api";
+import {
+  eventQueryOptions,
+  invalidateLedger,
+  previewReversal,
+  reverseEvent,
+} from "./api";
 import { EventDetail } from "./EventDetail";
+import { ReverseEvent, type ReverseHandlers } from "./ReverseEvent";
 import type { EventDto } from "./types";
 
 export function EventDetailView({
   event,
   isPending,
   error,
+  ...handlers
 }: {
   event?: EventDto;
   isPending: boolean;
   error: unknown;
-}) {
+} & ReverseHandlers) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-start gap-4">
@@ -30,7 +37,14 @@ export function EventDetailView({
       </Link>
       <div className="w-full">
         <QueryState data={event} isPending={isPending} error={error}>
-          {(data) => <EventDetail event={data} />}
+          {(data) => (
+            <div className="flex flex-col items-start gap-4">
+              <div className="w-full">
+                <EventDetail event={data} />
+              </div>
+              <ReverseEvent event={data} {...handlers} />
+            </div>
+          )}
         </QueryState>
       </div>
     </div>
@@ -42,6 +56,8 @@ const detailRoute = getRouteApi("/events/$seq");
 export function EventDetailPage() {
   const { seq } = detailRoute.useParams();
   const event = useQuery(eventQueryOptions(seq));
+  const navigate = detailRoute.useNavigate();
+  const queryClient = useQueryClient();
   if (errorKind(event.error) === "not_found") {
     return <NotFoundCard />;
   }
@@ -50,6 +66,16 @@ export function EventDetailPage() {
       event={event.data}
       isPending={event.isPending}
       error={event.error}
+      onPreview={previewReversal}
+      onReverse={async (target, note, source) => {
+        const reversal = await reverseEvent(target, note, source);
+        await invalidateLedger(queryClient);
+        await navigate({
+          to: "/events/$seq",
+          params: { seq: reversal.seq },
+          search: true,
+        });
+      }}
     />
   );
 }
