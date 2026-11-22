@@ -28,7 +28,7 @@ describe("ConnectionForm", () => {
       "ledger",
     );
     expect(screen.getByRole("textbox", { name: /Pengguna/ })).toHaveValue(
-      "postgres",
+      "ledger_runtime",
     );
     expect(host).toHaveAttribute("aria-invalid", "false");
     expect(host).not.toHaveAttribute("aria-describedby");
