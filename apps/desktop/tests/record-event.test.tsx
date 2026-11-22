@@ -216,6 +216,41 @@ describe("RecordEventForm", () => {
     expect(draft.occurred_at).toBe("2026-03-15T05:30:00.000Z");
   });
 
+  it("bounds the occurred time from the Bitcoin genesis day to one day ahead", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-15T05:30:00Z"));
+    try {
+      const { user, onPreview } = setup();
+      const occurred = field(/^Waktu terjadi/) as HTMLInputElement;
+      expect(occurred).toHaveAttribute("min", "2009-01-03T07:00");
+      expect(occurred).toHaveAttribute("max", "2026-03-16T12:30");
+      for (const [value, valid] of [
+        ["2009-01-03T06:59", false],
+        ["2009-01-03T07:00", true],
+        ["2026-03-16T12:30", true],
+        ["2026-03-16T12:31", false],
+      ] as const) {
+        fireEvent.input(occurred, { target: { value } });
+        expect(occurred.validity.valid, value).toBe(valid);
+      }
+
+      await previewBuy(user);
+      fireEvent.input(occurred, { target: { value: "2009-01-03T06:59" } });
+      await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+
+      expect(onPreview).toHaveBeenCalledOnce();
+      expect(occurred).toHaveAttribute("aria-invalid", "true");
+      expect(
+        screen.getByText(
+          "Isi tanggal dan waktu mulai 3 Januari 2009 00.00 UTC sampai 1 hari dari sekarang.",
+        ),
+      ).toBeVisible();
+      expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("accepts only 1 to 20 ASCII letters or digits as the asset", () => {
     setup();
     const asset = field(/^Aset/) as HTMLInputElement;
