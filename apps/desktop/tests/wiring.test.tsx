@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
 import { commands } from "./commands";
 import { renderAppAt } from "./render";
+import "./dialog";
 
 vi.mock("@/bindings", () => import("./commands"));
 
@@ -282,5 +283,225 @@ describe("database badge", () => {
       30_000,
     );
     expect(interval({ state: {} })).toBe(30_000);
+  });
+});
+
+const preview = {
+  before: summary,
+  after: { ...summary, cash: "80.4", event_count: 8, head_seq: null },
+  delta: { cash: "-20.1", capital: "0", realized_pnl: "0", positions: [] },
+};
+
+const schemaOutdated = {
+  kind: "schema_outdated",
+  message: "database schema is outdated; run ledger-migrate",
+  reason: null,
+  seq: null,
+  new_seq: null,
+};
+
+async function previewBuy(user: ReturnType<typeof userEvent.setup>) {
+  fireEvent.change(await screen.findByLabelText(/^Occurred at/), {
+    target: { value: "2026-03-15T12:30" },
+  });
+  await user.type(screen.getByLabelText(/^Asset/), " aaa ");
+  await user.type(screen.getByLabelText(/^Quantity/), "2");
+  await user.type(screen.getByLabelText(/^Price/), "10");
+  await user.type(screen.getByLabelText(/^Amount/), "20");
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+}
+
+describe("record and reverse routes", () => {
+  it("records the previewed draft, refreshes ledger data and opens the new event", async () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(["summary"], summary);
+    queryClient.setQueryData(["connection-settings"], { host: "made-up" });
+    commands.previewEvent.mockResolvedValue(preview);
+    commands.recordEvent.mockResolvedValue(makeEvent(8));
+    commands.getEvent.mockImplementation((seq) =>
+      Promise.resolve(makeEvent(seq)),
+    );
+    const router = renderAppAt("/events/new", queryClient);
+    const user = userEvent.setup();
+
+    await previewBuy(user);
+    const save = screen.getByRole("button", { name: "Save" });
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+    await user.click(save);
+    await user.click(screen.getByRole("button", { name: "Save permanently" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Event #8" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/events/8");
+    const draft = {
+      event_type: "BUY",
+      asset: "AAA",
+      quantity: "2",
+      price_usd: "10",
+      amount_usd: "20",
+      fee_usd: "0",
+      note: null,
+      occurred_at: new Date(2026, 2, 15, 12, 30).toISOString(),
+      source: "manual",
+    };
+    expect(commands.previewEvent).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(commands.recordEvent).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(queryClient.getQueryState(["summary"])?.isInvalidated).toBe(true);
+    expect(
+      queryClient.getQueryState(["connection-settings"])?.isInvalidated,
+    ).toBe(false);
+  });
+
+  it.each([
+    [
+      "rejected",
+      {
+        kind: "rejected",
+        message: "event violates ledger rules",
+        reason: "negative_cash",
+        seq: 8,
+        new_seq: 8,
+      },
+      "Not enough cash: the cash balance would go negative.",
+    ],
+    [
+      "db_unavailable",
+      {
+        kind: "db_unavailable",
+        message: "database request failed",
+        reason: null,
+        seq: null,
+        new_seq: null,
+      },
+      "The database cannot be reached.",
+    ],
+  ])(
+    "stays on the form and keeps ledger data when recording fails (%s)",
+    async (_kind, failure, text) => {
+      const queryClient = createQueryClient();
+      queryClient.setQueryData(["summary"], summary);
+      queryClient.setQueryData(["verification"], { status: "ok" });
+      queryClient.setQueryData(["events", "list", { page: 1 }], { total: 0 });
+      commands.previewEvent.mockResolvedValue(preview);
+      commands.recordEvent.mockRejectedValue(failure);
+      const router = renderAppAt("/events/new", queryClient);
+      const user = userEvent.setup();
+
+      await previewBuy(user);
+      const save = screen.getByRole("button", { name: "Save" });
+      await waitFor(() => {
+        expect(save).toBeEnabled();
+      });
+      await user.click(save);
+      await user.click(
+        screen.getByRole("button", { name: "Save permanently" }),
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(text);
+      expect(commands.recordEvent).toHaveBeenCalledOnce();
+      expect(router.state.location.pathname).toBe("/events/new");
+      expect(commands.getEvent).not.toHaveBeenCalled();
+      for (const queryKey of [
+        ["summary"],
+        ["verification"],
+        ["events", "list", { page: 1 }],
+      ]) {
+        expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(false);
+      }
+    },
+  );
+
+  it("reverses an event and opens the reversal", async () => {
+    const reversal = {
+      ...makeEvent(9),
+      event_type: "REVERSAL",
+      reverses_seq: 4,
+    };
+    commands.getEvent.mockImplementation((seq) =>
+      Promise.resolve(seq === 9 ? reversal : makeEvent(seq)),
+    );
+    commands.previewReversal.mockResolvedValue(preview);
+    commands.reverseEvent.mockResolvedValue(reversal);
+    const router = renderAppAt("/events/4");
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Reverse this event" }),
+    );
+    await user.type(
+      screen.getByLabelText(/^Reason for the reversal/),
+      "made-up duplicate",
+    );
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    const reverse = screen.getByRole("button", { name: "Reverse" });
+    await waitFor(() => {
+      expect(reverse).toBeEnabled();
+    });
+    await user.click(reverse);
+    await user.click(
+      screen.getByRole("button", { name: "Reverse permanently" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Event #9" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/events/9");
+    expect(commands.previewReversal).toHaveBeenCalledWith(
+      4,
+      "made-up duplicate",
+    );
+    expect(commands.reverseEvent).toHaveBeenCalledExactlyOnceWith(
+      4,
+      "made-up duplicate",
+      "manual",
+    );
+  });
+
+  it("translates a typed rejection reason", async () => {
+    commands.previewEvent.mockRejectedValue({
+      kind: "rejected",
+      message: "event violates ledger rules",
+      reason: "insufficient_quantity",
+      seq: 5,
+      new_seq: 5,
+    });
+    renderAppAt("/events/new");
+    const user = userEvent.setup();
+
+    await previewBuy(user);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Not enough of the asset to sell or remove.",
+    );
+    expect(commands.recordEvent).not.toHaveBeenCalled();
+  });
+
+  it("shows an outdated schema as an error, not as setup", async () => {
+    commands.healthCheck.mockRejectedValue(schemaOutdated);
+    commands.getSummary.mockRejectedValue(schemaOutdated);
+    commands.listEvents.mockRejectedValue(schemaOutdated);
+    commands.saveConnectionSettings.mockRejectedValue(schemaOutdated);
+    const router = renderAppAt("/summary");
+    const user = userEvent.setup();
+    const text =
+      "The database schema is out of date. Run ledger-migrate, then try again.";
+
+    expect(
+      await screen.findByRole("link", { name: "Database: Unreachable" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(screen.queryByText("Database not connected")).toBeNull();
+
+    await router.navigate({ to: "/events", search: true });
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(screen.queryByText("Database not connected")).toBeNull();
+
+    await router.navigate({ to: "/settings" });
+    await user.type(await screen.findByLabelText("Password"), "made-up");
+    await user.click(screen.getByRole("button", { name: "Save & connect" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
 });
