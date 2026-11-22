@@ -28,6 +28,17 @@ export function formatQuantity(value: string) {
   return formatDecimal(value, { maximumFractionDigits: 8 });
 }
 
+export function formatSignedQuantity(value: string) {
+  return formatDecimal(value, {
+    maximumFractionDigits: 18,
+    signDisplay: "exceptZero",
+  });
+}
+
+export function formatCount(value: number) {
+  return new Intl.NumberFormat(locale()).format(value);
+}
+
 export function formatDateTime(rfc3339: string) {
   return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
