@@ -45,7 +45,7 @@ export function parseEventSearch(raw: Record<string, unknown>): EventSearch {
   const page = Number(raw.page);
   return {
     types: [...new Set(types)],
-    asset: text(raw.asset),
+    asset: text(raw.asset)?.toUpperCase(),
     from: calendarDate(raw.from),
     to: calendarDate(raw.to),
     q: text(raw.q),
