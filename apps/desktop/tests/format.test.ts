@@ -4,6 +4,7 @@ import { errorMessageKey, isNotConfigured } from "@/app/errors";
 import {
   formatDateTime,
   formatQuantity,
+  formatSignedQuantity,
   formatSignedUsd,
   formatUsd,
   shortHash,
@@ -40,6 +41,21 @@ describe("decimal formatting", () => {
     expect(formatSignedUsd("0")).toBe("$0.00");
     expect(formatSignedUsd("-0.000")).toBe("$0.00");
     expect(formatUsd("-12.5")).toBe("−$12.50");
+  });
+
+  it("signs quantity deltas and keeps all 18 decimals", async () => {
+    await i18next.changeLanguage("en");
+    expect(formatSignedQuantity("2.500000000000000001")).toBe(
+      "+2.500000000000000001",
+    );
+    expect(formatSignedQuantity("-0.000000000000000001")).toBe(
+      "−0.000000000000000001",
+    );
+    expect(formatSignedQuantity("-1234.5")).toBe("−1,234.5");
+    expect(formatSignedQuantity("0")).toBe("0");
+    expect(formatSignedQuantity("-0.000")).toBe("0");
+    await i18next.changeLanguage("id");
+    expect(formatSignedQuantity("-1234.5")).toBe("−1.234,5");
   });
 
   it("follows the active language", async () => {
