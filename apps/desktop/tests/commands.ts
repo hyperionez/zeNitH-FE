@@ -38,4 +38,16 @@ export const commands = {
   verifyLedger: vi.fn<Commands["verifyLedger"]>(() =>
     Promise.reject(notConfigured),
   ),
+  previewEvent: vi.fn<Commands["previewEvent"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  recordEvent: vi.fn<Commands["recordEvent"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  previewReversal: vi.fn<Commands["previewReversal"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  reverseEvent: vi.fn<Commands["reverseEvent"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;
