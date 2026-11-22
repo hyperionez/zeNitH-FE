@@ -9,6 +9,8 @@ const messageKeys = {
   tampered: "errors.kind.tampered",
   credential: "errors.kind.credential",
   internal: "errors.kind.internal",
+  rejected: "errors.kind.rejected",
+  schema_outdated: "errors.kind.schemaOutdated",
 } as const satisfies Record<CommandErrorKind, string>;
 
 export function errorKind(error: unknown): CommandErrorKind | null {
