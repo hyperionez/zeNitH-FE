@@ -200,7 +200,7 @@ pub async fn preview(
     clock: &impl Clock,
     draft: EventDraftInput,
 ) -> Result<PreviewDto, CommandError> {
-    let draft = dto::event_draft(draft)?;
+    let draft = dto::event_draft(draft, clock.now())?;
     let previewed = ledger_app::preview_event(store, clock, draft).await;
     dto::preview_dto(with_new_seq(store, previewed).await?)
 }
@@ -212,7 +212,7 @@ pub async fn record(
     verified: &VerificationCache,
     draft: EventDraftInput,
 ) -> Result<EventDto, CommandError> {
-    let draft = dto::event_draft(draft)?;
+    let draft = dto::event_draft(draft, clock.now())?;
     let recorded = ledger_app::record_event(store, clock, salt_source, draft).await;
     let stored = with_new_seq(store, recorded).await?;
     *verified.write().await = None;
@@ -1253,6 +1253,38 @@ mod tests {
                 );
             }
             assert_eq!(event_count(&store).await, 3);
+        });
+    }
+
+    #[test]
+    fn occurred_at_outside_the_clock_window_stores_nothing() {
+        block_on(async {
+            let store = sample_store().await;
+            let at = |occurred_at: &str| EventDraftInput {
+                occurred_at: occurred_at.into(),
+                ..input("DEPOSIT", None, None, None, "10")
+            };
+            for occurred_at in ["2009-01-02T23:59:59Z", "2026-02-02T00:00:01Z"] {
+                for error in [
+                    preview(&store, &FixedClock, at(occurred_at))
+                        .await
+                        .map(|_| ())
+                        .unwrap_err(),
+                    record_input(&store, at(occurred_at))
+                        .await
+                        .map(|_| ())
+                        .unwrap_err(),
+                ] {
+                    assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+                    assert_eq!(error.message, "occurred_at is out of range");
+                    assert_eq!(error.new_seq, None);
+                }
+            }
+            assert_eq!(event_count(&store).await, 3);
+            let latest = at("2026-02-02T00:00:00Z");
+            preview(&store, &FixedClock, latest.clone()).await.unwrap();
+            record_input(&store, latest).await.unwrap();
+            assert_eq!(event_count(&store).await, 4);
         });
     }
 

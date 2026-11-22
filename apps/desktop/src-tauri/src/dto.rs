@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use ledger_app::{
     AppError, EventDraft, EventFilter, EventPage, EventPreview, EventView, LedgerSummary,
     MANUAL_SOURCE, PageRequest, PageSize, PositionView, StoredEvent,
@@ -16,6 +16,7 @@ pub const MAX_NOTE_CHARS: usize = 500;
 pub const MAX_NOTE_BYTES: usize = 2000;
 const MAX_ASSET_CHARS: usize = 20;
 const ALLOWED_SOURCES: [&str; 3] = [MANUAL_SOURCE, "bybit", "legacy"];
+const BITCOIN_GENESIS_DAY_UNIX_SECONDS: i64 = 1_230_940_800;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, specta::Type)]
 pub struct EventDraftInput {
@@ -376,7 +377,7 @@ pub fn parse_source(source: String) -> Result<String, CommandError> {
     }
 }
 
-pub fn event_draft(input: EventDraftInput) -> Result<EventDraft, CommandError> {
+pub fn event_draft(input: EventDraftInput, now: DateTime<Utc>) -> Result<EventDraft, CommandError> {
     Ok(EventDraft {
         event_type: parse_draft_type(input.event_type)?,
         asset: asset_symbol(input.asset)?,
@@ -386,10 +387,21 @@ pub fn event_draft(input: EventDraftInput) -> Result<EventDraft, CommandError> {
         fee_usd: parse_decimal("fee_usd", &input.fee_usd)?,
         note: parse_note(input.note)?,
         reverses_seq: None,
-        occurred_at: parse_timestamp("occurred_at", Some(input.occurred_at))?
-            .ok_or_else(|| invalid_query("occurred_at must be an RFC 3339 timestamp"))?,
+        occurred_at: parse_occurred_at(input.occurred_at, now)?,
         source: parse_source(input.source)?,
     })
+}
+
+fn parse_occurred_at(text: String, now: DateTime<Utc>) -> Result<DateTime<Utc>, CommandError> {
+    let occurred_at = parse_timestamp("occurred_at", Some(text))?
+        .ok_or_else(|| invalid_query("occurred_at must be an RFC 3339 timestamp"))?;
+    let latest = now
+        .checked_add_signed(TimeDelta::days(1))
+        .unwrap_or(DateTime::<Utc>::MAX_UTC);
+    if occurred_at.timestamp() < BITCOIN_GENESIS_DAY_UNIX_SECONDS || occurred_at > latest {
+        return Err(invalid_query("occurred_at is out of range"));
+    }
+    Ok(occurred_at)
 }
 
 fn parse_timestamp(
@@ -510,6 +522,10 @@ mod tests {
         DateTime::parse_from_rfc3339("2026-03-04T05:06:07Z")
             .unwrap()
             .with_timezone(&Utc)
+    }
+
+    fn parse_draft(input: EventDraftInput) -> Result<EventDraft, CommandError> {
+        event_draft(input, checked_at())
     }
 
     fn view(seq: u64, chain_hash: [u8; 32]) -> EventView {
@@ -665,7 +681,7 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
-            let draft = event_draft(EventDraftInput {
+            let draft = parse_draft(EventDraftInput {
                 asset: asset.map(str::to_owned),
                 ..buy_input()
             })
@@ -924,7 +940,7 @@ mod tests {
 
     #[test]
     fn draft_keeps_decimal_strings_exact_and_trims_the_note() {
-        let draft = event_draft(buy_input()).unwrap();
+        let draft = parse_draft(buy_input()).unwrap();
         assert_eq!(draft.event_type, EventType::Buy);
         assert_eq!(draft.quantity, Some(decimal("0.000000000000000001")));
         assert_eq!(draft.quantity.map(|q| q.scale()), Some(18));
@@ -944,13 +960,13 @@ mod tests {
 
     #[test]
     fn draft_converts_rfc3339_offsets_to_utc() {
-        let draft = event_draft(buy_input()).unwrap();
+        let draft = parse_draft(buy_input()).unwrap();
         assert_eq!(
             timestamp_text(draft.occurred_at),
             "2025-12-31T23:30:00.000000Z"
         );
         for bad in ["2026-01-01", "2026-01-01 06:30:00", "", "tomorrow"] {
-            let error = event_draft(EventDraftInput {
+            let error = parse_draft(EventDraftInput {
                 occurred_at: bad.into(),
                 ..buy_input()
             })
@@ -961,8 +977,40 @@ mod tests {
     }
 
     #[test]
+    fn draft_occurred_at_runs_from_the_bitcoin_genesis_day_to_one_day_ahead() {
+        let occurred = |text: &str| {
+            parse_draft(EventDraftInput {
+                occurred_at: text.into(),
+                ..buy_input()
+            })
+        };
+        let latest = checked_at() + TimeDelta::days(1);
+        let latest_text = timestamp_text(latest);
+        for accepted in [
+            "2009-01-03T00:00:00Z",
+            "2009-01-03T07:00:00+07:00",
+            latest_text.as_str(),
+        ] {
+            assert!(occurred(accepted).is_ok(), "{accepted}");
+        }
+        let past_latest = timestamp_text(latest + TimeDelta::seconds(1));
+        for rejected in [
+            "2009-01-02T23:59:59Z",
+            "2009-01-02T23:59:59.999999Z",
+            "2009-01-03T06:59:59+07:00",
+            "0001-01-01T00:00:00Z",
+            "9999-12-31T23:59:59Z",
+            past_latest.as_str(),
+        ] {
+            let error = occurred(rejected).unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery, "{rejected}");
+            assert_eq!(error.message, "occurred_at is out of range");
+        }
+    }
+
+    #[test]
     fn draft_treats_blank_optionals_as_none() {
-        let draft = event_draft(EventDraftInput {
+        let draft = parse_draft(EventDraftInput {
             event_type: "DEPOSIT".into(),
             asset: Some(" ".into()),
             quantity: Some(String::new()),
@@ -988,7 +1036,7 @@ mod tests {
             (Some(""), None),
             (None, None),
         ] {
-            let draft = event_draft(EventDraftInput {
+            let draft = parse_draft(EventDraftInput {
                 asset: asset.map(str::to_owned),
                 ..buy_input()
             })
@@ -1057,7 +1105,7 @@ mod tests {
                 },
             ),
         ] {
-            let error = event_draft(input).unwrap_err();
+            let error = parse_draft(input).unwrap_err();
             assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
             assert_eq!(error.message, format!("{field} must be a decimal number"));
         }
@@ -1066,7 +1114,7 @@ mod tests {
     #[test]
     fn draft_accepts_only_canonical_event_type_names() {
         for name in ["buy", "Buy", "BURN", " BUY", ""] {
-            let error = event_draft(EventDraftInput {
+            let error = parse_draft(EventDraftInput {
                 event_type: name.into(),
                 ..buy_input()
             })
@@ -1074,7 +1122,7 @@ mod tests {
             assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
             assert_eq!(error.message, "event_type is not a known event type");
         }
-        let error = event_draft(EventDraftInput {
+        let error = parse_draft(EventDraftInput {
             event_type: "REVERSAL".into(),
             ..buy_input()
         })
@@ -1105,7 +1153,7 @@ mod tests {
             "A\u{0}B",
             "B TC",
         ] {
-            let draft = event_draft(EventDraftInput {
+            let draft = parse_draft(EventDraftInput {
                 asset: Some(bad.into()),
                 ..buy_input()
             })
@@ -1124,7 +1172,7 @@ mod tests {
             }
         }
         for (raw, expected) in [(" eth ", "ETH"), ("1inch", "1INCH")] {
-            let draft = event_draft(EventDraftInput {
+            let draft = parse_draft(EventDraftInput {
                 asset: Some(raw.into()),
                 ..buy_input()
             })
@@ -1191,7 +1239,7 @@ mod tests {
         assert_eq!(at_limit.len(), MAX_NOTE_BYTES);
         assert_eq!(parse_note(Some(at_limit.clone())).unwrap(), Some(at_limit));
         let over = "𝄞".repeat(MAX_NOTE_CHARS + 1);
-        let error = event_draft(EventDraftInput {
+        let error = parse_draft(EventDraftInput {
             note: Some(over),
             ..buy_input()
         })
@@ -1216,7 +1264,7 @@ mod tests {
             assert_eq!(parse_source(source.into()).unwrap(), source);
         }
         for source in ["Manual", "test", "", " manual", "binance"] {
-            let error = event_draft(EventDraftInput {
+            let error = parse_draft(EventDraftInput {
                 source: source.into(),
                 ..buy_input()
             })
@@ -1235,7 +1283,7 @@ mod tests {
                 .map(|n| n.chars().count()),
             Some(MAX_NOTE_CHARS)
         );
-        let error = event_draft(EventDraftInput {
+        let error = parse_draft(EventDraftInput {
             note: Some("x".repeat(MAX_NOTE_CHARS + 1)),
             ..buy_input()
         })
