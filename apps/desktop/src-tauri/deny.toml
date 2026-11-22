@@ -1,6 +1,6 @@
 [advisories]
 ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "chrono is part of the zeNitH-BE v0.2.0 public API; replacing it needs a BE release" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is part of the zeNitH-BE v0.4.0 public API; replacing it needs a BE release" },
 ]
 
 [licenses]

@@ -1,13 +1,56 @@
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, SecondsFormat, Utc};
 use ledger_app::{
-    AppError, EventFilter, EventPage, EventView, LedgerSummary, PageRequest, PageSize, PositionView,
+    AppError, EventDraft, EventFilter, EventPage, EventPreview, EventView, LedgerSummary,
+    MANUAL_SOURCE, PageRequest, PageSize, PositionView, StoredEvent,
 };
 use ledger_core::EventType;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use specta_typescript::Number;
 
-use crate::error::{CommandError, CommandErrorKind};
+use crate::error::{CommandError, CommandErrorKind, RejectionReason};
+
+pub const MAX_NOTE_CHARS: usize = 500;
+pub const MAX_NOTE_BYTES: usize = 2000;
+const MAX_ASSET_CHARS: usize = 20;
+const ALLOWED_SOURCES: [&str; 3] = [MANUAL_SOURCE, "bybit", "legacy"];
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, specta::Type)]
+pub struct EventDraftInput {
+    pub event_type: String,
+    pub asset: Option<String>,
+    pub quantity: Option<String>,
+    pub price_usd: Option<String>,
+    pub amount_usd: String,
+    pub fee_usd: String,
+    pub note: Option<String>,
+    pub occurred_at: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PreviewDto {
+    pub before: SummaryDto,
+    pub after: SummaryDto,
+    pub delta: SummaryDeltaDto,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct SummaryDeltaDto {
+    pub cash: String,
+    pub capital: String,
+    pub realized_pnl: String,
+    pub positions: Vec<PositionDeltaDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PositionDeltaDto {
+    pub asset: String,
+    pub quantity: String,
+    pub cost: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct PositionDto {
@@ -167,6 +210,73 @@ pub fn event_dto(view: EventView) -> EventDto {
     }
 }
 
+pub fn stored_event_dto(stored_event: StoredEvent) -> EventDto {
+    event_dto(EventView {
+        stored_event,
+        reversed_by: None,
+    })
+}
+
+fn difference(after: Decimal, before: Decimal) -> Result<Decimal, CommandError> {
+    after.checked_sub(before).ok_or_else(|| {
+        CommandError::rejected(
+            "preview difference is out of range",
+            RejectionReason::AmountOverflow,
+            None,
+        )
+    })
+}
+
+fn held(positions: &[PositionView], asset: &str) -> (Decimal, Decimal) {
+    positions
+        .iter()
+        .find(|position| position.asset == asset)
+        .map_or((Decimal::ZERO, Decimal::ZERO), |position| {
+            (position.quantity, position.cost)
+        })
+}
+
+pub fn summary_delta(
+    before: &LedgerSummary,
+    after: &LedgerSummary,
+) -> Result<SummaryDeltaDto, CommandError> {
+    let assets: BTreeSet<&str> = before
+        .positions
+        .iter()
+        .chain(&after.positions)
+        .map(|position| position.asset.as_str())
+        .collect();
+    let mut positions = Vec::new();
+    for asset in assets {
+        let (quantity_before, cost_before) = held(&before.positions, asset);
+        let (quantity_after, cost_after) = held(&after.positions, asset);
+        let quantity = difference(quantity_after, quantity_before)?;
+        let cost = difference(cost_after, cost_before)?;
+        if !quantity.is_zero() || !cost.is_zero() {
+            positions.push(PositionDeltaDto {
+                asset: asset.to_owned(),
+                quantity: decimal_text(quantity),
+                cost: decimal_text(cost),
+            });
+        }
+    }
+    Ok(SummaryDeltaDto {
+        cash: decimal_text(difference(after.cash, before.cash)?),
+        capital: decimal_text(difference(after.capital, before.capital)?),
+        realized_pnl: decimal_text(difference(after.realized_pnl, before.realized_pnl)?),
+        positions,
+    })
+}
+
+pub fn preview_dto(preview: EventPreview) -> Result<PreviewDto, CommandError> {
+    let delta = summary_delta(&preview.before, &preview.after)?;
+    Ok(PreviewDto {
+        before: summary_dto(preview.before),
+        after: summary_dto(preview.after),
+        delta,
+    })
+}
+
 pub fn event_page_dto(page: EventPage, request: PageRequest) -> EventPageDto {
     EventPageDto {
         items: page.items.into_iter().map(event_dto).collect(),
@@ -176,13 +286,110 @@ pub fn event_page_dto(page: EventPage, request: PageRequest) -> EventPageDto {
     }
 }
 
-fn invalid_query(message: String) -> CommandError {
+fn invalid_query(message: impl Into<String>) -> CommandError {
     CommandError::new(CommandErrorKind::InvalidQuery, message)
 }
 
 fn parse_event_type(name: String) -> Result<EventType, CommandError> {
-    serde_json::from_value(serde_json::Value::String(name.clone()))
-        .map_err(|_| invalid_query(format!("unknown event type: {name}")))
+    serde_json::from_value(serde_json::Value::String(name))
+        .map_err(|_| invalid_query("event_type is not a known event type"))
+}
+
+fn parse_draft_type(name: String) -> Result<EventType, CommandError> {
+    match parse_event_type(name)? {
+        EventType::Reversal => Err(invalid_query(
+            "event_type REVERSAL is recorded only through reverse_event",
+        )),
+        event_type => Ok(event_type),
+    }
+}
+
+fn parse_decimal(field: &str, text: &str) -> Result<Decimal, CommandError> {
+    let plain = text
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || byte == b'.' || byte == b'-');
+    plain
+        .then(|| Decimal::from_str_exact(text).ok())
+        .flatten()
+        .ok_or_else(|| invalid_query(format!("{field} must be a decimal number")))
+}
+
+fn parse_optional_decimal(
+    field: &str,
+    value: Option<String>,
+) -> Result<Option<Decimal>, CommandError> {
+    non_blank(value)
+        .map(|text| parse_decimal(field, &text))
+        .transpose()
+}
+
+fn is_hidden_or_control(character: char) -> bool {
+    matches!(
+        character,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{180E}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{2028}'..='\u{2029}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFF9}'..='\u{FFFB}'
+            | '\u{E0000}'..='\u{E007F}'
+    ) || (character.is_control() && !matches!(character, '\n' | '\t'))
+}
+
+pub fn parse_note(note: Option<String>) -> Result<Option<String>, CommandError> {
+    let Some(note) = non_blank(note).map(|text| text.trim().to_owned()) else {
+        return Ok(None);
+    };
+    if note.len() > MAX_NOTE_BYTES {
+        return Err(invalid_query(format!(
+            "note must be at most {MAX_NOTE_BYTES} bytes"
+        )));
+    }
+    if note.chars().count() > MAX_NOTE_CHARS {
+        return Err(invalid_query(format!(
+            "note must be at most {MAX_NOTE_CHARS} characters"
+        )));
+    }
+    if note.replace("\r\n", "\n").chars().any(is_hidden_or_control) {
+        return Err(invalid_query(
+            "note contains a control or invisible character",
+        ));
+    }
+    Ok(Some(note))
+}
+
+pub fn reversal_note(note: String) -> Result<String, CommandError> {
+    parse_note(Some(note))?.ok_or_else(|| invalid_query("note is required for a reversal"))
+}
+
+pub fn parse_source(source: String) -> Result<String, CommandError> {
+    if ALLOWED_SOURCES.contains(&source.as_str()) {
+        Ok(source)
+    } else {
+        Err(invalid_query("source is not an allowed source"))
+    }
+}
+
+pub fn event_draft(input: EventDraftInput) -> Result<EventDraft, CommandError> {
+    Ok(EventDraft {
+        event_type: parse_draft_type(input.event_type)?,
+        asset: asset_symbol(input.asset)?,
+        quantity: parse_optional_decimal("quantity", input.quantity)?,
+        price_usd: parse_optional_decimal("price_usd", input.price_usd)?,
+        amount_usd: parse_decimal("amount_usd", &input.amount_usd)?,
+        fee_usd: parse_decimal("fee_usd", &input.fee_usd)?,
+        note: parse_note(input.note)?,
+        reverses_seq: None,
+        occurred_at: parse_timestamp("occurred_at", Some(input.occurred_at))?
+            .ok_or_else(|| invalid_query("occurred_at must be an RFC 3339 timestamp"))?,
+        source: parse_source(input.source)?,
+    })
 }
 
 fn parse_timestamp(
@@ -202,6 +409,20 @@ fn non_blank(value: Option<String>) -> Option<String> {
     value.filter(|text| !text.trim().is_empty())
 }
 
+fn asset_symbol(value: Option<String>) -> Result<Option<String>, CommandError> {
+    let Some(text) = non_blank(value) else {
+        return Ok(None);
+    };
+    let symbol = text.trim();
+    if symbol.len() <= MAX_ASSET_CHARS && symbol.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+        Ok(Some(symbol.to_ascii_uppercase()))
+    } else {
+        Err(invalid_query(
+            "asset must be 1 to 20 ASCII letters or digits",
+        ))
+    }
+}
+
 pub fn event_filter(input: EventFilterInput) -> Result<EventFilter, CommandError> {
     Ok(EventFilter {
         event_types: input
@@ -209,7 +430,7 @@ pub fn event_filter(input: EventFilterInput) -> Result<EventFilter, CommandError
             .into_iter()
             .map(parse_event_type)
             .collect::<Result<_, _>>()?,
-        asset: non_blank(input.asset),
+        asset: asset_symbol(input.asset)?,
         occurred_from: parse_timestamp("occurred_from", non_blank(input.occurred_from))?,
         occurred_to: parse_timestamp("occurred_to", non_blank(input.occurred_to))?,
         note_contains: non_blank(input.note_contains),
@@ -240,8 +461,7 @@ pub fn health_from_result(result: Result<(), CommandError>) -> Result<HealthDto,
 }
 
 pub fn verification_dto(
-    verified: Result<Option<[u8; 32]>, AppError>,
-    head: Option<&EventView>,
+    verified: Result<Option<(u64, [u8; 32])>, AppError>,
     checked_at: DateTime<Utc>,
 ) -> Result<VerificationDto, CommandError> {
     let tampered = |tampered_seq, reason| VerificationDto {
@@ -253,12 +473,10 @@ pub fn verification_dto(
         reason: Some(reason),
     };
     match verified {
-        Ok(head_chain_hash) => Ok(VerificationDto {
+        Ok(head) => Ok(VerificationDto {
             status: VerificationStatus::Ok,
-            head_seq: head
-                .filter(|view| Some(view.stored_event.chain_hash) == head_chain_hash)
-                .map(|view| view.stored_event.event.seq),
-            head_chain_hash: head_chain_hash.map(|hash| hash_hex(&hash)),
+            head_seq: head.map(|(seq, _)| seq),
+            head_chain_hash: head.map(|(_, hash)| hash_hex(&hash)),
             checked_at: timestamp_text(checked_at),
             tampered_seq: None,
             reason: None,
@@ -396,7 +614,7 @@ mod tests {
             filter.event_types,
             vec![EventType::Buy, EventType::FiatSell]
         );
-        assert_eq!(filter.asset.as_deref(), Some("btc"));
+        assert_eq!(filter.asset.as_deref(), Some("BTC"));
         assert_eq!(
             filter.occurred_from.map(timestamp_text).as_deref(),
             Some("2025-12-31T17:00:00.000000Z")
@@ -430,6 +648,188 @@ mod tests {
                 CommandErrorKind::InvalidQuery
             );
         }
+    }
+
+    #[test]
+    fn filter_trims_and_uppercases_the_asset_like_a_draft() {
+        for (asset, expected) in [
+            (Some(" btc "), Some("BTC")),
+            (Some("Eth"), Some("ETH")),
+            (Some("SOL"), Some("SOL")),
+            (Some("\t "), None),
+            (Some(""), None),
+            (None, None),
+        ] {
+            let filter = event_filter(EventFilterInput {
+                asset: asset.map(str::to_owned),
+                ..Default::default()
+            })
+            .unwrap();
+            let draft = event_draft(EventDraftInput {
+                asset: asset.map(str::to_owned),
+                ..buy_input()
+            })
+            .unwrap();
+            assert_eq!(filter.asset.as_deref(), expected);
+            assert_eq!(filter.asset, draft.asset);
+        }
+    }
+
+    fn holding(asset: &str, quantity: &str, cost: &str) -> PositionView {
+        PositionView {
+            asset: asset.into(),
+            quantity: decimal(quantity),
+            cost: decimal(cost),
+            average_cost: None,
+        }
+    }
+
+    fn ledger(
+        cash: &str,
+        capital: &str,
+        realized_pnl: &str,
+        positions: Vec<PositionView>,
+    ) -> LedgerSummary {
+        LedgerSummary {
+            cash: decimal(cash),
+            capital: decimal(capital),
+            realized_pnl: decimal(realized_pnl),
+            positions,
+            event_count: 4,
+            head: None,
+        }
+    }
+
+    fn moved(asset: &str, quantity: &str, cost: &str) -> PositionDeltaDto {
+        PositionDeltaDto {
+            asset: asset.into(),
+            quantity: quantity.into(),
+            cost: cost.into(),
+        }
+    }
+
+    #[test]
+    fn delta_is_signed_and_lists_only_changed_appearing_and_disappearing_assets() {
+        let before = ledger(
+            "500",
+            "500",
+            "12.5",
+            vec![
+                holding("AAA", "1", "40"),
+                holding("BBB", "3", "30"),
+                holding("CCC", "2", "20"),
+            ],
+        );
+        let after = ledger(
+            "377.65",
+            "500.00",
+            "-7.5",
+            vec![
+                holding("AAA", "3.5", "162.35"),
+                holding("BBB", "3.000", "30.0"),
+                holding("DDD", "0.000000000000000001", "0.01"),
+            ],
+        );
+        let delta = summary_delta(&before, &after).unwrap();
+        assert_eq!(delta.cash, "-122.35");
+        assert_eq!(delta.capital, "0");
+        assert_eq!(delta.realized_pnl, "-20");
+        assert_eq!(
+            delta.positions,
+            vec![
+                moved("AAA", "2.5", "122.35"),
+                moved("CCC", "-2", "-20"),
+                moved("DDD", "0.000000000000000001", "0.01"),
+            ]
+        );
+    }
+
+    #[test]
+    fn delta_of_an_unchanged_ledger_is_zero_with_no_positions() {
+        let same = ledger("10", "10", "-3", vec![holding("AAA", "1", "40")]);
+        let delta = summary_delta(&same, &same).unwrap();
+        assert_eq!(
+            (
+                delta.cash.as_str(),
+                delta.capital.as_str(),
+                delta.realized_pnl.as_str()
+            ),
+            ("0", "0", "0")
+        );
+        assert!(delta.positions.is_empty());
+        let empty = ledger("0", "0", "0", vec![]);
+        assert!(summary_delta(&empty, &empty).unwrap().positions.is_empty());
+    }
+
+    #[test]
+    fn delta_keeps_18_decimal_quantities_exact() {
+        let before = ledger(
+            "0",
+            "0",
+            "0",
+            vec![
+                holding("AAA", "1.000000000000000001", "1"),
+                holding("BBB", "0.1", "1"),
+                holding("CCC", "0.000000000000000002", "1"),
+            ],
+        );
+        let after = ledger(
+            "0",
+            "0",
+            "0",
+            vec![
+                holding("AAA", "0.000000000000000001", "1"),
+                holding("BBB", "0.100000000000000001", "1"),
+                holding("CCC", "0.000000000000000002", "1"),
+            ],
+        );
+        assert_eq!(
+            summary_delta(&before, &after).unwrap().positions,
+            vec![
+                moved("AAA", "-1", "0"),
+                moved("BBB", "0.000000000000000001", "0"),
+            ]
+        );
+    }
+
+    #[test]
+    fn delta_that_overflows_is_rejected_instead_of_panicking() {
+        let before = ledger("0", "0", "-79228162514264337593543950335", vec![]);
+        let after = ledger("0", "0", "79228162514264337593543950335", vec![]);
+        let error = summary_delta(&before, &after).unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Rejected);
+        assert_eq!(error.reason, Some(RejectionReason::AmountOverflow));
+        assert_eq!((error.seq, error.new_seq), (None, None));
+        let before = ledger(
+            "0",
+            "0",
+            "0",
+            vec![holding("AAA", "-79228162514264337593543950335", "0")],
+        );
+        let after = ledger(
+            "0",
+            "0",
+            "0",
+            vec![holding("AAA", "79228162514264337593543950335", "0")],
+        );
+        assert_eq!(
+            summary_delta(&before, &after).unwrap_err().reason,
+            Some(RejectionReason::AmountOverflow)
+        );
+    }
+
+    #[test]
+    fn preview_dto_carries_the_delta_and_serializes_it_as_strings() {
+        let preview = preview_dto(EventPreview {
+            before: ledger("100", "100", "0", vec![]),
+            after: ledger("40", "100", "0", vec![holding("AAA", "2", "60")]),
+        })
+        .unwrap();
+        assert_eq!(preview.delta.cash, "-60");
+        let json = serde_json::to_value(&preview).unwrap();
+        assert_eq!(json["delta"]["cash"], "-60");
+        assert_eq!(json["delta"]["positions"][0]["quantity"], "2");
+        assert_eq!(json["delta"]["positions"][0]["cost"], "60");
     }
 
     #[test]
@@ -473,15 +873,12 @@ mod tests {
 
     #[test]
     fn verification_pairs_head_seq_only_with_the_verified_hash() {
-        let head = view(4, [1; 32]);
-        let ok = verification_dto(Ok(Some([1; 32])), Some(&head), checked_at()).unwrap();
+        let ok = verification_dto(Ok(Some((4, [1; 32]))), checked_at()).unwrap();
         assert_eq!(ok.status, VerificationStatus::Ok);
         assert_eq!(ok.head_seq, Some(4));
         assert_eq!(ok.head_chain_hash, Some("01".repeat(32)));
         assert_eq!(ok.checked_at, "2026-03-04T05:06:07.000000Z");
-        let raced = verification_dto(Ok(Some([2; 32])), Some(&head), checked_at()).unwrap();
-        assert_eq!(raced.head_seq, None);
-        let empty = verification_dto(Ok(None), None, checked_at()).unwrap();
+        let empty = verification_dto(Ok(None), checked_at()).unwrap();
         assert_eq!((empty.head_seq, empty.head_chain_hash), (None, None));
     }
 
@@ -492,7 +889,6 @@ mod tests {
                 seq: 3,
                 reason: "leaf".into(),
             }),
-            None,
             checked_at(),
         )
         .unwrap();
@@ -503,13 +899,348 @@ mod tests {
             Err(AppError::Ledger(LedgerError::CannotReverseReversal {
                 seq: 2,
             })),
-            None,
             checked_at(),
         )
         .unwrap();
         assert_eq!(replay.status, VerificationStatus::Tampered);
         let unavailable =
-            verification_dto(Err(AppError::Store("down".into())), None, checked_at()).unwrap_err();
+            verification_dto(Err(AppError::Store("down".into())), checked_at()).unwrap_err();
         assert_eq!(unavailable.kind, CommandErrorKind::DbUnavailable);
+    }
+
+    fn buy_input() -> EventDraftInput {
+        EventDraftInput {
+            event_type: "BUY".into(),
+            asset: Some("ETH".into()),
+            quantity: Some("0.000000000000000001".into()),
+            price_usd: Some("1500.50000000".into()),
+            amount_usd: "79228162514264337593543950335".into(),
+            fee_usd: "0.00000001".into(),
+            note: Some("  made up  ".into()),
+            occurred_at: "2026-01-01T06:30:00+07:00".into(),
+            source: "manual".into(),
+        }
+    }
+
+    #[test]
+    fn draft_keeps_decimal_strings_exact_and_trims_the_note() {
+        let draft = event_draft(buy_input()).unwrap();
+        assert_eq!(draft.event_type, EventType::Buy);
+        assert_eq!(draft.quantity, Some(decimal("0.000000000000000001")));
+        assert_eq!(draft.quantity.map(|q| q.scale()), Some(18));
+        assert_eq!(
+            draft.price_usd.map(|p| p.to_string()).as_deref(),
+            Some("1500.50000000")
+        );
+        assert_eq!(
+            draft.amount_usd.to_string(),
+            "79228162514264337593543950335"
+        );
+        assert_eq!(draft.fee_usd, decimal("0.00000001"));
+        assert_eq!(draft.note.as_deref(), Some("made up"));
+        assert_eq!(draft.reverses_seq, None);
+        assert_eq!(draft.source, "manual");
+    }
+
+    #[test]
+    fn draft_converts_rfc3339_offsets_to_utc() {
+        let draft = event_draft(buy_input()).unwrap();
+        assert_eq!(
+            timestamp_text(draft.occurred_at),
+            "2025-12-31T23:30:00.000000Z"
+        );
+        for bad in ["2026-01-01", "2026-01-01 06:30:00", "", "tomorrow"] {
+            let error = event_draft(EventDraftInput {
+                occurred_at: bad.into(),
+                ..buy_input()
+            })
+            .unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(error.message, "occurred_at must be an RFC 3339 timestamp");
+        }
+    }
+
+    #[test]
+    fn draft_treats_blank_optionals_as_none() {
+        let draft = event_draft(EventDraftInput {
+            event_type: "DEPOSIT".into(),
+            asset: Some(" ".into()),
+            quantity: Some(String::new()),
+            price_usd: Some("  ".into()),
+            note: Some("   ".into()),
+            amount_usd: "10".into(),
+            fee_usd: "0".into(),
+            ..buy_input()
+        })
+        .unwrap();
+        assert_eq!(
+            (draft.asset, draft.quantity, draft.price_usd, draft.note),
+            (None, None, None, None)
+        );
+    }
+
+    #[test]
+    fn draft_trims_and_uppercases_the_asset_symbol() {
+        for (asset, expected) in [
+            (Some(" btc "), Some("BTC")),
+            (Some("Eth"), Some("ETH")),
+            (Some("	 "), None),
+            (Some(""), None),
+            (None, None),
+        ] {
+            let draft = event_draft(EventDraftInput {
+                asset: asset.map(str::to_owned),
+                ..buy_input()
+            })
+            .unwrap();
+            assert_eq!(draft.asset.as_deref(), expected);
+        }
+    }
+
+    #[test]
+    fn draft_rejects_bad_decimals_without_echoing_them() {
+        for (field, input) in [
+            (
+                "amount_usd",
+                EventDraftInput {
+                    amount_usd: "12,5".into(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "amount_usd",
+                EventDraftInput {
+                    amount_usd: "1e3".into(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "amount_usd",
+                EventDraftInput {
+                    amount_usd: "1_000".into(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "amount_usd",
+                EventDraftInput {
+                    amount_usd: " 7".into(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "amount_usd",
+                EventDraftInput {
+                    amount_usd: String::new(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "fee_usd",
+                EventDraftInput {
+                    fee_usd: "NaN".into(),
+                    ..buy_input()
+                },
+            ),
+            (
+                "quantity",
+                EventDraftInput {
+                    quantity: Some("0.0000000000000000000000000000001".into()),
+                    ..buy_input()
+                },
+            ),
+            (
+                "price_usd",
+                EventDraftInput {
+                    price_usd: Some("792281625142643375935439503351".into()),
+                    ..buy_input()
+                },
+            ),
+        ] {
+            let error = event_draft(input).unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(error.message, format!("{field} must be a decimal number"));
+        }
+    }
+
+    #[test]
+    fn draft_accepts_only_canonical_event_type_names() {
+        for name in ["buy", "Buy", "BURN", " BUY", ""] {
+            let error = event_draft(EventDraftInput {
+                event_type: name.into(),
+                ..buy_input()
+            })
+            .unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(error.message, "event_type is not a known event type");
+        }
+        let error = event_draft(EventDraftInput {
+            event_type: "REVERSAL".into(),
+            ..buy_input()
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+        assert_eq!(
+            error.message,
+            "event_type REVERSAL is recorded only through reverse_event"
+        );
+        let filter = event_filter(EventFilterInput {
+            event_types: vec!["REVERSAL".into()],
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(filter.event_types, vec![EventType::Reversal]);
+    }
+
+    #[test]
+    fn asset_must_be_ascii_letters_or_digits_in_draft_and_filter() {
+        let too_long = "A".repeat(MAX_ASSET_CHARS + 1);
+        for bad in [
+            "BTC\u{202E}",
+            "B\u{200B}TC",
+            "ВТС",
+            "ß",
+            too_long.as_str(),
+            "BT-C",
+            "A\u{0}B",
+            "B TC",
+        ] {
+            let draft = event_draft(EventDraftInput {
+                asset: Some(bad.into()),
+                ..buy_input()
+            })
+            .unwrap_err();
+            let filter = event_filter(EventFilterInput {
+                asset: Some(bad.into()),
+                ..Default::default()
+            })
+            .unwrap_err();
+            for error in [draft, filter] {
+                assert_eq!(error.kind, CommandErrorKind::InvalidQuery, "{bad:?}");
+                assert_eq!(
+                    error.message,
+                    "asset must be 1 to 20 ASCII letters or digits"
+                );
+            }
+        }
+        for (raw, expected) in [(" eth ", "ETH"), ("1inch", "1INCH")] {
+            let draft = event_draft(EventDraftInput {
+                asset: Some(raw.into()),
+                ..buy_input()
+            })
+            .unwrap();
+            assert_eq!(draft.asset.as_deref(), Some(expected));
+        }
+        let longest = "a".repeat(MAX_ASSET_CHARS);
+        let filter = event_filter(EventFilterInput {
+            asset: Some(longest.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(filter.asset, Some(longest.to_ascii_uppercase()));
+    }
+
+    #[test]
+    fn note_rejects_control_bidi_and_zero_width_characters() {
+        for bad in [
+            "a\u{0}b",
+            "a\u{7}b",
+            "a\u{1B}[31mb",
+            "a\rb",
+            "a\u{85}b",
+            "a\u{202A}b",
+            "a\u{202E}b",
+            "a\u{2066}b",
+            "a\u{2069}b",
+            "a\u{200B}b",
+            "a\u{200F}b",
+            "a\u{FEFF}b",
+            "a\u{00AD}b",
+            "a\u{034F}b",
+            "a\u{061C}b",
+            "a\u{180E}b",
+            "a\u{2028}b",
+            "a\u{2029}b",
+            "a\u{2060}b",
+            "a\u{2064}b",
+            "a\u{FE00}b",
+            "a\u{FE0F}b",
+            "a\u{FFF9}b",
+            "a\u{FFFB}b",
+            "a\u{E0000}b",
+            "a\u{E007F}b",
+        ] {
+            let error = parse_note(Some(bad.into())).unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery, "{bad:?}");
+            assert_eq!(
+                error.message,
+                "note contains a control or invisible character"
+            );
+        }
+        for good in ["line one\nline two", "line one\r\nline two", "col\tcol"] {
+            assert_eq!(
+                parse_note(Some(good.into())).unwrap().as_deref(),
+                Some(good)
+            );
+        }
+    }
+
+    #[test]
+    fn note_is_limited_to_2000_bytes() {
+        let at_limit = "𝄞".repeat(MAX_NOTE_CHARS);
+        assert_eq!(at_limit.len(), MAX_NOTE_BYTES);
+        assert_eq!(parse_note(Some(at_limit.clone())).unwrap(), Some(at_limit));
+        let over = "𝄞".repeat(MAX_NOTE_CHARS + 1);
+        let error = event_draft(EventDraftInput {
+            note: Some(over),
+            ..buy_input()
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+        assert_eq!(error.message, "note must be at most 2000 bytes");
+    }
+
+    #[test]
+    fn reversal_note_must_not_be_blank() {
+        for blank in ["", "   ", "\n\t"] {
+            let error = reversal_note(blank.into()).unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(error.message, "note is required for a reversal");
+        }
+        assert_eq!(reversal_note(" made up ".into()).unwrap(), "made up");
+    }
+
+    #[test]
+    fn source_must_be_on_the_allow_list() {
+        for source in ["manual", "bybit", "legacy"] {
+            assert_eq!(parse_source(source.into()).unwrap(), source);
+        }
+        for source in ["Manual", "test", "", " manual", "binance"] {
+            let error = event_draft(EventDraftInput {
+                source: source.into(),
+                ..buy_input()
+            })
+            .unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(error.message, "source is not an allowed source");
+        }
+    }
+
+    #[test]
+    fn note_is_limited_to_500_characters_after_trimming() {
+        let at_limit = format!("  {}  ", "é".repeat(MAX_NOTE_CHARS));
+        assert_eq!(
+            parse_note(Some(at_limit))
+                .unwrap()
+                .map(|n| n.chars().count()),
+            Some(MAX_NOTE_CHARS)
+        );
+        let error = event_draft(EventDraftInput {
+            note: Some("x".repeat(MAX_NOTE_CHARS + 1)),
+            ..buy_input()
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+        assert_eq!(error.message, "note must be at most 500 characters");
     }
 }

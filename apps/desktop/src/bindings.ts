@@ -13,15 +13,32 @@ export const commands = {
 	listEvents: (filter: EventFilterInput_Deserialize, page: number, size: number, options?: InvokeOptions) => __TAURI_INVOKE<EventPageDto_Serialize>("list_events", { filter, page, size }, options),
 	getEvent: (seq: number, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("get_event", { seq }, options),
 	verifyLedger: (options?: InvokeOptions) => __TAURI_INVOKE<VerificationDto_Serialize>("verify_ledger", undefined, options),
+	previewEvent: (draft: EventDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreviewDto_Serialize>("preview_event", { draft }, options),
+	recordEvent: (draft: EventDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("record_event", { draft }, options),
+	previewReversal: (seq: number, note: string, options?: InvokeOptions) => __TAURI_INVOKE<PreviewDto_Serialize>("preview_reversal", { seq, note }, options),
+	reverseEvent: (seq: number, note: string, source: string, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("reverse_event", { seq, note, source }, options),
 };
 
 /* Types */
-export type CommandError = {
+export type CommandError = CommandError_Serialize | CommandError_Deserialize;
+
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated";
+
+export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
 	message: string,
+	reason?: RejectionReason | null,
+	seq?: number | null,
+	new_seq?: number | null,
 };
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal";
+export type CommandError_Serialize = {
+	kind: CommandErrorKind,
+	message: string,
+	reason: RejectionReason | null,
+	seq: number | null,
+	new_seq: number | null,
+};
 
 export type ConnectionSettingsDto = {
 	host: string,
@@ -48,6 +65,32 @@ export type ConnectionSettingsInput_Serialize = {
 	database: string,
 	user: string,
 	allow_remote: boolean,
+};
+
+export type EventDraftInput = EventDraftInput_Serialize | EventDraftInput_Deserialize;
+
+export type EventDraftInput_Deserialize = {
+	event_type: string,
+	asset?: string | null,
+	quantity?: string | null,
+	price_usd?: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note?: string | null,
+	occurred_at: string,
+	source: string,
+};
+
+export type EventDraftInput_Serialize = {
+	event_type: string,
+	asset: string | null,
+	quantity: string | null,
+	price_usd: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note: string | null,
+	occurred_at: string,
+	source: string,
 };
 
 export type EventDto = EventDto_Serialize | EventDto_Deserialize;
@@ -138,6 +181,12 @@ export type HealthDto_Serialize = {
 
 export type HealthStatus = "connected" | "not_configured" | "unreachable";
 
+export type PositionDeltaDto = {
+	asset: string,
+	quantity: string,
+	cost: string,
+};
+
 export type PositionDto = PositionDto_Serialize | PositionDto_Deserialize;
 
 export type PositionDto_Deserialize = {
@@ -152,6 +201,29 @@ export type PositionDto_Serialize = {
 	quantity: string,
 	cost: string,
 	average_cost: string | null,
+};
+
+export type PreviewDto = PreviewDto_Serialize | PreviewDto_Deserialize;
+
+export type PreviewDto_Deserialize = {
+	before: SummaryDto_Deserialize,
+	after: SummaryDto_Deserialize,
+	delta: SummaryDeltaDto,
+};
+
+export type PreviewDto_Serialize = {
+	before: SummaryDto_Serialize,
+	after: SummaryDto_Serialize,
+	delta: SummaryDeltaDto,
+};
+
+export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format";
+
+export type SummaryDeltaDto = {
+	cash: string,
+	capital: string,
+	realized_pnl: string,
+	positions: PositionDeltaDto[],
 };
 
 export type SummaryDto = SummaryDto_Serialize | SummaryDto_Deserialize;

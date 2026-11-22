@@ -27,6 +27,10 @@ fn specta_builder() -> Builder<Wry> {
         commands::list_events,
         commands::get_event,
         commands::verify_ledger,
+        commands::preview_event,
+        commands::record_event,
+        commands::preview_reversal,
+        commands::reverse_event,
     ])
 }
 

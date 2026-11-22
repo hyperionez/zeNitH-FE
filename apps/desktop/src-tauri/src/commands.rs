@@ -4,15 +4,20 @@ use std::{
 };
 
 use adapter_postgres::PostgresLedgerStore;
-use adapter_secrets::CredentialStore;
+use adapter_secrets::{CredentialStore, ExposeSecret, SecretString};
 use chrono::{DateTime, Utc};
-use ledger_app::{EventFilter, LedgerReader, LedgerStore, PageRequest, PageSize};
+use ledger_app::{
+    AppError, Clock, LedgerReader, LedgerStore, OsSaltSource, SaltSource, SystemClock,
+};
 use serde::Serialize;
 use sqlx::postgres::PgPoolOptions;
 use tauri::{State, async_runtime::RwLock};
 
 use crate::{
-    dto::{self, EventDto, EventFilterInput, EventPageDto, HealthDto, SummaryDto, VerificationDto},
+    dto::{
+        self, EventDraftInput, EventDto, EventFilterInput, EventPageDto, HealthDto, PreviewDto,
+        SummaryDto, VerificationDto,
+    },
     error::{CommandError, CommandErrorKind},
     settings::{self, ConnectionSettingsInput},
 };
@@ -31,20 +36,24 @@ pub struct ConnectionSettingsDto {
     pub has_password: bool,
 }
 
+type VerificationCache = RwLock<Option<VerificationDto>>;
+
+fn has_text(password: &SecretString) -> bool {
+    !password.expose_secret().is_empty()
+}
+
 pub trait Credentials {
-    fn read_password(&self) -> Result<Option<String>, CommandError>;
-    fn write_password(&self, password: &str) -> Result<(), CommandError>;
+    fn read_password(&self) -> Result<Option<SecretString>, CommandError>;
+    fn write_password(&self, password: &SecretString) -> Result<(), CommandError>;
     fn delete_password(&self) -> Result<(), CommandError>;
 }
 
 impl Credentials for CredentialStore {
-    fn read_password(&self) -> Result<Option<String>, CommandError> {
-        Ok(self
-            .read(PASSWORD_ACCOUNT)?
-            .filter(|password| !password.is_empty()))
+    fn read_password(&self) -> Result<Option<SecretString>, CommandError> {
+        Ok(self.read(PASSWORD_ACCOUNT)?.filter(has_text))
     }
 
-    fn write_password(&self, password: &str) -> Result<(), CommandError> {
+    fn write_password(&self, password: &SecretString) -> Result<(), CommandError> {
         Ok(self.write(PASSWORD_ACCOUNT, password)?)
     }
 
@@ -57,10 +66,10 @@ pub fn apply_connection_settings(
     config_dir: &Path,
     credentials: &impl Credentials,
     settings: &ConnectionSettingsInput,
-    password: Option<String>,
+    password: Option<SecretString>,
 ) -> Result<(), CommandError> {
     settings::validated_port(settings)?;
-    let Some(password) = password.filter(|password| !password.is_empty()) else {
+    let Some(password) = password.filter(has_text) else {
         if settings::saved(config_dir).as_ref() != Some(settings) {
             return Err(CommandError::new(
                 CommandErrorKind::InvalidSettings,
@@ -85,7 +94,7 @@ pub struct AppState {
     config_dir: PathBuf,
     credentials: CredentialStore,
     store: RwLock<Option<PostgresLedgerStore>>,
-    last_verification: RwLock<Option<VerificationDto>>,
+    last_verification: VerificationCache,
 }
 
 impl AppState {
@@ -113,7 +122,7 @@ impl AppState {
             .await
             .map_err(|error| settings::connection_failure(&error))?;
         let store = PostgresLedgerStore::from_pool(pool);
-        store.migrate().await?;
+        store.ensure_schema_current().await?;
         Ok(store)
     }
 
@@ -160,25 +169,83 @@ pub async fn event(reader: &impl LedgerReader, seq: u64) -> Result<EventDto, Com
 }
 
 pub async fn verification(
-    store: &(impl LedgerStore + LedgerReader),
+    store: &impl LedgerStore,
     checked_at: DateTime<Utc>,
 ) -> Result<VerificationDto, CommandError> {
-    let verified = ledger_app::verify_history(store).await;
-    let head = match verified {
-        Ok(Some(_)) => {
-            let newest_first = PageRequest {
-                page: 1,
-                size: PageSize::Ten,
-            };
-            ledger_app::list_events(store, &EventFilter::default(), newest_first)
-                .await?
-                .items
-                .into_iter()
-                .next()
+    dto::verification_dto(ledger_app::verify_history(store).await, checked_at)
+}
+
+async fn with_new_seq<T>(
+    store: &impl LedgerStore,
+    result: Result<T, AppError>,
+) -> Result<T, CommandError> {
+    match result {
+        Err(error @ AppError::Rejected(_)) => {
+            let new_seq = store.load_all().await.ok().and_then(|events| {
+                u64::try_from(events.len())
+                    .ok()
+                    .and_then(|count| count.checked_add(1))
+            });
+            Err(CommandError {
+                new_seq,
+                ..CommandError::from(error)
+            })
         }
-        _ => None,
-    };
-    dto::verification_dto(verified, head.as_ref(), checked_at)
+        other => other.map_err(CommandError::from),
+    }
+}
+
+pub async fn preview(
+    store: &impl LedgerStore,
+    clock: &impl Clock,
+    draft: EventDraftInput,
+) -> Result<PreviewDto, CommandError> {
+    let draft = dto::event_draft(draft)?;
+    let previewed = ledger_app::preview_event(store, clock, draft).await;
+    dto::preview_dto(with_new_seq(store, previewed).await?)
+}
+
+pub async fn record(
+    store: &impl LedgerStore,
+    clock: &impl Clock,
+    salt_source: &impl SaltSource,
+    verified: &VerificationCache,
+    draft: EventDraftInput,
+) -> Result<EventDto, CommandError> {
+    let draft = dto::event_draft(draft)?;
+    let recorded = ledger_app::record_event(store, clock, salt_source, draft).await;
+    let stored = with_new_seq(store, recorded).await?;
+    *verified.write().await = None;
+    Ok(dto::stored_event_dto(stored))
+}
+
+pub async fn reversal_preview(
+    store: &impl LedgerStore,
+    clock: &impl Clock,
+    seq: u64,
+    note: String,
+) -> Result<PreviewDto, CommandError> {
+    let note = dto::reversal_note(note)?;
+    let previewed = ledger_app::preview_reversal(store, clock, seq, note).await;
+    dto::preview_dto(with_new_seq(store, previewed).await?)
+}
+
+pub async fn reverse(
+    store: &impl LedgerStore,
+    clock: &impl Clock,
+    salt_source: &impl SaltSource,
+    verified: &VerificationCache,
+    seq: u64,
+    note: String,
+    source: String,
+) -> Result<EventDto, CommandError> {
+    let note = dto::reversal_note(note)?;
+    let source = dto::parse_source(source)?;
+    let reversed =
+        ledger_app::reverse_event(store, clock, salt_source, seq, note, clock.now(), source).await;
+    let stored = with_new_seq(store, reversed).await?;
+    *verified.write().await = None;
+    Ok(dto::stored_event_dto(stored))
 }
 
 #[tauri::command]
@@ -204,6 +271,7 @@ pub async fn save_connection_settings(
     settings: ConnectionSettingsInput,
     password: Option<String>,
 ) -> Result<HealthDto, CommandError> {
+    let password = password.map(SecretString::from);
     apply_connection_settings(&state.config_dir, &state.credentials, &settings, password)?;
     *state.store.write().await = None;
     state.probe().await
@@ -246,6 +314,63 @@ pub async fn verify_ledger(state: State<'_, AppState>) -> Result<VerificationDto
     Ok(result)
 }
 
+#[tauri::command]
+#[specta::specta]
+pub async fn preview_event(
+    state: State<'_, AppState>,
+    draft: EventDraftInput,
+) -> Result<PreviewDto, CommandError> {
+    preview(&state.store().await?, &SystemClock, draft).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn record_event(
+    state: State<'_, AppState>,
+    draft: EventDraftInput,
+) -> Result<EventDto, CommandError> {
+    let store = state.store().await?;
+    record(
+        &store,
+        &SystemClock,
+        &OsSaltSource,
+        &state.last_verification,
+        draft,
+    )
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn preview_reversal(
+    state: State<'_, AppState>,
+    seq: u32,
+    note: String,
+) -> Result<PreviewDto, CommandError> {
+    reversal_preview(&state.store().await?, &SystemClock, u64::from(seq), note).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn reverse_event(
+    state: State<'_, AppState>,
+    seq: u32,
+    note: String,
+    source: String,
+) -> Result<EventDto, CommandError> {
+    let store = state.store().await?;
+    reverse(
+        &store,
+        &SystemClock,
+        &OsSaltSource,
+        &state.last_verification,
+        u64::from(seq),
+        note,
+        source,
+    )
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use std::{
@@ -253,6 +378,7 @@ mod tests {
         str::FromStr,
     };
 
+    use adapter_secrets::SecretError;
     use ledger_app::{
         AppError, Clock, EventDraft, InMemoryLedgerStore, SaltSource, StoredEvent, record_event,
     };
@@ -261,7 +387,10 @@ mod tests {
     use tauri::async_runtime::block_on;
 
     use super::*;
-    use crate::dto::VerificationStatus;
+    use crate::{
+        dto::{PositionDeltaDto, SummaryDeltaDto, VerificationStatus},
+        error::RejectionReason,
+    };
 
     struct FixedClock;
 
@@ -433,14 +562,14 @@ mod tests {
     }
 
     impl Credentials for FakeCredentials {
-        fn read_password(&self) -> Result<Option<String>, CommandError> {
+        fn read_password(&self) -> Result<Option<SecretString>, CommandError> {
             self.reads.set(self.reads.get() + 1);
-            Ok(self.stored.borrow().clone())
+            Ok(self.stored.borrow().clone().map(SecretString::from))
         }
 
-        fn write_password(&self, password: &str) -> Result<(), CommandError> {
+        fn write_password(&self, password: &SecretString) -> Result<(), CommandError> {
             self.writes.set(self.writes.get() + 1);
-            *self.stored.borrow_mut() = Some(password.to_owned());
+            *self.stored.borrow_mut() = Some(password.expose_secret().to_owned());
             Ok(())
         }
 
@@ -499,7 +628,7 @@ mod tests {
                 },
             ),
         ] {
-            for password in [None, Some(String::new())] {
+            for password in [None, Some(SecretString::from(String::new()))] {
                 let dir = config_dir_with(name, Some(&stored));
                 let credentials = FakeCredentials::default();
                 let error =
@@ -659,6 +788,581 @@ mod tests {
             assert_eq!(tampered.status, VerificationStatus::Tampered);
             assert_eq!(tampered.tampered_seq, Some(4));
             assert_eq!(tampered.head_seq, None);
+        });
+    }
+
+    fn input(
+        event_type: &str,
+        asset: Option<&str>,
+        quantity: Option<&str>,
+        price: Option<&str>,
+        amount: &str,
+    ) -> EventDraftInput {
+        EventDraftInput {
+            event_type: event_type.into(),
+            asset: asset.map(str::to_owned),
+            quantity: quantity.map(str::to_owned),
+            price_usd: price.map(str::to_owned),
+            amount_usd: amount.into(),
+            fee_usd: "0".into(),
+            note: None,
+            occurred_at: "2026-01-04T10:00:00Z".into(),
+            source: "manual".into(),
+        }
+    }
+
+    fn empty_cache() -> VerificationCache {
+        RwLock::new(None)
+    }
+
+    async fn record_input(
+        store: &InMemoryLedgerStore,
+        draft: EventDraftInput,
+    ) -> Result<EventDto, CommandError> {
+        record(store, &FixedClock, &FixedSalt, &empty_cache(), draft).await
+    }
+
+    async fn reverse_with(
+        store: &InMemoryLedgerStore,
+        seq: u64,
+        source: &str,
+    ) -> Result<EventDto, CommandError> {
+        reverse(
+            store,
+            &FixedClock,
+            &FixedSalt,
+            &empty_cache(),
+            seq,
+            "made-up mistake".into(),
+            source.into(),
+        )
+        .await
+    }
+
+    fn assert_rejected<T: std::fmt::Debug>(
+        result: Result<T, CommandError>,
+        reason: RejectionReason,
+        seq: u64,
+        new_seq: u64,
+    ) {
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Rejected);
+        assert_eq!(error.reason, Some(reason));
+        assert_eq!(error.seq, Some(seq));
+        assert_eq!(error.new_seq, Some(new_seq));
+    }
+
+    #[test]
+    fn preview_matches_the_summary_after_record() {
+        block_on(async {
+            let store = sample_store().await;
+            let before = summary(&store).await.unwrap();
+            let draft = input("BUY", Some("SOL"), Some("2"), Some("50"), "100");
+            let previewed = preview(&store, &FixedClock, draft.clone()).await.unwrap();
+            assert_eq!(previewed.before, before);
+            assert_eq!(store.load_all().await.unwrap().len(), 3);
+
+            let stored = record_input(&store, draft).await.unwrap();
+            let after = summary(&store).await.unwrap();
+            assert_eq!(stored.seq, 4);
+            assert_eq!(previewed.after.head_seq, None);
+            assert_eq!(previewed.after.head_chain_hash, None);
+            assert_eq!(after.head_seq, Some(4));
+            assert_eq!(
+                previewed.delta,
+                SummaryDeltaDto {
+                    cash: "-100".into(),
+                    capital: "0".into(),
+                    realized_pnl: "0".into(),
+                    positions: vec![PositionDeltaDto {
+                        asset: "SOL".into(),
+                        quantity: "2".into(),
+                        cost: "100".into(),
+                    }],
+                }
+            );
+            assert_eq!(
+                previewed,
+                PreviewDto {
+                    before,
+                    after: SummaryDto {
+                        head_seq: None,
+                        head_chain_hash: None,
+                        ..after
+                    },
+                    delta: previewed.delta.clone(),
+                }
+            );
+        });
+    }
+
+    #[test]
+    fn rule_rejections_carry_their_reason_and_the_failing_seq() {
+        block_on(async {
+            let store = sample_store().await;
+            for (draft, reason) in [
+                (
+                    input("WITHDRAW", None, None, None, "400"),
+                    RejectionReason::NegativeCash,
+                ),
+                (
+                    input("SELL", Some("ETH"), Some("1"), Some("1000"), "1000"),
+                    RejectionReason::InsufficientQuantity,
+                ),
+                (
+                    input("DEPOSIT", Some("ETH"), None, None, "10"),
+                    RejectionReason::InvalidEvent,
+                ),
+            ] {
+                assert_rejected(
+                    preview(&store, &FixedClock, draft.clone()).await,
+                    reason,
+                    4,
+                    4,
+                );
+                assert_rejected(record_input(&store, draft).await, reason, 4, 4);
+            }
+            assert_rejected(
+                reverse_with(&store, 99, "manual").await,
+                RejectionReason::TargetNotFound,
+                4,
+                4,
+            );
+            assert_rejected(
+                reversal_preview(&store, &FixedClock, 1, "made-up".into()).await,
+                RejectionReason::NegativeCash,
+                2,
+                4,
+            );
+            assert_rejected(
+                reverse_with(&store, 1, "manual").await,
+                RejectionReason::NegativeCash,
+                2,
+                4,
+            );
+            assert_eq!(store.load_all().await.unwrap().len(), 3);
+
+            reverse_with(&store, 3, "manual").await.unwrap();
+            assert_rejected(
+                reverse_with(&store, 3, "manual").await,
+                RejectionReason::AlreadyReversed,
+                5,
+                5,
+            );
+            assert_rejected(
+                reverse_with(&store, 4, "manual").await,
+                RejectionReason::CannotReverseReversal,
+                5,
+                5,
+            );
+        });
+    }
+
+    #[test]
+    fn unhashable_amount_is_a_format_rejection() {
+        block_on(async {
+            let store = InMemoryLedgerStore::default();
+            let draft = input("DEPOSIT", None, None, None, "79228162514264337593543950335");
+            let previewed = preview(&store, &FixedClock, draft.clone())
+                .await
+                .map(|_| ());
+            let recorded = record_input(&store, draft).await.map(|_| ());
+            for result in [previewed, recorded] {
+                let error = result.unwrap_err();
+                assert_eq!(error.kind, CommandErrorKind::Rejected);
+                assert_eq!(error.reason, Some(RejectionReason::InvalidFormat));
+                assert_eq!(error.seq, None);
+                assert_eq!(error.new_seq, Some(1));
+            }
+            assert!(store.load_all().await.unwrap().is_empty());
+        });
+    }
+
+    #[test]
+    fn sources_outside_the_allow_list_store_nothing() {
+        block_on(async {
+            let store = sample_store().await;
+            for source in ["test", "MANUAL", ""] {
+                let draft = EventDraftInput {
+                    source: source.into(),
+                    ..input("DEPOSIT", None, None, None, "10")
+                };
+                let recorded = record_input(&store, draft).await.unwrap_err();
+                let reversed = reverse_with(&store, 3, source).await.unwrap_err();
+                for error in [recorded, reversed] {
+                    assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+                    assert_eq!(error.new_seq, None);
+                }
+            }
+            assert_eq!(store.load_all().await.unwrap().len(), 3);
+            for source in ["manual", "bybit", "legacy"] {
+                let draft = EventDraftInput {
+                    source: source.into(),
+                    ..input("DEPOSIT", None, None, None, "10")
+                };
+                assert_eq!(
+                    record_input(&store, draft).await.unwrap().source.as_deref(),
+                    Some(source)
+                );
+            }
+        });
+    }
+
+    #[test]
+    fn recorded_event_keeps_decimal_strings_and_utc_time() {
+        block_on(async {
+            let store = sample_store().await;
+            let stored = record_input(
+                &store,
+                EventDraftInput {
+                    occurred_at: "2026-01-05T07:00:00+07:00".into(),
+                    note: Some("  made up  ".into()),
+                    ..input("BUY", Some("SOL"), Some("0.1"), Some("0.3"), "0.03")
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(stored.quantity.as_deref(), Some("0.1"));
+            assert_eq!(stored.price_usd.as_deref(), Some("0.3"));
+            assert_eq!(stored.amount_usd, "0.03");
+            assert_eq!(stored.note.as_deref(), Some("made up"));
+            assert_eq!(
+                stored.occurred_at.as_deref(),
+                Some("2026-01-05T00:00:00.000000Z")
+            );
+            assert_eq!(summary(&store).await.unwrap().cash, "299.97");
+        });
+    }
+
+    #[test]
+    fn reversal_note_over_the_limit_is_rejected_before_the_store() {
+        block_on(async {
+            let store = sample_store().await;
+            let long = "x".repeat(dto::MAX_NOTE_CHARS + 1);
+            let error = reversal_preview(&store, &FixedClock, 3, long.clone())
+                .await
+                .unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            let error = reverse(
+                &store,
+                &FixedClock,
+                &FixedSalt,
+                &empty_cache(),
+                3,
+                long,
+                "manual".into(),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.message, "note must be at most 500 characters");
+            assert_eq!(store.load_all().await.unwrap().len(), 3);
+        });
+    }
+
+    #[test]
+    fn reverse_event_stores_a_zero_amount_reversal() {
+        block_on(async {
+            let store = sample_store().await;
+            let previewed = reversal_preview(&store, &FixedClock, 3, "made-up".into())
+                .await
+                .unwrap();
+            assert_eq!(previewed.after.cash, "400");
+            assert_eq!(previewed.delta.cash, "100");
+            assert_eq!(
+                previewed.delta.positions,
+                vec![PositionDeltaDto {
+                    asset: "BTC".into(),
+                    quantity: "-0.001".into(),
+                    cost: "-100".into(),
+                }]
+            );
+            let stored = reverse_with(&store, 3, "manual").await.unwrap();
+            assert_eq!(stored.seq, 4);
+            assert_eq!(stored.event_type, "REVERSAL");
+            assert_eq!(stored.amount_usd, "0");
+            assert_eq!(stored.fee_usd, "0");
+            assert_eq!(stored.reverses_seq, Some(3));
+            assert_eq!(stored.note.as_deref(), Some("made-up mistake"));
+            assert_eq!(
+                stored.occurred_at.as_deref(),
+                Some("2026-02-01T00:00:00.000000Z")
+            );
+            assert_eq!(summary(&store).await.unwrap().cash, "400");
+            assert_eq!(event(&store, 3).await.unwrap().reversed_by, Some(4));
+        });
+    }
+
+    #[test]
+    fn successful_writes_clear_the_cached_verification() {
+        block_on(async {
+            let store = sample_store().await;
+            let checked = verification(&store, at("2026-02-02T00:00:00Z"))
+                .await
+                .unwrap();
+            let cache = RwLock::new(Some(checked.clone()));
+            let rejected = input("WITHDRAW", None, None, None, "400");
+            record(&store, &FixedClock, &FixedSalt, &cache, rejected)
+                .await
+                .unwrap_err();
+            assert_eq!(*cache.read().await, Some(checked.clone()));
+
+            let deposit = input("DEPOSIT", None, None, None, "10");
+            record(&store, &FixedClock, &FixedSalt, &cache, deposit)
+                .await
+                .unwrap();
+            assert_eq!(*cache.read().await, None);
+
+            *cache.write().await = Some(checked);
+            reverse(
+                &store,
+                &FixedClock,
+                &FixedSalt,
+                &cache,
+                4,
+                "made-up".into(),
+                "manual".into(),
+            )
+            .await
+            .unwrap();
+            assert_eq!(*cache.read().await, None);
+        });
+    }
+
+    #[test]
+    fn password_never_appears_in_debug_output() {
+        let credentials = FakeCredentials::holding("made-up-secret");
+        let read = credentials.read_password().unwrap();
+        assert!(!format!("{read:?}").contains("made-up-secret"));
+        let incoming = Some(SecretString::from("made-up-incoming".to_owned()));
+        assert!(!format!("{incoming:?}").contains("made-up-incoming"));
+        assert_eq!(
+            read.as_ref().map(ExposeSecret::expose_secret),
+            Some("made-up-secret")
+        );
+    }
+
+    struct FailingCredentials(String);
+
+    impl FailingCredentials {
+        fn failure(&self) -> CommandError {
+            CommandError::from(SecretError::Store(self.0.clone()))
+        }
+    }
+
+    impl Credentials for FailingCredentials {
+        fn read_password(&self) -> Result<Option<SecretString>, CommandError> {
+            Err(self.failure())
+        }
+
+        fn write_password(&self, _password: &SecretString) -> Result<(), CommandError> {
+            Err(self.failure())
+        }
+
+        fn delete_password(&self) -> Result<(), CommandError> {
+            Err(self.failure())
+        }
+    }
+
+    #[test]
+    fn password_never_appears_in_serialized_errors_or_settings() {
+        let secret = "made-up-Zq7-distinctive-secret";
+        let dir = config_dir_with("secret-leak", Some(&target("10.0.0.5")));
+        let credential_failure = apply_connection_settings(
+            &dir,
+            &FailingCredentials(format!("keyring refused {secret}")),
+            &target("10.0.0.6"),
+            Some(SecretString::from(secret.to_owned())),
+        )
+        .unwrap_err();
+        assert_eq!(credential_failure.kind, CommandErrorKind::Credential);
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let password = FakeCredentials::holding(secret)
+            .read_password()
+            .unwrap()
+            .unwrap();
+        settings::connect_options(&target("10.0.0.5"), &password).unwrap();
+        let mut errors = vec![credential_failure];
+        for failure in [
+            sqlx::Error::Configuration(format!("password={secret}").into()),
+            sqlx::Error::Io(std::io::Error::other(secret)),
+            sqlx::Error::Tls(secret.into()),
+            sqlx::Error::Protocol(secret.into()),
+        ] {
+            let error = settings::connection_failure(&failure);
+            assert_eq!(error.kind, CommandErrorKind::DbUnavailable);
+            errors.push(error);
+        }
+        for error in errors {
+            let json = serde_json::to_string(&error).unwrap();
+            assert!(!json.contains(secret), "{json}");
+            assert!(!json.contains("Zq7"), "{json}");
+        }
+
+        let dto = ConnectionSettingsDto {
+            host: "127.0.0.1".into(),
+            port: 5432,
+            database: "made_up".into(),
+            user: "reader".into(),
+            allow_remote: false,
+            has_password: true,
+        };
+        let json = serde_json::to_value(&dto).unwrap();
+        let keys: Vec<&str> = json
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            vec![
+                "allow_remote",
+                "database",
+                "has_password",
+                "host",
+                "port",
+                "user"
+            ]
+        );
+    }
+
+    async fn event_count(store: &InMemoryLedgerStore) -> usize {
+        store.load_all().await.unwrap().len()
+    }
+
+    #[test]
+    fn reversal_drafts_are_refused_by_record_and_preview() {
+        block_on(async {
+            let store = sample_store().await;
+            let draft = EventDraftInput {
+                note: Some("made-up".into()),
+                ..input("REVERSAL", None, None, None, "0")
+            };
+            for error in [
+                preview(&store, &FixedClock, draft.clone())
+                    .await
+                    .map(|_| ())
+                    .unwrap_err(),
+                record_input(&store, draft).await.map(|_| ()).unwrap_err(),
+            ] {
+                assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+                assert_eq!(
+                    error.message,
+                    "event_type REVERSAL is recorded only through reverse_event"
+                );
+            }
+            assert_eq!(event_count(&store).await, 3);
+        });
+    }
+
+    #[test]
+    fn a_stale_preview_does_not_let_a_record_spend_cash_twice() {
+        block_on(async {
+            let store = sample_store().await;
+            let withdraw = input("WITHDRAW", None, None, None, "250");
+            let previewed = preview(&store, &FixedClock, withdraw.clone())
+                .await
+                .unwrap();
+            assert_eq!(previewed.after.cash, "50");
+
+            record_input(&store, input("WITHDRAW", None, None, None, "100"))
+                .await
+                .unwrap();
+            assert_rejected(
+                record_input(&store, withdraw).await,
+                RejectionReason::NegativeCash,
+                5,
+                5,
+            );
+            assert_eq!(event_count(&store).await, 4);
+            assert_eq!(summary(&store).await.unwrap().cash, "200");
+        });
+    }
+
+    #[test]
+    fn reversal_preview_of_an_already_reversed_event_is_rejected() {
+        block_on(async {
+            let store = sample_store().await;
+            reverse_with(&store, 3, "manual").await.unwrap();
+            assert_rejected(
+                reversal_preview(&store, &FixedClock, 3, "made-up again".into()).await,
+                RejectionReason::AlreadyReversed,
+                5,
+                5,
+            );
+            assert_eq!(event_count(&store).await, 4);
+        });
+    }
+
+    #[test]
+    fn blank_reversal_note_is_rejected_before_the_store() {
+        block_on(async {
+            let store = sample_store().await;
+            for blank in ["", "   ", "\n\t "] {
+                let previewed = reversal_preview(&store, &FixedClock, 99, blank.into())
+                    .await
+                    .unwrap_err();
+                let reversed = reverse(
+                    &store,
+                    &FixedClock,
+                    &FixedSalt,
+                    &empty_cache(),
+                    99,
+                    blank.into(),
+                    "manual".into(),
+                )
+                .await
+                .unwrap_err();
+                for error in [previewed, reversed] {
+                    assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+                    assert_eq!(error.message, "note is required for a reversal");
+                    assert_eq!((error.reason, error.new_seq), (None, None));
+                }
+            }
+            assert_eq!(event_count(&store).await, 3);
+        });
+    }
+
+    #[test]
+    fn invalid_asset_or_note_stores_nothing() {
+        block_on(async {
+            let store = sample_store().await;
+            for draft in [
+                input("BUY", Some("B\u{200B}TC"), Some("1"), Some("10"), "10"),
+                EventDraftInput {
+                    note: Some("made\u{202E}up".into()),
+                    ..input("DEPOSIT", None, None, None, "10")
+                },
+            ] {
+                let error = record_input(&store, draft).await.unwrap_err();
+                assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            }
+            let error = reverse(
+                &store,
+                &FixedClock,
+                &FixedSalt,
+                &empty_cache(),
+                3,
+                "made\u{0}up".into(),
+                "manual".into(),
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
+            let listed = event_page(
+                &store,
+                EventFilterInput {
+                    asset: Some("ВТС".into()),
+                    ..Default::default()
+                },
+                1,
+                10,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(listed.kind, CommandErrorKind::InvalidQuery);
+            assert_eq!(event_count(&store).await, 3);
         });
     }
 }

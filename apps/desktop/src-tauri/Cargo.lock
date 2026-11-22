@@ -11,7 +11,7 @@ checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 [[package]]
 name = "adapter-postgres"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -25,9 +25,10 @@ dependencies = [
 [[package]]
 name = "adapter-secrets"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 dependencies = [
  "keyring",
+ "secrecy",
  "thiserror 2.0.21",
 ]
 
@@ -81,7 +82,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 [[package]]
 name = "analytics"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 
 [[package]]
 name = "android_system_properties"
@@ -2288,7 +2289,7 @@ dependencies = [
 [[package]]
 name = "ledger-app"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 dependencies = [
  "chrono",
  "getrandom 0.4.3",
@@ -2302,7 +2303,7 @@ dependencies = [
 [[package]]
 name = "ledger-core"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 dependencies = [
  "chrono",
  "num-bigint 0.5.1",
@@ -2315,7 +2316,7 @@ dependencies = [
 [[package]]
 name = "ledger-hash"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.2.0#7fac19762d49689a94ac011acd82a4be009abe99"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.4.0#6c9b508b6d330c2434f00ce0b05ff6f44460a183"
 dependencies = [
  "ledger-core",
  "rust_decimal",
@@ -3651,6 +3652,15 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "secrecy"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e891af845473308773346dc847b2c23ee78fe442e0472ac50e22a18a93d3ae5a"
+dependencies = [
+ "zeroize",
+]
 
 [[package]]
 name = "secret-service"

@@ -1,6 +1,8 @@
 use adapter_secrets::SecretError;
-use ledger_app::AppError;
+use ledger_app::{AppError, DraftRejection};
+use ledger_core::LedgerError;
 use serde::Serialize;
+use specta_typescript::Number;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
@@ -13,12 +15,33 @@ pub enum CommandErrorKind {
     Tampered,
     Credential,
     Internal,
+    Rejected,
+    SchemaOutdated,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum RejectionReason {
+    SequenceGap,
+    NegativeCash,
+    InsufficientQuantity,
+    TargetNotFound,
+    CannotReverseReversal,
+    AlreadyReversed,
+    InvalidEvent,
+    AmountOverflow,
+    InvalidFormat,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct CommandError {
     pub kind: CommandErrorKind,
     pub message: String,
+    pub reason: Option<RejectionReason>,
+    #[specta(type = Option<Number>)]
+    pub seq: Option<u64>,
+    #[specta(type = Option<Number>)]
+    pub new_seq: Option<u64>,
 }
 
 impl CommandError {
@@ -26,7 +49,32 @@ impl CommandError {
         Self {
             kind,
             message: message.into(),
+            reason: None,
+            seq: None,
+            new_seq: None,
         }
+    }
+
+    pub fn rejected(message: &str, reason: RejectionReason, seq: Option<u64>) -> Self {
+        Self {
+            reason: Some(reason),
+            seq,
+            ..Self::new(CommandErrorKind::Rejected, message)
+        }
+    }
+}
+
+fn rule_reason(error: &LedgerError) -> (RejectionReason, u64) {
+    use RejectionReason as Reason;
+    match *error {
+        LedgerError::SequenceGap { seq, .. } => (Reason::SequenceGap, seq),
+        LedgerError::NegativeCash { seq, .. } => (Reason::NegativeCash, seq),
+        LedgerError::InsufficientQuantity { seq, .. } => (Reason::InsufficientQuantity, seq),
+        LedgerError::TargetNotFound { seq, .. } => (Reason::TargetNotFound, seq),
+        LedgerError::CannotReverseReversal { seq } => (Reason::CannotReverseReversal, seq),
+        LedgerError::AlreadyReversed { seq, .. } => (Reason::AlreadyReversed, seq),
+        LedgerError::InvalidEvent { seq, .. } => (Reason::InvalidEvent, seq),
+        LedgerError::AmountOverflow { seq } => (Reason::AmountOverflow, seq),
     }
 }
 
@@ -48,6 +96,19 @@ impl From<AppError> for CommandError {
             AppError::NotFound { seq } => {
                 Self::new(Kind::NotFound, format!("event #{seq} not found"))
             }
+            AppError::Rejected(DraftRejection::Rule(error)) => {
+                let (reason, seq) = rule_reason(&error);
+                Self::rejected("event violates ledger rules", reason, Some(seq))
+            }
+            AppError::Rejected(DraftRejection::Format(_)) => Self::rejected(
+                "event cannot be encoded",
+                RejectionReason::InvalidFormat,
+                None,
+            ),
+            AppError::SchemaOutdated { .. } => Self::new(
+                Kind::SchemaOutdated,
+                "database schema is outdated; run ledger-migrate",
+            ),
         }
     }
 }
@@ -64,8 +125,9 @@ impl From<SecretError> for CommandError {
 
 #[cfg(test)]
 mod tests {
-    use ledger_core::LedgerError;
+    use ledger_core::EventType;
     use ledger_hash::HashError;
+    use rust_decimal::Decimal;
 
     use super::*;
 
@@ -103,6 +165,27 @@ mod tests {
                 CommandErrorKind::InvalidQuery,
             ),
             (AppError::NotFound { seq: 9 }, CommandErrorKind::NotFound),
+            (
+                AppError::Rejected(DraftRejection::Rule(LedgerError::InvalidEvent {
+                    seq: 4,
+                    reason: "hunter2".into(),
+                })),
+                CommandErrorKind::Rejected,
+            ),
+            (
+                AppError::Rejected(DraftRejection::Format(HashError::PayloadEncoding {
+                    seq: 4,
+                    reason: "hunter2".into(),
+                })),
+                CommandErrorKind::Rejected,
+            ),
+            (
+                AppError::SchemaOutdated {
+                    applied: 1,
+                    required: 2,
+                },
+                CommandErrorKind::SchemaOutdated,
+            ),
         ];
         for (error, expected) in cases {
             let mapped = CommandError::from(error);
@@ -135,6 +218,191 @@ mod tests {
     fn kind_serializes_as_snake_case() {
         let json = serde_json::to_string(&CommandError::new(CommandErrorKind::DbUnavailable, "x"))
             .unwrap();
-        assert_eq!(json, r#"{"kind":"db_unavailable","message":"x"}"#);
+        assert_eq!(
+            json,
+            r#"{"kind":"db_unavailable","message":"x","reason":null,"seq":null,"new_seq":null}"#
+        );
+    }
+
+    fn every_ledger_error() -> Vec<(LedgerError, RejectionReason, u64)> {
+        let hidden = Decimal::new(123_456, 2);
+        vec![
+            (
+                LedgerError::SequenceGap {
+                    expected_seq: 1,
+                    seq: 2,
+                },
+                RejectionReason::SequenceGap,
+                2,
+            ),
+            (
+                LedgerError::NegativeCash {
+                    seq: 3,
+                    cash: -hidden,
+                },
+                RejectionReason::NegativeCash,
+                3,
+            ),
+            (
+                LedgerError::InsufficientQuantity {
+                    seq: 4,
+                    event_type: EventType::Sell,
+                    asset: "ETH".into(),
+                    quantity: hidden,
+                    held_quantity: hidden,
+                },
+                RejectionReason::InsufficientQuantity,
+                4,
+            ),
+            (
+                LedgerError::TargetNotFound {
+                    seq: 5,
+                    reverses_seq: 99,
+                },
+                RejectionReason::TargetNotFound,
+                5,
+            ),
+            (
+                LedgerError::CannotReverseReversal { seq: 6 },
+                RejectionReason::CannotReverseReversal,
+                6,
+            ),
+            (
+                LedgerError::AlreadyReversed {
+                    seq: 7,
+                    reverses_seq: 1,
+                },
+                RejectionReason::AlreadyReversed,
+                7,
+            ),
+            (
+                LedgerError::InvalidEvent {
+                    seq: 8,
+                    reason: "hunter2".into(),
+                },
+                RejectionReason::InvalidEvent,
+                8,
+            ),
+            (
+                LedgerError::AmountOverflow { seq: 9 },
+                RejectionReason::AmountOverflow,
+                9,
+            ),
+        ]
+    }
+
+    fn every_hash_error() -> Vec<HashError> {
+        vec![
+            HashError::MissingField {
+                seq: 1,
+                field: "source",
+            },
+            HashError::InvalidDecimal {
+                seq: 1,
+                field: "amount_usd",
+                value: Decimal::new(123_456, 2),
+                decimal_places: 8,
+            },
+            HashError::PayloadEncoding {
+                seq: 1,
+                reason: "hunter2".into(),
+            },
+            HashError::EmptyBatch,
+            HashError::IndexOutOfRange {
+                index: 3,
+                batch_size: 2,
+            },
+        ]
+    }
+
+    fn assert_no_values(error: &CommandError) {
+        for leaked in ["hunter2", "1234.56", "ETH", "99", "amount_usd"] {
+            assert!(!error.message.contains(leaked), "{error:?}");
+        }
+    }
+
+    #[test]
+    fn every_rule_rejection_maps_to_its_reason_and_seq() {
+        for (rule, reason, seq) in every_ledger_error() {
+            let mapped = CommandError::from(AppError::Rejected(DraftRejection::Rule(rule)));
+            assert_eq!(mapped.kind, CommandErrorKind::Rejected);
+            assert_eq!(mapped.reason, Some(reason));
+            assert_eq!(mapped.seq, Some(seq));
+            assert_eq!(mapped.message, "event violates ledger rules");
+            assert_eq!(mapped.new_seq, None);
+            assert_no_values(&mapped);
+        }
+    }
+
+    #[test]
+    fn every_stored_ledger_error_maps_to_tampered() {
+        for (rule, _, _) in every_ledger_error() {
+            let mapped = CommandError::from(AppError::Ledger(rule));
+            assert_eq!(mapped.kind, CommandErrorKind::Tampered);
+            assert_eq!((mapped.reason, mapped.seq), (None, None));
+            assert_no_values(&mapped);
+        }
+    }
+
+    #[test]
+    fn every_hash_error_maps_as_format_rejection_or_tampered() {
+        for (format, stored) in every_hash_error().into_iter().zip(every_hash_error()) {
+            let rejected = CommandError::from(AppError::Rejected(DraftRejection::Format(format)));
+            assert_eq!(rejected.kind, CommandErrorKind::Rejected);
+            assert_eq!(rejected.reason, Some(RejectionReason::InvalidFormat));
+            assert_eq!(rejected.seq, None);
+            assert_eq!(rejected.message, "event cannot be encoded");
+            assert_no_values(&rejected);
+            let stored = CommandError::from(AppError::Hash(stored));
+            assert_eq!(stored.kind, CommandErrorKind::Tampered);
+            assert_no_values(&stored);
+        }
+    }
+
+    #[test]
+    fn every_rejection_reason_serializes_as_snake_case() {
+        let reasons = [
+            (RejectionReason::SequenceGap, "sequence_gap"),
+            (RejectionReason::NegativeCash, "negative_cash"),
+            (
+                RejectionReason::InsufficientQuantity,
+                "insufficient_quantity",
+            ),
+            (RejectionReason::TargetNotFound, "target_not_found"),
+            (
+                RejectionReason::CannotReverseReversal,
+                "cannot_reverse_reversal",
+            ),
+            (RejectionReason::AlreadyReversed, "already_reversed"),
+            (RejectionReason::InvalidEvent, "invalid_event"),
+            (RejectionReason::AmountOverflow, "amount_overflow"),
+            (RejectionReason::InvalidFormat, "invalid_format"),
+        ];
+        for (reason, name) in reasons {
+            let error = CommandError::rejected("x", reason, Some(4));
+            assert_eq!(
+                serde_json::to_string(&error).unwrap(),
+                format!(
+                    r#"{{"kind":"rejected","message":"x","reason":"{name}","seq":4,"new_seq":null}}"#
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn schema_outdated_has_a_fixed_message() {
+        let mapped = CommandError::from(AppError::SchemaOutdated {
+            applied: 3,
+            required: 4,
+        });
+        assert_eq!(mapped.kind, CommandErrorKind::SchemaOutdated);
+        assert_eq!(
+            mapped.message,
+            "database schema is outdated; run ledger-migrate"
+        );
+        assert_eq!(
+            serde_json::to_value(&mapped).unwrap()["kind"],
+            "schema_outdated"
+        );
     }
 }

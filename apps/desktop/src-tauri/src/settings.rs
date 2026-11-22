@@ -7,6 +7,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
+use adapter_secrets::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
@@ -34,7 +35,7 @@ impl Default for ConnectionSettingsInput {
             host: "127.0.0.1".into(),
             port: 5432,
             database: "ledger".into(),
-            user: "postgres".into(),
+            user: "ledger_runtime".into(),
             allow_remote: false,
         }
     }
@@ -131,7 +132,7 @@ pub fn save(config_dir: &Path, settings: &ConnectionSettingsInput) -> Result<(),
 
 pub fn connect_options(
     settings: &ConnectionSettingsInput,
-    password: &str,
+    password: &SecretString,
 ) -> Result<PgConnectOptions, CommandError> {
     let ssl_mode = if is_loopback(&settings.host) {
         PgSslMode::Disable
@@ -143,7 +144,7 @@ pub fn connect_options(
         .port(validated_port(settings)?)
         .database(&settings.database)
         .username(&settings.user)
-        .password(password)
+        .password(password.expose_secret())
         .ssl_mode(ssl_mode))
 }
 
@@ -325,13 +326,17 @@ mod tests {
     fn connect_options_keep_special_characters_without_url_encoding() {
         let options = connect_options(
             &settings("db.local", 5433, "led%20ger", "us@er"),
-            "p@ss:/word",
+            &SecretString::from("p@ss:/word"),
         )
         .unwrap();
         assert_eq!(options.get_host(), "db.local");
         assert_eq!(options.get_port(), 5433);
         assert_eq!(options.get_database(), Some("led%20ger"));
         assert_eq!(options.get_username(), "us@er");
+    }
+
+    fn made_up() -> SecretString {
+        SecretString::from("made-up")
     }
 
     fn local(host: &str) -> ConnectionSettingsInput {
@@ -353,7 +358,7 @@ mod tests {
             let error = validated_port(&local(host)).unwrap_err();
             assert_eq!(error.kind, CommandErrorKind::InvalidSettings);
             assert_eq!(error.message, "remote host requires allow_remote");
-            assert!(connect_options(&local(host), "made-up").is_err());
+            assert!(connect_options(&local(host), &made_up()).is_err());
         }
     }
 
@@ -367,7 +372,7 @@ mod tests {
             "LOCALHOST",
             "127.0.0.2",
         ] {
-            let options = connect_options(&local(host), "made-up").unwrap();
+            let options = connect_options(&local(host), &made_up()).unwrap();
             assert!(matches!(options.get_ssl_mode(), PgSslMode::Disable));
         }
     }
@@ -375,7 +380,7 @@ mod tests {
     #[test]
     fn remote_host_with_opt_in_requires_verified_tls() {
         let options =
-            connect_options(&settings("db.example.test", 5432, "l", "u"), "made-up").unwrap();
+            connect_options(&settings("db.example.test", 5432, "l", "u"), &made_up()).unwrap();
         assert!(matches!(options.get_ssl_mode(), PgSslMode::VerifyFull));
     }
 
@@ -385,7 +390,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join(CONFIG_FILE),
-            br#"{"host":"127.0.0.1","port":5432,"database":"ledger","user":"postgres"}"#,
+            br#"{"host":"127.0.0.1","port":5432,"database":"ledger","user":"ledger_runtime"}"#,
         )
         .unwrap();
         assert_eq!(load(&dir).unwrap(), ConnectionSettingsInput::default());
@@ -397,5 +402,20 @@ mod tests {
         let failure = connection_failure(&sqlx::Error::PoolTimedOut);
         assert_eq!(failure.kind, CommandErrorKind::DbUnavailable);
         assert_eq!(failure.message, "connection timed out");
+    }
+
+    #[test]
+    fn default_connection_uses_the_runtime_role_on_loopback() {
+        let defaults = ConnectionSettingsInput::default();
+        assert_eq!(
+            (
+                defaults.host.as_str(),
+                defaults.port,
+                defaults.database.as_str(),
+                defaults.user.as_str()
+            ),
+            ("127.0.0.1", 5432, "ledger", "ledger_runtime")
+        );
+        assert!(!defaults.allow_remote);
     }
 }
