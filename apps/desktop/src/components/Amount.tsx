@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useAmountsHidden } from "@/app/privacy";
 import {
   formatQuantity,
+  formatSignedQuantity,
   formatSignedUsd,
   formatUsd,
   signOf,
@@ -12,6 +13,7 @@ const formatters = {
   usd: formatUsd,
   signedUsd: formatSignedUsd,
   quantity: formatQuantity,
+  signedQuantity: formatSignedQuantity,
 };
 
 const signColors = {
