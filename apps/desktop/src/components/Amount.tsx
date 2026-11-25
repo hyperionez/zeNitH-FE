@@ -40,7 +40,9 @@ export function Amount({
   if (hidden) {
     return (
       <span className={className}>
-        <span aria-hidden="true">••••</span>
+        <span aria-hidden="true" className="amount-mask">
+          ••••
+        </span>
         <span className="sr-only">{t("privacy.hidden")}</span>
       </span>
     );
