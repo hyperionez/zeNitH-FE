@@ -83,7 +83,10 @@ export function PreviewPanel({ preview }: { preview: PreviewDto }) {
   ];
 
   return (
-    <TableRegion caption={t("events.preview.caption")}>
+    <TableRegion
+      caption={t("events.preview.caption")}
+      className="rounded-xl bg-card px-4 pt-3 pb-1 text-card-foreground ring-1 ring-foreground/10"
+    >
       <thead>
         <tr>
           <th scope="col">{t("events.preview.item")}</th>
