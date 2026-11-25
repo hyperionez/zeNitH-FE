@@ -1,6 +1,8 @@
 import { useId, useState, type SubmitEvent } from "react";
+import { ChevronDown, ListFilter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { EventTypeIcon } from "./EventTypeBadge";
 import type { EventSearch } from "./search";
 import { eventTypes, type EventType } from "./types";
 
@@ -15,6 +17,68 @@ const inputClass =
 function optional(value: FormDataEntryValue | null) {
   const text = typeof value === "string" ? value.trim() : "";
   return text === "" ? undefined : text;
+}
+
+function TypeFilter({ selected }: { selected: EventType[] }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [count, setCount] = useState(selected.length);
+  const labelId = `${id}-label`;
+  const triggerId = `${id}-trigger`;
+  const panelId = `${id}-panel`;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={labelId}>{t("events.filter.types")}</span>
+      <button
+        id={triggerId}
+        type="button"
+        popoverTarget={panelId}
+        aria-labelledby={`${labelId} ${triggerId}`}
+        className="type-filter-trigger flex h-9 w-full items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 text-start"
+      >
+        <ListFilter className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">
+          {count === 0
+            ? t("events.filter.allTypes")
+            : t("events.filter.typesSelected", { count })}
+        </span>
+        <ChevronDown className="size-4 shrink-0" />
+      </button>
+      <div id={panelId} popover="auto" className="type-filter-panel">
+        <fieldset>
+          <legend className="mb-2 font-medium">
+            {t("events.filter.types")}
+          </legend>
+          <div className="grid gap-x-2 sm:grid-cols-2">
+            {eventTypes.map((type) => (
+              <label
+                key={type}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-accent"
+              >
+                <input
+                  type="checkbox"
+                  name="types"
+                  value={type}
+                  defaultChecked={selected.includes(type)}
+                  onChange={(event) => {
+                    setCount(
+                      event.currentTarget
+                        .closest("fieldset")
+                        ?.querySelectorAll("input:checked").length ?? 0,
+                    );
+                  }}
+                  className="size-4 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                />
+                <EventTypeIcon type={type} />
+                {t(`events.types.${type}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </div>
+  );
 }
 
 export function FilterBar({
@@ -48,26 +112,8 @@ export function FilterBar({
         onSubmit={submit}
         className="flex flex-col gap-4 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10"
       >
-        <fieldset>
-          <legend className="mb-2 font-medium">
-            {t("events.filter.types")}
-          </legend>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-            {eventTypes.map((type) => (
-              <label key={type} className="flex min-h-6 items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="types"
-                  value={type}
-                  defaultChecked={filters.types.includes(type)}
-                  className="size-4 accent-primary"
-                />
-                {t(`events.types.${type}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <TypeFilter selected={filters.types} />
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-asset`}>{t("events.filter.asset")}</label>
             <input

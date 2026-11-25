@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventsTable } from "@/features/events/EventsTable";
+import { EventTypeBadge } from "@/features/events/EventTypeBadge";
 import { Pagination } from "@/features/events/Pagination";
-import type { EventDto } from "@/features/events/types";
+import { typeIdentity } from "@/features/events/type-identity";
+import { eventTypes, type EventDto } from "@/features/events/types";
 import { commands } from "./commands";
 import { renderAppAt, renderWithRouter } from "./render";
 
@@ -45,8 +47,24 @@ describe("events route", () => {
   it("writes the filter to the URL search and resets the page", async () => {
     const router = renderAppAt("/events?page=3&size=50");
     const user = userEvent.setup();
+    const trigger = await screen.findByRole("button", {
+      name: "Jenis event Semua jenis",
+    });
+    const panel = document.getElementById(
+      trigger.getAttribute("popovertarget") ?? "",
+    );
+    expect(panel).toHaveAttribute("popover", "auto");
+    expect(trigger).not.toHaveAttribute("aria-haspopup");
+    expect(trigger.closest("form")).toContainElement(panel);
+    expect(panel?.querySelector("[role=menu]")).toBeNull();
 
-    await user.click(await screen.findByRole("checkbox", { name: "Beli" }));
+    expect(screen.queryByRole("checkbox", { name: "Beli" })).toBeNull();
+    await user.click(trigger);
+    await user.click(screen.getByRole("checkbox", { name: "Beli" }));
+    expect(trigger).toHaveAccessibleName("Jenis event 1 jenis dipilih");
+    await user.click(screen.getByRole("checkbox", { name: "Jual" }));
+    expect(trigger).toHaveAccessibleName("Jenis event 2 jenis dipilih");
+    await user.click(screen.getByRole("checkbox", { name: "Jual" }));
     await user.type(screen.getByLabelText("Aset"), "AAA");
     await user.type(screen.getByLabelText("Cari di catatan"), "rebalance");
     await user.click(screen.getByRole("button", { name: "Terapkan" }));
@@ -60,6 +78,9 @@ describe("events route", () => {
         size: 50,
       });
     });
+    await user.click(
+      screen.getByRole("button", { name: "Jenis event 1 jenis dipilih" }),
+    );
     expect(screen.getByRole("checkbox", { name: "Beli" })).toBeChecked();
     expect(screen.getByLabelText("Aset")).toHaveValue("AAA");
 
@@ -67,12 +88,93 @@ describe("events route", () => {
 
     await waitFor(() => {
       expect(router.state.location.search).toEqual({
-        types: [],
         page: 1,
         size: 50,
       });
     });
     expect(screen.getByLabelText("Aset")).toHaveValue("");
+    await user.click(
+      screen.getByRole("button", { name: "Jenis event Semua jenis" }),
+    );
+    expect(screen.getByRole("checkbox", { name: "Beli" })).not.toBeChecked();
+  });
+
+  it("reads a type selection from the URL into the trigger summary", async () => {
+    renderAppAt("/events?types=%5B%22BUY%22%2C%22SELL%22%5D");
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Jenis event 2 jenis dipilih",
+      }),
+    );
+    expect(screen.getByRole("checkbox", { name: "Beli" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Jual" })).toBeChecked();
+  });
+
+  it("counts the checked types in the trigger summary", async () => {
+    await i18next.changeLanguage("en");
+    renderAppAt("/events");
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole("button", { name: /^Event types/ });
+    const summary = () => trigger.textContent;
+    await user.click(trigger);
+    const boxes = ["Buy", "Sell", "Deposit", "Withdraw", "Loss"].map((name) =>
+      screen.getByRole("checkbox", { name }),
+    );
+
+    expect(summary()).toBe("All types");
+    const seen = [];
+    for (const box of boxes) {
+      await user.click(box);
+      seen.push(summary());
+    }
+    expect(seen).toEqual([
+      "1 type selected",
+      "2 types selected",
+      "3 types selected",
+      "4 types selected",
+      "5 types selected",
+    ]);
+    for (const box of boxes) {
+      await user.click(box);
+    }
+    expect(summary()).toBe("All types");
+
+    await i18next.changeLanguage("id");
+    await user.click(screen.getByRole("checkbox", { name: "Beli" }));
+    expect(summary()).toBe("1 jenis dipilih");
+    await user.click(screen.getByRole("checkbox", { name: "Beli" }));
+    expect(summary()).toBe("Semua jenis");
+  });
+
+  it("leaves types out of the URL when none are selected", async () => {
+    const router = renderAppAt("/events?types=%5B%22BUY%22%5D");
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Jenis event 1 jenis dipilih",
+      }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Beli" }));
+    await user.click(screen.getByRole("button", { name: "Terapkan" }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ page: 1, size: 25 });
+    });
+    expect(router.state.location.href).not.toContain("types");
+  });
+
+  it("no longer has a record page", async () => {
+    renderAppAt("/events/new");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Halaman tidak ditemukan",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("queries a typed asset trimmed and uppercased", async () => {
@@ -136,6 +238,40 @@ describe("events route", () => {
     ).toHaveAttribute("role", "status");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("main")).not.toHaveTextContent(/database/i);
+  });
+});
+
+describe("event type identity", () => {
+  it("gives every event type an icon and a group", () => {
+    expect(Object.keys(typeIdentity).sort()).toEqual([...eventTypes].sort());
+    for (const type of eventTypes) {
+      expect(typeIdentity[type].icon).toBeDefined();
+      expect(["trade", "cash", "correction", "other"]).toContain(
+        typeIdentity[type].group,
+      );
+    }
+  });
+
+  it("badges every type with its label, group and a decorative icon", () => {
+    for (const type of eventTypes) {
+      const { container, unmount } = render(<EventTypeBadge type={type} />);
+      const badge = container.firstElementChild;
+      expect(badge).toHaveAttribute("data-group", typeIdentity[type].group);
+      expect(badge).toHaveTextContent(i18next.t(`events.types.${type}`));
+      expect(badge?.querySelector("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      unmount();
+    }
+  });
+
+  it("shows an unknown type as plain text in the other group", () => {
+    const { container } = render(<EventTypeBadge type="MYSTERY" />);
+    const badge = container.firstElementChild;
+    expect(badge).toHaveAttribute("data-group", "other");
+    expect(badge).toHaveTextContent("MYSTERY");
+    expect(badge?.querySelector("svg")).toBeNull();
   });
 });
 
@@ -222,5 +358,21 @@ describe("EventsTable", () => {
       "href",
       "/events/2",
     );
+    expect(document.querySelector("tr[data-highlight]")).toBeNull();
+  });
+
+  it("marks only the highlighted seq", async () => {
+    renderWithRouter(
+      <EventsTable
+        events={[makeEvent({ seq: 1 }), makeEvent({ seq: 2 })]}
+        highlightSeq={2}
+      />,
+    );
+
+    const row = (await screen.findByRole("link", { name: "#2" })).closest("tr");
+    expect(row).toHaveAttribute("data-highlight");
+    expect(
+      screen.getByRole("link", { name: "#1" }).closest("tr"),
+    ).not.toHaveAttribute("data-highlight");
   });
 });
