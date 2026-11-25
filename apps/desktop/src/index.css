@@ -309,6 +309,129 @@
     }
   }
 
+  [data-group="trade"] {
+    --group-color: var(--link);
+  }
+
+  [data-group="cash"] {
+    --group-color: var(--gain);
+  }
+
+  [data-group="correction"] {
+    --group-color: var(--loss);
+  }
+
+  [data-group="other"] {
+    --group-color: var(--muted-foreground);
+  }
+
+  .type-select,
+  .type-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .type-select {
+    display: flex;
+    align-items: center;
+    inline-size: min(100%, 16rem);
+    min-block-size: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    & > button {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      min-inline-size: 0;
+    }
+
+    & selectedcontent {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    &::picker(select) {
+      margin-block: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.28);
+    }
+
+    & option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 2.25rem;
+      padding-inline: 0.5rem;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--accent);
+      }
+
+      &:checked {
+        background: color-mix(in oklab, var(--popover), var(--link) 16%);
+        font-weight: 600;
+      }
+
+      &::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+      }
+    }
+  }
+
+  .type-filter-trigger {
+    anchor-name: --type-filter;
+  }
+
+  .type-filter-panel {
+    position-anchor: --type-filter;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+    margin: 0;
+    margin-block: 0.25rem;
+    inline-size: min(28rem, calc(100vw - 2rem));
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.28);
+
+    @media (forced-colors: active) {
+      border: 2px solid CanvasText;
+    }
+  }
+
+  tr[data-highlight] > :is(th, td) {
+    background-color: color-mix(in oklab, transparent, var(--link) 16%);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: row-highlight 2s ease-out forwards;
+    }
+  }
+
+  @keyframes row-highlight {
+    to {
+      background-color: transparent;
+    }
+  }
+
   .field:has(:user-invalid, [aria-invalid="true"]) > label,
   .field:has(:user-invalid, [aria-invalid="true"]) > div > label {
     color: var(--destructive);
