@@ -89,7 +89,28 @@
       "allowRemoteHint": "Server lokal (127.0.0.1, ::1, localhost) disambungkan tanpa enkripsi. Server lain hanya bisa dipakai bila opsi ini aktif, dan koneksinya selalu dienkripsi TLS dengan sertifikat yang diverifikasi.",
       "submit": "Simpan & sambungkan",
       "pending": "Menyambungkan…",
-      "result": "Status koneksi: {{status}}"
+      "result": "Status koneksi: {{status}}",
+      "saved": "Pengaturan koneksi disimpan.",
+      "saveFailed": "Pengaturan koneksi gagal disimpan.",
+      "serverGroup": "Server",
+      "credentialsGroup": "Kredensial"
+    },
+    "sections": {
+      "connection": {
+        "title": "Koneksi",
+        "description": "Server tempat ledger disimpan dan kredensial untuk membukanya."
+      },
+      "appearance": {
+        "title": "Tampilan",
+        "description": "Tema warna dan bahasa aplikasi."
+      },
+      "privacy": {
+        "title": "Privasi",
+        "description": "Sembunyikan nominal saat layar terlihat orang lain."
+      },
+      "about": {
+        "description": "Versi aplikasi yang sedang berjalan."
+      }
     }
   },
   "pagination": {
@@ -249,7 +270,10 @@
   },
   "privacy": {
     "hidden": "Nominal disembunyikan",
-    "toggle": "Sembunyikan nominal"
+    "toggle": "Sembunyikan nominal",
+    "announceHidden": "Nominal disembunyikan",
+    "announceShown": "Nominal ditampilkan",
+    "switchHint": "Pintasan: Ctrl+H. Mengklik baris Kas, Modal, dan PnL di Ringkasan juga mengubahnya."
   },
   "dbStatus": {
     "label": "Database",
@@ -269,7 +293,9 @@
     "empty": {
       "title": "Ledger masih kosong",
       "body": "Belum ada event yang tercatat. Periksa koneksi database bila ini tidak sesuai."
-    }
+    },
+    "notConnected": "Belum terkoneksi. Mencoba menghubungkan lagi…",
+    "openConnectionSettings": "Buka pengaturan koneksi"
   },
   "summary": {
     "kpi": {
@@ -300,5 +326,18 @@
       "reverify": "Verifikasi ulang",
       "verifying": "Memverifikasi…"
     }
+  },
+  "notifications": {
+    "region": "Notifikasi",
+    "title": "Notifikasi",
+    "open": "Notifikasi",
+    "openUnread_other": "Notifikasi, {{count}} belum dibaca",
+    "close": "Tutup panel notifikasi",
+    "dismiss": "Tutup notifikasi",
+    "unread": "belum dibaca",
+    "clearAll": "Hapus semua",
+    "cleared_other": "{{count}} dihapus.",
+    "undo": "Urungkan",
+    "empty": "Tidak ada notifikasi. Semua sudah terbaca."
   }
 }

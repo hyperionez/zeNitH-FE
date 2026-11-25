@@ -89,7 +89,28 @@
       "allowRemoteHint": "Local servers (127.0.0.1, ::1, localhost) are connected without encryption. Other servers can only be used with this option on, and the connection is always encrypted with TLS and a verified certificate.",
       "submit": "Save & connect",
       "pending": "Connecting…",
-      "result": "Connection status: {{status}}"
+      "result": "Connection status: {{status}}",
+      "saved": "Connection settings saved.",
+      "saveFailed": "Connection settings could not be saved.",
+      "serverGroup": "Server",
+      "credentialsGroup": "Credentials"
+    },
+    "sections": {
+      "connection": {
+        "title": "Connection",
+        "description": "The server that stores the ledger and the credentials to open it."
+      },
+      "appearance": {
+        "title": "Appearance",
+        "description": "Colour theme and app language."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "Hide amounts while others can see your screen."
+      },
+      "about": {
+        "description": "The app version that is running."
+      }
     }
   },
   "pagination": {
@@ -250,7 +271,10 @@
   },
   "privacy": {
     "hidden": "Amount hidden",
-    "toggle": "Hide amounts"
+    "toggle": "Hide amounts",
+    "announceHidden": "Amounts hidden",
+    "announceShown": "Amounts shown",
+    "switchHint": "Shortcut: Ctrl+H. Clicking the Cash, Capital and PnL row on Summary also toggles it."
   },
   "dbStatus": {
     "label": "Database",
@@ -270,7 +294,9 @@
     "empty": {
       "title": "The ledger is empty",
       "body": "No events have been recorded yet. Check the database connection if this looks wrong."
-    }
+    },
+    "notConnected": "Not connected yet. Trying to reconnect…",
+    "openConnectionSettings": "Open connection settings"
   },
   "summary": {
     "kpi": {
@@ -301,5 +327,20 @@
       "reverify": "Verify again",
       "verifying": "Verifying…"
     }
+  },
+  "notifications": {
+    "region": "Notifications",
+    "title": "Notifications",
+    "open": "Notifications",
+    "openUnread_one": "Notifications, {{count}} unread",
+    "openUnread_other": "Notifications, {{count}} unread",
+    "close": "Close notifications panel",
+    "dismiss": "Close notification",
+    "unread": "unread",
+    "clearAll": "Clear all",
+    "cleared_one": "{{count}} cleared.",
+    "cleared_other": "{{count}} cleared.",
+    "undo": "Undo",
+    "empty": "No notifications. You're all caught up."
   }
 }
