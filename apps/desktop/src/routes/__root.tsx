@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   Link,
@@ -10,10 +10,11 @@ import {
 import { ChartPie, List, Settings, ShieldAlert } from "lucide-react";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
-import { healthQueryOptions } from "@/app/api";
+import { announce } from "@/app/notifications";
+import { toggleAmountsHidden } from "@/app/privacy";
+import { NotificationPanel } from "@/components/NotificationPanel";
+import { Toaster } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
-import { DbStatusBadge } from "@/components/DbStatusBadge";
-import { HideAmountsToggle } from "@/components/HideAmountsToggle";
 
 const navigationItems = [
   { to: "/summary", label: "nav.summary", icon: ChartPie },
@@ -48,11 +49,38 @@ function RootLayout() {
   const { t } = useTranslation();
   const title = t(useMatches({ select: pageTitle }));
   const contentHeading = useRef<HTMLHeadingElement>(null);
-  const health = useQuery(healthQueryOptions);
 
   useEffect(() => {
     document.title = `${title} | zeNitH`;
   }, [title]);
+
+  useEffect(() => {
+    function toggleOnShortcut(event: KeyboardEvent) {
+      if (
+        !event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.key.toLowerCase() !== "h" ||
+        event.isComposing ||
+        event.repeat
+      ) {
+        return;
+      }
+      event.preventDefault();
+      announce(
+        t(
+          toggleAmountsHidden()
+            ? "privacy.announceHidden"
+            : "privacy.announceShown",
+        ),
+      );
+    }
+    document.addEventListener("keydown", toggleOnShortcut);
+    return () => {
+      document.removeEventListener("keydown", toggleOnShortcut);
+    };
+  }, [t]);
 
   const navigationLink = ({
     to,
@@ -104,7 +132,7 @@ function RootLayout() {
         </div>
       </nav>
       <main className="min-h-0 flex-1 overflow-auto">
-        <div className="relative mx-auto max-w-5xl p-6">
+        <div className="relative px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1
               id="content"
@@ -114,16 +142,12 @@ function RootLayout() {
             >
               {title}
             </h1>
-            <div className="flex items-center gap-2">
-              <DbStatusBadge
-                status={health.isError ? "unreachable" : health.data?.status}
-              />
-              <HideAmountsToggle />
-            </div>
+            <NotificationPanel />
           </div>
           <Outlet />
         </div>
       </main>
+      <Toaster />
     </div>
   );
 }

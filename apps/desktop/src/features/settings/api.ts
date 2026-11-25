@@ -4,6 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import type { HealthDto } from "@/app/types";
 import { commands, type ConnectionSettingsInput } from "@/bindings";
 
 export type {
@@ -16,7 +17,13 @@ export const connectionSettingsQueryOptions = queryOptions({
   queryFn: () => commands.getConnectionSettings(),
 });
 
-export function useSaveConnectionSettings() {
+export function useSaveConnectionSettings({
+  onSaved,
+  onFailed,
+}: {
+  onSaved: (health: HealthDto) => void;
+  onFailed: (error: unknown) => void;
+}) {
   const queryClient = useQueryClient();
   const password = useRef<string | null>(null);
   const { mutate, ...mutation } = useMutation({
@@ -25,9 +32,11 @@ export function useSaveConnectionSettings() {
       password.current = null;
       return commands.saveConnectionSettings(input, secret);
     },
-    onSuccess: () => {
+    onSuccess: (health) => {
       void queryClient.invalidateQueries();
+      onSaved(health);
     },
+    onError: onFailed,
   });
   return {
     ...mutation,

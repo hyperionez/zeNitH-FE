@@ -204,9 +204,13 @@ describe("ConnectionForm", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
       "Masukkan password karena target koneksi berubah.",
     );
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password).toHaveAttribute("aria-describedby", alert.id);
   });
 
   it("submits a typed password and toggles its visibility", async () => {
@@ -232,7 +236,7 @@ describe("ConnectionForm", () => {
     );
   });
 
-  it("reports the health result politely and errors as alerts", () => {
+  it("shows the health result without a second live region and leaves unmapped errors to the page", () => {
     const { rerender } = render(
       <ConnectionForm
         onSubmit={vi.fn()}
@@ -240,10 +244,11 @@ describe("ConnectionForm", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Status koneksi: Tidak terjangkau",
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("connection refused");
+    const result = screen.getByText("Status koneksi: Tidak terjangkau");
+    expect(result).toBeVisible();
+    expect(result).toHaveTextContent("connection refused");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(result.closest("[aria-live]")).toBeNull();
 
     rerender(
       <ConnectionForm
@@ -251,9 +256,7 @@ describe("ConnectionForm", () => {
         error={{ kind: "invalid_settings", message: "bad port" }}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Pengaturan koneksi tidak valid.",
-    );
+    expect(screen.queryByRole("alert")).toBeNull();
 
     rerender(<ConnectionForm onSubmit={vi.fn()} pending />);
     expect(

@@ -13,6 +13,7 @@ import {
 import { NotFoundCard } from "@/components/StateCards";
 import { useTranslation } from "react-i18next";
 import type { ParseKeysWithoutVariables } from "i18next";
+import { errorKind } from "@/app/errors";
 import { routeTree } from "@/routeTree.gen";
 
 function RouteErrorCard({ error }: ErrorComponentProps) {
@@ -30,7 +31,14 @@ function RouteErrorCard({ error }: ErrorComponentProps) {
 }
 
 export function createQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: (_failureCount, error) => errorKind(error) === "db_unavailable",
+        retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
+      },
+    },
+  });
 }
 
 export function createAppRouter({

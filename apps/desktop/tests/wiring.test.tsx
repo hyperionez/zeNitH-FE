@@ -1,8 +1,15 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { healthQueryOptions } from "@/app/api";
+import type { CommandErrorKind } from "@/app/api";
+import { clearAll, useNotifications } from "@/app/notifications";
 import { createQueryClient } from "@/app/router";
 import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
@@ -51,6 +58,7 @@ beforeEach(async () => {
     removeEventListener: vi.fn(),
   }));
   await i18next.changeLanguage("en");
+  clearAll();
 });
 
 describe("summary route", () => {
@@ -186,25 +194,18 @@ describe("settings route", () => {
     renderAppAt("/settings", queryClient);
     const user = userEvent.setup();
 
-    expect(
-      await screen.findByRole("link", { name: "Database: Not configured" }),
-    ).toBeInTheDocument();
-
-    commands.healthCheck.mockResolvedValue({
-      status: "connected",
-      detail: null,
-    });
     commands.saveConnectionSettings.mockResolvedValue({
       status: "connected",
       detail: "made-up detail",
     });
-    await user.type(screen.getByLabelText("Password"), "made-up-secret");
+    await user.type(await screen.findByLabelText("Password"), "made-up-secret");
     await user.click(screen.getByRole("button", { name: "Save & connect" }));
 
-    const form = screen.getByRole("form", { name: "Database connection" });
-    expect(await within(form).findByRole("status")).toHaveTextContent(
-      "Connection status: Connected",
-    );
+    const form = screen.getByRole("form", { name: "Connection" });
+    expect(
+      await within(form).findByText("Connection status: Connected"),
+    ).toBeVisible();
+    expect(within(form).queryByRole("status")).toBeNull();
     expect(commands.saveConnectionSettings).toHaveBeenCalledWith(
       {
         host: "127.0.0.1",
@@ -215,9 +216,11 @@ describe("settings route", () => {
       },
       "made-up-secret",
     );
+    const toasts = screen.getByRole("region", { name: "Notifications" });
     expect(
-      await screen.findByRole("link", { name: "Database: Connected" }),
+      await within(toasts).findByText("Connection settings saved."),
     ).toBeInTheDocument();
+    expect(toasts).toHaveTextContent("Connection status: Connected");
     for (const queryKey of [
       ["summary"],
       ["verification"],
@@ -257,32 +260,6 @@ describe("settings load failure", () => {
     const host = screen.getByRole("textbox", { name: /Host/ });
     expect(host).toHaveValue("127.0.0.1");
     expect(host).toBeEnabled();
-  });
-});
-
-describe("database badge", () => {
-  it("reflects the health check", async () => {
-    commands.healthCheck.mockResolvedValue({
-      status: "unreachable",
-      detail: null,
-    });
-    renderAppAt("/risk");
-
-    expect(
-      await screen.findByRole("link", { name: "Database: Unreachable" }),
-    ).toHaveAttribute("href", "/settings");
-  });
-
-  it("polls only while not connected", () => {
-    const interval = healthQueryOptions.refetchInterval as (query: {
-      state: { data?: { status: string } };
-    }) => number | false;
-
-    expect(interval({ state: { data: { status: "connected" } } })).toBe(false);
-    expect(interval({ state: { data: { status: "unreachable" } } })).toBe(
-      30_000,
-    );
-    expect(interval({ state: {} })).toBe(30_000);
   });
 });
 
@@ -489,9 +466,6 @@ describe("record and reverse routes", () => {
     const text =
       "The database schema is out of date. Run ledger-migrate, then try again.";
 
-    expect(
-      await screen.findByRole("link", { name: "Database: Unreachable" }),
-    ).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
     expect(screen.queryByText("Database not connected")).toBeNull();
 
@@ -502,6 +476,161 @@ describe("record and reverse routes", () => {
     await router.navigate({ to: "/settings" });
     await user.type(await screen.findByLabelText("Password"), "made-up");
     await user.click(screen.getByRole("button", { name: "Save & connect" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    const toasts = screen.getByRole("region", { name: "Notifications" });
+    expect(
+      await within(toasts).findByText(
+        "Connection settings could not be saved.",
+      ),
+    ).toBeInTheDocument();
+    expect(toasts).toHaveTextContent(text);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+const storedConnection = {
+  host: "127.0.0.1",
+  port: 5432,
+  database: "ledger",
+  user: "postgres",
+  allow_remote: false,
+  has_password: false,
+};
+
+const secret = "made-up-secret";
+
+function NotificationProbe() {
+  const entries = useNotifications();
+  return <output>{JSON.stringify(entries)}</output>;
+}
+
+async function saveWithSecret() {
+  const probe = render(<NotificationProbe />, {
+    container: document.createElement("div"),
+  });
+  renderAppAt("/settings");
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Password"), secret);
+  await user.click(screen.getByRole("button", { name: "Save & connect" }));
+  return { user, notifications: () => probe.container.textContent };
+}
+
+function expectSecretNowhere(notifications: string) {
+  expect(document.body.textContent).not.toContain(secret);
+  expect(notifications).not.toContain(secret);
+}
+
+const toastRegion = () => screen.getByRole("region", { name: "Notifications" });
+
+const failedTitle = "Connection settings could not be saved.";
+
+describe("settings save routing", () => {
+  beforeEach(() => {
+    commands.getConnectionSettings.mockResolvedValue(storedConnection);
+  });
+
+  it("confirms a save with a success toast", async () => {
+    commands.saveConnectionSettings.mockResolvedValue({
+      status: "connected",
+      detail: null,
+    });
+    const { notifications } = await saveWithSecret();
+
+    const title = await within(toastRegion()).findByText(
+      "Connection settings saved.",
+    );
+    expect(title.closest("[popover]")).toHaveAttribute("data-tone", "success");
+    expectSecretNowhere(notifications());
+  });
+
+  it.each([
+    ["not_configured", "The database connection is not configured."],
+    ["db_unavailable", "The database cannot be reached."],
+    ["not_found", "The data was not found."],
+    ["invalid_query", "The filter is not valid."],
+    ["invalid_settings", "The connection settings are not valid."],
+    ["tampered", "Ledger verification failed: the hash chain does not match."],
+    ["credential", "The password could not be read or stored."],
+    ["internal", "An internal error occurred."],
+    ["rejected", "The ledger rejected this event."],
+    [
+      "schema_outdated",
+      "The database schema is out of date. Run ledger-migrate, then try again.",
+    ],
+    ["unknown_kind", "An unknown error occurred."],
+  ] satisfies [CommandErrorKind | "unknown_kind", string][])(
+    "reports %s as an error toast",
+    async (kind, message) => {
+      commands.saveConnectionSettings.mockRejectedValue({
+        kind,
+        message: `failed for ${secret}`,
+      });
+      const { notifications } = await saveWithSecret();
+
+      const title = await within(toastRegion()).findByText(failedTitle);
+      expect(title.closest("[popover]")).toHaveAttribute("data-tone", "error");
+      expect(toastRegion()).toHaveTextContent(message);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expectSecretNowhere(notifications());
+    },
+  );
+
+  it("reports a plain Error as an unknown error toast", async () => {
+    commands.saveConnectionSettings.mockRejectedValue(
+      new Error(`connection string with ${secret}`),
+    );
+    const { notifications } = await saveWithSecret();
+
+    await within(toastRegion()).findByText(failedTitle);
+    expect(toastRegion()).toHaveTextContent("An unknown error occurred.");
+    expectSecretNowhere(notifications());
+  });
+
+  it.each([
+    [
+      "password required when connection target changes",
+      "Password",
+      "Enter the password because the connection target changed.",
+    ],
+    [
+      "remote host requires allow_remote",
+      "Allow remote server (TLS required)",
+      "This host is not a local server.",
+    ],
+  ])("shows %s inline at its field", async (backendMessage, label, text) => {
+    commands.saveConnectionSettings.mockRejectedValue({
+      kind: "invalid_settings",
+      message: backendMessage,
+    });
+    const { notifications } = await saveWithSecret();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(text);
+    const control = screen.getByLabelText(label);
+    expect(control).toHaveAttribute("aria-invalid", "true");
+    expect(control.getAttribute("aria-describedby")).toContain(alert.id);
+    expect(within(toastRegion()).queryByText(failedTitle)).toBeNull();
+    expectSecretNowhere(notifications());
+  });
+
+  it("clears an inline error once the field is fixed and saved again", async () => {
+    commands.saveConnectionSettings.mockRejectedValueOnce({
+      kind: "invalid_settings",
+      message: "password required when connection target changes",
+    });
+    commands.saveConnectionSettings.mockResolvedValueOnce({
+      status: "connected",
+      detail: null,
+    });
+    const { user } = await saveWithSecret();
+    await screen.findByRole("alert");
+
+    const password = screen.getByLabelText("Password");
+    await user.clear(password);
+    await user.type(password, "another-made-up-secret");
+    await user.click(screen.getByRole("button", { name: "Save & connect" }));
+
+    await within(toastRegion()).findByText("Connection settings saved.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(password).toHaveAttribute("aria-invalid", "false");
   });
 });

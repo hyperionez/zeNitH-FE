@@ -1,14 +1,19 @@
+import { useId, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { ParseKeysWithoutVariables } from "i18next";
 import { appVersionQueryOptions } from "@/app/api";
 import { errorMessageKey } from "@/app/errors";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { notify } from "@/app/notifications";
+import { setAmountsHidden, useAmountsHidden } from "@/app/privacy";
+import { FormSkeleton } from "@/components/Skeleton";
+import { PendingState } from "@/components/StateCards";
 import {
   connectionSettingsQueryOptions,
   useSaveConnectionSettings,
 } from "./api";
-import { ConnectionForm } from "./ConnectionForm";
+import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
 import { ThemeToggle } from "./ThemeToggle";
 
 const languages = [
@@ -16,35 +21,133 @@ const languages = [
   { locale: "id", name: "Bahasa Indonesia" },
 ] as const;
 
+function SettingsSection({
+  titleId,
+  title,
+  description,
+  children,
+}: {
+  titleId: string;
+  title: ParseKeysWithoutVariables;
+  description: ParseKeysWithoutVariables;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="grid gap-4 py-8 first:pt-0 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-10"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id={titleId} className="text-base font-medium">
+          {t(title)}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t(description)}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function HideAmountsSwitch() {
+  const { t } = useTranslation();
+  const hintId = useId();
+  const hidden = useAmountsHidden();
+  return (
+    <div className="flex flex-col gap-1.5 text-sm">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={hidden}
+        aria-describedby={hintId}
+        onClick={() => {
+          setAmountsHidden(!hidden);
+        }}
+        className="group flex w-fit items-center gap-3 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-input bg-muted p-0.5 group-aria-checked:border-primary group-aria-checked:bg-primary forced-colors:border-[CanvasText]"
+        >
+          <span className="size-4 rounded-full bg-muted-foreground group-aria-checked:translate-x-5 group-aria-checked:bg-primary-foreground motion-safe:transition-transform forced-colors:bg-[CanvasText]" />
+        </span>
+        {t("privacy.toggle")}
+      </button>
+      <p id={hintId} className="text-muted-foreground">
+        {t("privacy.switchHint")}
+      </p>
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
+  const id = useId();
   const appVersion = useQuery(appVersionQueryOptions);
   const settings = useQuery(connectionSettingsQueryOptions);
-  const connection = useSaveConnectionSettings();
+  const connection = useSaveConnectionSettings({
+    onSaved: (health) => {
+      notify({
+        tone: "success",
+        title: t("settings.connection.saved"),
+        description: t("settings.connection.result", {
+          status: t(`dbStatus.${health.status}`),
+        }),
+      });
+    },
+    onFailed: (error) => {
+      if (connectionErrorField(error) === null) {
+        notify({
+          tone: "error",
+          title: t("settings.connection.saveFailed"),
+          description: t(errorMessageKey(error)),
+        });
+      }
+    },
+  });
+  const connectionTitleId = `${id}-connection`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <ThemeToggle />
-      </div>
-      {settings.isError ? (
-        <p role="alert" className="flex items-center gap-1 text-destructive">
-          <CircleAlert className="size-4 shrink-0" />
-          {t("settings.connection.loadError")}{" "}
-          {t(errorMessageKey(settings.error))}
-        </p>
-      ) : null}
-      <ConnectionForm
-        settings={settings.data}
-        pending={connection.isPending}
-        health={connection.data}
-        error={connection.error}
-        onSubmit={connection.save}
-      />
-      <Card>
-        <CardContent>
+    <div className="flex flex-col divide-y">
+      <SettingsSection
+        titleId={connectionTitleId}
+        title="settings.sections.connection.title"
+        description="settings.sections.connection.description"
+      >
+        <div className="flex flex-col gap-4">
+          {settings.isError ? (
+            <p
+              role="alert"
+              className="flex items-center gap-1 text-sm text-destructive"
+            >
+              <CircleAlert className="size-4 shrink-0" />
+              {t("settings.connection.loadError")}{" "}
+              {t(errorMessageKey(settings.error))}
+            </p>
+          ) : null}
+          {settings.isPending ? (
+            <PendingState skeleton={<FormSkeleton fields={5} />} />
+          ) : (
+            <ConnectionForm
+              settings={settings.data}
+              pending={connection.isPending}
+              health={connection.data}
+              error={connection.error}
+              labelledBy={connectionTitleId}
+              onSubmit={connection.save}
+            />
+          )}
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-appearance`}
+        title="settings.sections.appearance.title"
+        description="settings.sections.appearance.description"
+      >
+        <div className="flex flex-col gap-6 text-sm">
+          <ThemeToggle />
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-base font-medium">
+            <legend className="mb-2 font-medium">
               {t("settings.language.legend")}
             </legend>
             {languages.map(({ locale: option, name }) => (
@@ -67,21 +170,27 @@ export function SettingsPage() {
               </label>
             ))}
           </fieldset>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("settings.about.title")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="flex gap-2">
-            <dt className="text-muted-foreground">
-              {t("settings.about.version")}
-            </dt>
-            <dd>v{appVersion.data ?? "-"}</dd>
-          </dl>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-privacy`}
+        title="settings.sections.privacy.title"
+        description="settings.sections.privacy.description"
+      >
+        <HideAmountsSwitch />
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-about`}
+        title="settings.about.title"
+        description="settings.sections.about.description"
+      >
+        <dl className="flex gap-2 text-sm">
+          <dt className="text-muted-foreground">
+            {t("settings.about.version")}
+          </dt>
+          <dd>v{appVersion.data ?? "-"}</dd>
+        </dl>
+      </SettingsSection>
     </div>
   );
 }

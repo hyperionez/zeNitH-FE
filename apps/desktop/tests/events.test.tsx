@@ -124,17 +124,18 @@ describe("events route", () => {
     ).toBeInTheDocument();
   });
 
-  it("links the database badge to Settings with a checking state", async () => {
-    commands.healthCheck.mockReturnValueOnce(new Promise(() => undefined));
-    renderAppAt("/summary");
-
-    const badge = await screen.findByRole("link", {
-      name: "Database: Memeriksa…",
+  it("says not connected yet while the ledger cannot be reached", async () => {
+    commands.listEvents.mockRejectedValue({
+      kind: "db_unavailable",
+      message: "made-up",
     });
-    expect(badge).toHaveAttribute("href", "/settings");
+    renderAppAt("/events");
+
     expect(
-      await screen.findByRole("heading", { name: "Database belum terhubung" }),
-    ).toBeInTheDocument();
+      await screen.findByText("Belum terkoneksi. Mencoba menghubungkan lagi…"),
+    ).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("main")).not.toHaveTextContent(/database/i);
   });
 });
 
