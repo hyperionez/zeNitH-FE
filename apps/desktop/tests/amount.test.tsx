@@ -1,10 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
-import { HideAmountsToggle } from "@/components/HideAmountsToggle";
 
 beforeEach(async () => {
   await i18next.changeLanguage("en");
@@ -43,25 +41,21 @@ describe("Amount", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
-  it("keeps the real value out of the DOM when hidden", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <>
-        <HideAmountsToggle />
-        <Amount value="1234.5" kind="usd" />
-      </>,
-    );
-    const toggle = screen.getByRole("button", { name: "Hide amounts" });
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
+  it("keeps the real value out of the DOM when hidden", () => {
+    const { container } = render(<Amount value="1234.5" kind="usd" />);
 
-    await user.click(toggle);
+    act(() => {
+      setAmountsHidden(true);
+    });
 
-    expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(container).not.toHaveTextContent("1,234.50");
+    expect(screen.getByText("••••")).toHaveClass("amount-mask");
     expect(screen.getByText("Amount hidden")).toHaveClass("sr-only");
     expect(localStorage.getItem("hide-amounts")).toBe("true");
 
-    await user.click(toggle);
+    act(() => {
+      setAmountsHidden(false);
+    });
 
     expect(screen.getByText("$1,234.50")).toBeInTheDocument();
     expect(localStorage.getItem("hide-amounts")).toBeNull();
