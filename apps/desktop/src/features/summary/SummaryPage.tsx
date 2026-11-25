@@ -14,6 +14,8 @@ export function SummaryPage() {
       summary={summary.data}
       isPending={summary.isPending}
       error={summary.error}
+      failureReason={summary.failureReason}
+      failureCount={summary.failureCount}
       verification={verification.data}
       verificationError={verification.error}
       verifying={verification.isFetching}
