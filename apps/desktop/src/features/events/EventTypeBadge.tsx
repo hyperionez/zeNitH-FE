@@ -1,40 +1,34 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
+import { typeIdentity } from "./type-identity";
 import { isEventType, type EventType } from "./types";
 
-const groupOf: Record<EventType, keyof typeof groupColors> = {
-  BUY: "trade",
-  SELL: "trade",
-  FIAT_BUY: "trade",
-  FIAT_SELL: "trade",
-  DEPOSIT: "cash",
-  WITHDRAW: "cash",
-  REVERSAL: "correction",
-  LOSS: "other",
-  PROFIT: "other",
-  AIRDROP: "other",
-  COIN_LOSS: "other",
-};
-
-const groupColors = {
-  trade: "bg-link/15 ring-link/40",
-  cash: "bg-gain/15 ring-gain/40",
-  correction: "bg-loss/15 ring-loss/40",
-  other: "bg-muted ring-foreground/20",
-};
+export function EventTypeIcon({
+  type,
+  className,
+}: {
+  type: EventType;
+  className?: string;
+}) {
+  const { icon: Icon, group } = typeIdentity[type];
+  return (
+    <Icon
+      data-group={group}
+      className={cn("size-4 shrink-0 text-(--group-color)", className)}
+    />
+  );
+}
 
 export function EventTypeBadge({ type }: { type: string }) {
   const { t } = useTranslation();
-  const group = isEventType(type) ? groupOf[type] : "other";
+  const known = isEventType(type);
   return (
     <span
-      data-group={group}
-      className={cn(
-        "inline-block rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground ring-1 ring-inset",
-        groupColors[group],
-      )}
+      data-group={known ? typeIdentity[type].group : "other"}
+      className="inline-flex items-center gap-1 rounded-md bg-(--group-color)/15 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground ring-1 ring-(--group-color)/40 ring-inset"
     >
-      {isEventType(type) ? t(`events.types.${type}`) : type}
+      {known ? <EventTypeIcon type={type} className="size-3.5" /> : null}
+      {known ? t(`events.types.${type}`) : type}
     </span>
   );
 }
