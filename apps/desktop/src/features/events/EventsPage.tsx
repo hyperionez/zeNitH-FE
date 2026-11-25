@@ -1,18 +1,27 @@
-import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { notify } from "@/app/notifications";
 import { TableSkeleton } from "@/components/Skeleton";
 import { QueryState } from "@/components/StateCards";
-import { Button } from "@/components/ui/button";
-import { eventsQueryOptions } from "./api";
+import {
+  eventsQueryOptions,
+  invalidateLedger,
+  previewEvent,
+  recordEvent,
+} from "./api";
 import { EventsTable } from "./EventsTable";
 import { FilterBar, type EventFilters } from "./FilterBar";
 import { Pagination } from "./Pagination";
+import type { EventDraftInput } from "./record-types";
+import { RecordEventDialog } from "./RecordEventDialog";
 import type { EventSearch, PageSize } from "./search";
 import type { EventPageDto } from "./types";
 
 const eventsRoute = getRouteApi("/events");
+
+export const highlightDuration = 2000;
 
 export interface EventsViewProps {
   search: EventSearch;
@@ -23,6 +32,8 @@ export interface EventsViewProps {
   failureCount?: number;
   onFiltersChange: (filters: EventFilters) => void;
   onPageChange: (next: { page: number; size: PageSize }) => void;
+  onRecord: (draft: EventDraftInput) => Promise<unknown>;
+  highlightSeq?: number | null;
 }
 
 export function EventsView({
@@ -34,18 +45,12 @@ export function EventsView({
   failureCount,
   onFiltersChange,
   onPageChange,
+  onRecord,
+  highlightSeq = null,
 }: EventsViewProps) {
-  const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button asChild>
-          <Link to="/events/new" search={true}>
-            <Plus />
-            {t("events.record.open")}
-          </Link>
-        </Button>
-      </div>
+      <RecordEventDialog onPreview={previewEvent} onRecord={onRecord} />
       <FilterBar filters={search} onApply={onFiltersChange} />
       <QueryState
         data={data}
@@ -57,7 +62,7 @@ export function EventsView({
       >
         {(page) => (
           <>
-            <EventsTable events={page.items} />
+            <EventsTable events={page.items} highlightSeq={highlightSeq} />
             <Pagination
               page={search.page}
               size={search.size}
@@ -75,6 +80,21 @@ export function EventsPage() {
   const search = eventsRoute.useSearch();
   const navigate = eventsRoute.useNavigate();
   const events = useQuery(eventsQueryOptions(search));
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const [highlightSeq, setHighlightSeq] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (highlightSeq === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setHighlightSeq(null);
+    }, highlightDuration);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [highlightSeq]);
 
   return (
     <EventsView
@@ -93,6 +113,16 @@ export function EventsPage() {
       onPageChange={(next) => {
         void navigate({ to: "/events", search: { ...search, ...next } });
       }}
+      onRecord={async (draft) => {
+        const recorded = await recordEvent(draft);
+        await invalidateLedger(queryClient);
+        notify({
+          tone: "success",
+          title: t("events.record.recorded", { seq: recorded.seq }),
+        });
+        setHighlightSeq(recorded.seq);
+      }}
+      highlightSeq={highlightSeq}
     />
   );
 }

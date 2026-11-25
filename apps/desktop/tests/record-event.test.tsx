@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setAmountsHidden } from "@/app/privacy";
 import { ledgerErrorMessage } from "@/features/events/draft";
 import { PreviewPanel } from "@/features/events/PreviewPanel";
+import { RecordEventDialog } from "@/features/events/RecordEventDialog";
 import { RecordEventForm } from "@/features/events/RecordEventForm";
 import type {
   EventDraftInput,
@@ -84,6 +85,7 @@ function setup(overrides: Partial<Parameters<typeof RecordEventForm>[0]> = {}) {
   const onRecord = vi.fn(() => Promise.resolve());
   render(
     <RecordEventForm
+      labelledBy="record-title"
       onPreview={onPreview}
       onRecord={onRecord}
       {...overrides}
@@ -93,6 +95,11 @@ function setup(overrides: Partial<Parameters<typeof RecordEventForm>[0]> = {}) {
 }
 
 const field = (name: RegExp) => screen.getByLabelText(name);
+
+const typeSelect = () => screen.getByRole("combobox", { name: "Jenis event" });
+
+const chooseType = (user: UserEvent, type: string) =>
+  user.selectOptions(typeSelect(), type);
 
 async function fillBuy(user: UserEvent) {
   fireEvent.change(field(/^Waktu terjadi/), {
@@ -134,30 +141,67 @@ describe("RecordEventForm", () => {
         (label) => screen.queryByLabelText(label) !== null,
       );
 
-    expect(screen.queryByRole("radio", { name: "Pembalikan" })).toBeNull();
-    expect(screen.getByRole("radio", { name: "Beli" })).toBeChecked();
+    expect(screen.queryByRole("option", { name: "Pembalikan" })).toBeNull();
+    expect(typeSelect()).toHaveValue("BUY");
+    expect(screen.getByRole("option", { name: "Beli" })).toHaveProperty(
+      "selected",
+      true,
+    );
     expect(shown()).toEqual([true, true, true, true, true]);
     expect(field(/^Catatan/)).not.toBeRequired();
 
-    await user.click(screen.getByRole("radio", { name: "Setor" }));
+    await chooseType(user, "DEPOSIT");
     expect(shown()).toEqual([false, false, false, true, false]);
 
-    await user.click(screen.getByRole("radio", { name: "Rugi" }));
+    await chooseType(user, "LOSS");
     expect(shown()).toEqual([false, false, false, true, false]);
     expect(field(/^Catatan/)).toBeRequired();
 
-    await user.click(screen.getByRole("radio", { name: "Airdrop" }));
+    await chooseType(user, "AIRDROP");
     expect(shown()).toEqual([true, true, true, true, false]);
     expect(field(/^Catatan/)).toBeRequired();
 
-    await user.click(screen.getByRole("radio", { name: "Jual fiat" }));
+    await chooseType(user, "FIAT_SELL");
     expect(shown()).toEqual([true, true, true, true, true]);
     expect(field(/^Catatan/)).not.toBeRequired();
   });
 
+  it("offers every recordable type as an option with its icon and group", () => {
+    setup();
+    const select = typeSelect();
+
+    expect(select).toHaveAttribute("name", "event_type");
+    expect(select).toHaveClass("type-select");
+    expect(
+      select.querySelector(":scope > button > selectedcontent"),
+    ).not.toBeNull();
+    const options = within(select).getAllByRole("option");
+    expect(options.map((option) => option.getAttribute("value"))).toEqual([
+      "BUY",
+      "SELL",
+      "DEPOSIT",
+      "WITHDRAW",
+      "LOSS",
+      "PROFIT",
+      "FIAT_BUY",
+      "FIAT_SELL",
+      "AIRDROP",
+      "COIN_LOSS",
+    ]);
+    for (const option of options) {
+      expect(option).not.toHaveAttribute("aria-label");
+      expect(option.querySelector("svg[data-group]")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(option.querySelector("button, a, input")).toBeNull();
+    }
+    expect(screen.getByRole("option", { name: "Setor" })).toBeInTheDocument();
+  });
+
   it("sends hidden fields as null and the fee as zero", async () => {
     const { user, onPreview } = setup();
-    await user.click(screen.getByRole("radio", { name: "Setor" }));
+    await chooseType(user, "DEPOSIT");
     await user.type(field(/^Jumlah/), "1000");
     await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
@@ -430,7 +474,7 @@ describe("RecordEventForm", () => {
     await user.clear(field(/^Catatan/));
     expect(save).toBeEnabled();
 
-    await user.click(screen.getByRole("radio", { name: "Jual" }));
+    await chooseType(user, "SELL");
     expect(save).toBeDisabled();
   });
 
@@ -446,7 +490,7 @@ describe("RecordEventForm", () => {
           }),
         ),
     });
-    await user.click(screen.getByRole("radio", { name: "Tarik" }));
+    await chooseType(user, "WITHDRAW");
     await user.type(field(/^Jumlah/), "999");
     await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
@@ -468,7 +512,7 @@ describe("RecordEventForm", () => {
           }),
         ),
     });
-    await user.click(screen.getByRole("radio", { name: "Setor" }));
+    await chooseType(user, "DEPOSIT");
     await user.type(field(/^Jumlah/), "1");
     await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
@@ -505,6 +549,456 @@ describe("RecordEventForm", () => {
     await user.click(save);
     await user.click(screen.getByRole("button", { name: "Simpan permanen" }));
     expect(onRecord).toHaveBeenCalledExactlyOnceWith(buyDraft);
+  });
+});
+
+function setupDialog(
+  overrides: Partial<Parameters<typeof RecordEventDialog>[0]> = {},
+) {
+  const onPreview = vi.fn(() => Promise.resolve(preview));
+  const onRecord = vi.fn(() => Promise.resolve());
+  render(
+    <RecordEventDialog
+      onPreview={onPreview}
+      onRecord={onRecord}
+      {...overrides}
+    />,
+  );
+  return { onPreview, onRecord, user: userEvent.setup() };
+}
+
+async function openRecordDialog(user: UserEvent) {
+  const trigger = screen.getByRole("button", { name: "Catat event" });
+  await user.click(trigger);
+  return {
+    trigger,
+    dialog: screen.getByRole<HTMLDialogElement>("dialog", {
+      name: "Catat event",
+    }),
+  };
+}
+
+describe("RecordEventDialog", () => {
+  it("opens the form in a modal dialog named by its heading", async () => {
+    const { user } = setupDialog();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const { dialog } = await openRecordDialog(user);
+
+    expect(dialog).toHaveAttribute("open");
+    expect(dialog).toHaveAttribute("data-test-modal");
+    expect(dialog).toHaveAttribute("closedby", "closerequest");
+    expect(dialog).not.toHaveAttribute("role");
+    expect(dialog).not.toHaveAttribute("aria-modal");
+    expect(
+      within(dialog).getByRole("heading", { name: "Catat event" }),
+    ).toBeInTheDocument();
+    expect(typeSelect()).toHaveFocus();
+    expect(within(dialog).getByRole("form", { name: "Catat event" })).toBe(
+      typeSelect().closest("form"),
+    );
+
+    await chooseType(user, "DEPOSIT");
+    expect(screen.queryByLabelText(/^Aset/)).toBeNull();
+    expect(field(/^Jumlah/)).toBeInTheDocument();
+  });
+
+  it("closes a clean form at once", async () => {
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
+
+    expect(dialog).not.toHaveAttribute("open");
+  });
+
+  it("asks to discard a dirty form before closing and starts clean again", async () => {
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    const message = within(dialog).getByText(/Isian belum disimpan/);
+    expect(message).toHaveClass("invisible");
+
+    await user.type(field(/^Jumlah/), "12");
+    await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
+
+    expect(dialog).toHaveAttribute("open");
+    expect(message).not.toHaveClass("invisible");
+    const discard = screen.getByRole("button", { name: "Buang perubahan" });
+    expect(discard).toHaveFocus();
+    expect(discard).toHaveAttribute("aria-describedby", message.id);
+
+    await user.click(discard);
+    expect(dialog).not.toHaveAttribute("open");
+
+    await openRecordDialog(user);
+    expect(field(/^Jumlah/)).toHaveValue("");
+    await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog).not.toHaveAttribute("open");
+  });
+
+  it("treats a changed type as a dirty form", async () => {
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+
+    await chooseType(user, "DEPOSIT");
+    const cancel = new Event("cancel", { cancelable: true });
+    act(() => {
+      dialog.dispatchEvent(cancel);
+    });
+
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it("closes after a successful record", async () => {
+    const { user, onRecord } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    const confirm = screen.getByRole("dialog", { name: "Simpan event ini?" });
+    expect(dialog).toContainElement(confirm);
+    await user.click(screen.getByRole("button", { name: "Simpan permanen" }));
+
+    expect(onRecord).toHaveBeenCalledExactlyOnceWith(buyDraft);
+    await waitFor(() => {
+      expect(dialog).not.toHaveAttribute("open");
+    });
+  });
+
+  it("keeps the dialog open with an inline alert when recording fails", async () => {
+    const { user } = setupDialog({
+      onRecord: () =>
+        Promise.reject(
+          Object.assign(new Error("rejected"), {
+            kind: "rejected",
+            reason: "negative_cash",
+            seq: 5,
+            new_seq: 5,
+          }),
+        ),
+    });
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await user.click(screen.getByRole("button", { name: "Simpan permanen" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Kas tidak cukup: saldo kas akan menjadi negatif.",
+    );
+    expect(dialog).toHaveAttribute("open");
+    expect(field(/^Kuantitas/)).toHaveValue(quantity);
+  });
+});
+
+function deferredRecord() {
+  let finish: () => void = () => undefined;
+  const onRecord = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  return {
+    onRecord,
+    finish: () => {
+      finish();
+    },
+  };
+}
+
+const unsavedMessage = (dialog: HTMLElement) =>
+  within(dialog).getByText(/Isian belum disimpan/);
+
+const confirmDialog = () =>
+  screen.getByRole<HTMLDialogElement>("dialog", { name: "Simpan event ini?" });
+
+async function openConfirm(user: UserEvent) {
+  await user.click(screen.getByRole("button", { name: "Simpan" }));
+  return confirmDialog();
+}
+
+function expectCleanBuyForm(dialog: HTMLElement) {
+  const select = typeSelect() as HTMLSelectElement;
+  expect(select).toHaveValue("BUY");
+  const buy = within(select).getByRole("option", { name: "Beli" });
+  expect(buy).toHaveProperty("selected", true);
+  expect(buy).toHaveProperty("defaultSelected", true);
+  expect(select.selectedOptions).toHaveLength(1);
+  for (const label of [/^Aset/, /^Kuantitas/, /^Harga/, /^Jumlah/]) {
+    expect(field(label)).toHaveValue("");
+  }
+  expect(field(/^Biaya/)).toHaveValue("0");
+  expect(
+    within(dialog).queryByRole("region", { name: "Dampak pratinjau" }),
+  ).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Simpan" })).toBeDisabled();
+}
+
+describe("RecordEventDialog lifecycle", () => {
+  it("starts one record even when two confirmations arrive before a re-render", async () => {
+    const { onRecord } = deferredRecord();
+    const { user } = setupDialog({ onRecord });
+    await openRecordDialog(user);
+    await previewBuy(user);
+    const confirm = await openConfirm(user);
+    const button = within(confirm).getByRole<HTMLButtonElement>("button", {
+      name: "Simpan permanen",
+    });
+
+    act(() => {
+      fireEvent.click(button);
+      confirm.showModal();
+      fireEvent.click(button);
+    });
+    expect(onRecord).toHaveBeenCalledOnce();
+
+    act(() => {
+      confirm.showModal();
+      button.form?.requestSubmit(button);
+      confirm.showModal();
+      button.form?.requestSubmit(button);
+    });
+    expect(onRecord).toHaveBeenCalledOnce();
+  });
+
+  it("locks the dialog while a record is in flight", async () => {
+    const pending = deferredRecord();
+    const { user } = setupDialog({ onRecord: pending.onRecord });
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+    const confirm = await openConfirm(user);
+    await user.click(
+      within(confirm).getByRole("button", { name: "Simpan permanen" }),
+    );
+    const close = within(dialog).getByRole("button", { name: "Tutup" });
+
+    await user.keyboard("{Escape}");
+    act(() => {
+      dialog.requestClose();
+    });
+    await user.click(close);
+
+    expect(close).toBeDisabled();
+    expect(dialog).toHaveAttribute("open");
+    expect(unsavedMessage(dialog)).toHaveClass("invisible");
+    expect(
+      screen.queryByRole("button", { name: "Buang perubahan" }),
+    ).toBeNull();
+
+    await act(async () => {
+      pending.finish();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(dialog).not.toHaveAttribute("open");
+    });
+  });
+
+  it("disables a visible discard prompt while a record is in flight", async () => {
+    const pending = deferredRecord();
+    const { user } = setupDialog({ onRecord: pending.onRecord });
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+    await user.keyboard("{Escape}");
+    const discard = screen.getByRole("button", { name: "Buang perubahan" });
+
+    const confirm = await openConfirm(user);
+    await user.click(
+      within(confirm).getByRole("button", { name: "Simpan permanen" }),
+    );
+
+    expect(discard).toBeDisabled();
+    await user.click(discard);
+    await user.keyboard("{Escape}");
+    expect(dialog).toHaveAttribute("open");
+
+    await act(async () => {
+      pending.finish();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(dialog).not.toHaveAttribute("open");
+    });
+  });
+
+  it("reopens clean with BUY after a successful record of another type", async () => {
+    const { user, onRecord } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    await chooseType(user, "DEPOSIT");
+    await user.type(field(/^Jumlah/), "1000");
+    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
+    });
+    const confirm = await openConfirm(user);
+    await user.click(
+      within(confirm).getByRole("button", { name: "Simpan permanen" }),
+    );
+    await waitFor(() => {
+      expect(dialog).not.toHaveAttribute("open");
+    });
+    expect(onRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ event_type: "DEPOSIT" }),
+    );
+
+    await openRecordDialog(user);
+    expectCleanBuyForm(dialog);
+  });
+
+  it("reopens clean after discarding a LOSS draft with a note", async () => {
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    await chooseType(user, "LOSS");
+    await user.type(field(/^Catatan/), "salah catat");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Buang perubahan" }));
+    expect(dialog).not.toHaveAttribute("open");
+
+    await openRecordDialog(user);
+    expectCleanBuyForm(dialog);
+    expect(field(/^Catatan/)).toHaveValue("");
+    expect(field(/^Catatan/)).not.toBeRequired();
+    expect(
+      screen.queryByRole("button", { name: "Buang perubahan" }),
+    ).toBeNull();
+    expect(unsavedMessage(dialog)).toHaveClass("invisible");
+  });
+
+  it("keeps the outer dialog untouched when the save confirmation is cancelled", async () => {
+    const { user, onRecord } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+
+    for (const dismiss of [
+      (confirm: HTMLElement) =>
+        user.click(within(confirm).getByRole("button", { name: "Batal" })),
+      () => user.keyboard("{Escape}"),
+    ]) {
+      const confirm = await openConfirm(user);
+      await dismiss(confirm);
+
+      expect(confirm).not.toHaveAttribute("open");
+      expect(dialog).toHaveAttribute("open");
+      expect(unsavedMessage(dialog)).toHaveClass("invisible");
+      expect(field(/^Kuantitas/)).toHaveValue(quantity);
+      expect(field(/^Aset/)).toHaveValue("AAA");
+      expect(
+        within(dialog).getByRole("region", { name: "Dampak pratinjau" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
+    }
+    expect(onRecord).not.toHaveBeenCalled();
+  });
+
+  it("keeps every value and the type after a failed record and allows a new preview", async () => {
+    const { user, onPreview } = setupDialog({
+      onRecord: () =>
+        Promise.reject(
+          Object.assign(new Error("rejected"), {
+            kind: "rejected",
+            reason: "insufficient_quantity",
+            seq: 5,
+            new_seq: 5,
+          }),
+        ),
+    });
+    const { dialog } = await openRecordDialog(user);
+    await chooseType(user, "SELL");
+    await fillBuy(user);
+    await user.type(field(/^Catatan/), "rebalance");
+    await user.selectOptions(field(/^Sumber/), "bybit");
+    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
+    });
+    const confirm = await openConfirm(user);
+    await user.click(
+      within(confirm).getByRole("button", { name: "Simpan permanen" }),
+    );
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      i18next.t("events.reasons.insufficient_quantity"),
+    );
+    expect(dialog).toHaveAttribute("open");
+    expect(typeSelect()).toHaveValue("SELL");
+    expect(field(/^Aset/)).toHaveValue("AAA");
+    expect(field(/^Kuantitas/)).toHaveValue(quantity);
+    expect(field(/^Harga/)).toHaveValue("48.9");
+    expect(field(/^Jumlah/)).toHaveValue("122.25");
+    expect(field(/^Biaya/)).toHaveValue("0.1");
+    expect(field(/^Catatan/)).toHaveValue("rebalance");
+    expect(field(/^Sumber/)).toHaveValue("bybit");
+    expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    expect(onPreview).toHaveBeenCalledTimes(2);
+    expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event_type: "SELL", note: "rebalance" }),
+    );
+  });
+
+  it("guards a dirty form against Escape and lets a clean one close", async () => {
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toHaveAttribute("open");
+
+    await openRecordDialog(user);
+    await user.type(field(/^Jumlah/), "5");
+    await user.clear(field(/^Jumlah/));
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toHaveAttribute("open");
+
+    await openRecordDialog(user);
+    await user.type(field(/^Jumlah/), "5");
+    await user.keyboard("{Escape}");
+    expect(dialog).toHaveAttribute("open");
+    expect(unsavedMessage(dialog)).not.toHaveClass("invisible");
+    expect(
+      screen.getByRole("button", { name: "Buang perubahan" }),
+    ).toHaveFocus();
+
+    await user.type(field(/^Jumlah/), "0");
+    expect(unsavedMessage(dialog)).toHaveClass("invisible");
+    expect(
+      screen.queryByRole("button", { name: "Buang perubahan" }),
+    ).toBeNull();
+
+    await user.keyboard("{Escape}");
+    expect(dialog).toHaveAttribute("open");
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toHaveAttribute("open");
+  });
+
+  it("keeps preview amounts out of the dialog while hidden", async () => {
+    setAmountsHidden(true);
+    const { user } = setupDialog();
+    const { dialog } = await openRecordDialog(user);
+    await previewBuy(user);
+
+    const panel = within(dialog).getByRole("region", {
+      name: "Dampak pratinjau",
+    });
+    for (const raw of [
+      "377.65",
+      "122.35",
+      "162.35",
+      "7.5",
+      "3.5",
+      "2.5",
+      "0.000000000000000001",
+      "0.01",
+      "$500",
+      "$40",
+      "$30",
+      "$20",
+    ]) {
+      expect(panel.outerHTML).not.toContain(raw);
+    }
+    expect(panel.textContent).toContain("••••");
   });
 });
 

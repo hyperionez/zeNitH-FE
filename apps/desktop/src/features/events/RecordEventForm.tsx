@@ -2,7 +2,6 @@ import { useId, useRef, useState, type SubmitEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import {
   assetPattern,
@@ -19,10 +18,12 @@ import {
   usdPattern,
   type RecordableType,
 } from "./draft";
+import { EventTypeIcon } from "./EventTypeBadge";
 import {
   describedBy,
   FormField,
   inputClass,
+  markAutofocus,
   useFieldErrors,
 } from "./form-fields";
 import { PreviewPanel } from "./PreviewPanel";
@@ -64,11 +65,17 @@ interface Preview {
 }
 
 export function RecordEventForm({
+  labelledBy,
   onPreview,
   onRecord,
+  onDirtyChange,
+  onRecordingChange,
 }: {
+  labelledBy: string;
   onPreview: (draft: EventDraftInput) => Promise<PreviewDto>;
   onRecord: (draft: EventDraftInput) => Promise<unknown>;
+  onDirtyChange?: (dirty: boolean) => void;
+  onRecordingChange?: (recording: boolean) => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -79,6 +86,8 @@ export function RecordEventForm({
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState<"preview" | "record" | null>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
+  const initialKey = useRef<string | null>(null);
+  const recording = useRef(false);
   const errors = useFieldErrors(
     (name) =>
       `${t(labelKeys[name as FieldName])}: ${t(errorKeys[name as FieldName])}`,
@@ -112,9 +121,11 @@ export function RecordEventForm({
   }
 
   function record() {
-    if (preview === null || pending !== null) {
+    if (preview === null || pending !== null || recording.current) {
       return;
     }
+    recording.current = true;
+    onRecordingChange?.(true);
     setError(null);
     setPending("record");
     onRecord(preview.draft)
@@ -123,6 +134,8 @@ export function RecordEventForm({
         setError(reason);
       })
       .finally(() => {
+        recording.current = false;
+        onRecordingChange?.(false);
         setPending(null);
       });
   }
@@ -161,7 +174,7 @@ export function RecordEventForm({
     );
   }
 
-  const titleId = `${id}-title`;
+  const typeId = `${id}-event_type`;
   const saveHintId = `${id}-save-hint`;
   const occurredId = `${id}-occurred_at`;
   const assetId = `${id}-asset`;
@@ -169,191 +182,200 @@ export function RecordEventForm({
   const sourceId = `${id}-source`;
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle id={titleId}>{t("page.recordEvent.title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
-        <form
-          aria-labelledby={titleId}
-          onSubmit={submit}
-          onInput={(event) => {
-            setDraftKey(JSON.stringify(readDraft(event.currentTarget)));
-          }}
-          className="flex flex-col gap-4"
+    <div className="grid gap-6 text-sm lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+      <form
+        ref={(node) => {
+          if (node !== null && initialKey.current === null) {
+            initialKey.current = JSON.stringify(readDraft(node));
+          }
+        }}
+        aria-labelledby={labelledBy}
+        onSubmit={submit}
+        onInput={(event) => {
+          const key = JSON.stringify(readDraft(event.currentTarget));
+          setDraftKey(key);
+          onDirtyChange?.(key !== initialKey.current);
+        }}
+        className="flex flex-col gap-4"
+      >
+        <p className="text-muted-foreground">
+          {t("settings.connection.requiredNote")}
+        </p>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={typeId}>{t("events.record.typeLegend")}</label>
+          <select
+            ref={markAutofocus}
+            id={typeId}
+            name="event_type"
+            defaultValue="BUY"
+            onChange={(event) => {
+              setType(
+                recordableTypes.find(
+                  (option) => option === event.currentTarget.value,
+                ) ?? "BUY",
+              );
+              errors.reset();
+            }}
+            className="type-select"
+          >
+            <button type="button">
+              <selectedcontent />
+            </button>
+            {recordableTypes.map((option) => (
+              <option key={option} value={option}>
+                <EventTypeIcon type={option} />
+                <span>{t(`events.types.${option}`)}</span>
+              </option>
+            ))}
+          </select>
+        </div>
+        <FormField
+          id={occurredId}
+          label={t(labelKeys.occurred_at)}
+          required
+          hint={t("events.record.occurredAtHint")}
+          error={t(errorKeys.occurred_at)}
+          invalid={errors.isInvalid("occurred_at")}
         >
-          <p className="text-muted-foreground">
-            {t("settings.connection.requiredNote")}
-          </p>
-          <fieldset>
-            <legend className="mb-2 font-medium">
-              {t("events.record.typeLegend")}
-            </legend>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-              {recordableTypes.map((option) => (
-                <label key={option} className="flex min-h-6 items-center gap-2">
-                  <input
-                    type="radio"
-                    name="event_type"
-                    value={option}
-                    checked={type === option}
-                    onChange={() => {
-                      setType(option);
-                      errors.reset();
-                    }}
-                    className="size-4 accent-primary"
-                  />
-                  {t(`events.types.${option}`)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <FormField
+          <input
             id={occurredId}
-            label={t(labelKeys.occurred_at)}
+            type="datetime-local"
             required
-            hint={t("events.record.occurredAtHint")}
-            error={t(errorKeys.occurred_at)}
-            invalid={errors.isInvalid("occurred_at")}
+            min={earliestOccurredAt}
+            max={latestOccurredAt()}
+            defaultValue={occurredAt}
+            aria-describedby={describedBy(
+              occurredId,
+              true,
+              errors.isInvalid("occurred_at"),
+            )}
+            className={inputClass}
+            {...errors.bind("occurred_at")}
+          />
+        </FormField>
+        {fields.position ? (
+          <FormField
+            id={assetId}
+            label={t(labelKeys.asset)}
+            required
+            hint={t("events.record.assetHint")}
+            error={t(errorKeys.asset)}
+            invalid={errors.isInvalid("asset")}
           >
             <input
-              id={occurredId}
-              type="datetime-local"
-              required
-              min={earliestOccurredAt}
-              max={latestOccurredAt()}
-              defaultValue={occurredAt}
-              aria-describedby={describedBy(
-                occurredId,
-                true,
-                errors.isInvalid("occurred_at"),
-              )}
-              className={inputClass}
-              {...errors.bind("occurred_at")}
-            />
-          </FormField>
-          {fields.position ? (
-            <FormField
               id={assetId}
-              label={t(labelKeys.asset)}
               required
-              hint={t("events.record.assetHint")}
-              error={t(errorKeys.asset)}
-              invalid={errors.isInvalid("asset")}
-            >
-              <input
-                id={assetId}
-                required
-                autoComplete="off"
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                pattern={assetPattern}
-                aria-describedby={describedBy(
-                  assetId,
-                  true,
-                  errors.isInvalid("asset"),
-                )}
-                className={inputClass}
-                {...errors.bind("asset")}
-              />
-            </FormField>
-          ) : null}
-          {fields.position
-            ? decimal(
-                "quantity",
-                quantityPattern,
-                t("events.record.quantityHint"),
-              )
-            : null}
-          {fields.position
-            ? decimal("price_usd", usdPattern, t("events.record.priceHint"))
-            : null}
-          {decimal(
-            "amount_usd",
-            usdPattern,
-            t(
-              fields.position
-                ? "events.record.amountTradeHint"
-                : "events.record.amountHint",
-            ),
-          )}
-          {fields.fee
-            ? decimal("fee_usd", feePattern, t("events.record.feeHint"), "0")
-            : null}
-          <FormField
-            id={noteId}
-            label={t(labelKeys.note)}
-            required={fields.noteRequired}
-            hint={t(
-              fields.noteRequired
-                ? "events.record.noteRequiredHint"
-                : "events.record.noteHint",
-            )}
-            error={t(errorKeys.note)}
-            invalid={errors.isInvalid("note")}
-          >
-            <textarea
-              id={noteId}
-              required={fields.noteRequired}
-              maxLength={500}
-              rows={3}
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              pattern={assetPattern}
               aria-describedby={describedBy(
-                noteId,
+                assetId,
                 true,
-                errors.isInvalid("note"),
+                errors.isInvalid("asset"),
               )}
-              className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm user-invalid:border-2 user-invalid:border-destructive aria-invalid:border-2 aria-invalid:border-destructive"
-              {...errors.bind("note")}
+              className={inputClass}
+              {...errors.bind("asset")}
             />
           </FormField>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={sourceId}>{t("events.record.source")}</label>
-            <p id={`${sourceId}-hint`} className="text-muted-foreground">
-              {t("events.record.sourceHint")}
-            </p>
-            <select
-              id={sourceId}
-              name="source"
-              defaultValue="manual"
-              aria-describedby={`${sourceId}-hint`}
-              className={inputClass}
-            >
-              {eventSources.map((source) => (
-                <option key={source} value={source}>
-                  {t(`events.record.sources.${source}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="outline" disabled={pending !== null}>
-              {t(
-                pending === "preview"
-                  ? "events.record.previewing"
-                  : "events.record.preview",
-              )}
-            </Button>
-            <Button
-              type="button"
-              disabled={!canSave || pending !== null}
-              aria-describedby={saveHintId}
-              onClick={() => confirmRef.current?.showModal()}
-            >
-              {t(
-                pending === "record"
-                  ? "events.record.saving"
-                  : "events.record.save",
-              )}
-            </Button>
-          </div>
-          <p id={saveHintId} className="text-muted-foreground">
-            {t("events.record.saveHint")}
+        ) : null}
+        {fields.position
+          ? decimal(
+              "quantity",
+              quantityPattern,
+              t("events.record.quantityHint"),
+            )
+          : null}
+        {fields.position
+          ? decimal("price_usd", usdPattern, t("events.record.priceHint"))
+          : null}
+        {decimal(
+          "amount_usd",
+          usdPattern,
+          t(
+            fields.position
+              ? "events.record.amountTradeHint"
+              : "events.record.amountHint",
+          ),
+        )}
+        {fields.fee
+          ? decimal("fee_usd", feePattern, t("events.record.feeHint"), "0")
+          : null}
+        <FormField
+          id={noteId}
+          label={t(labelKeys.note)}
+          required={fields.noteRequired}
+          hint={t(
+            fields.noteRequired
+              ? "events.record.noteRequiredHint"
+              : "events.record.noteHint",
+          )}
+          error={t(errorKeys.note)}
+          invalid={errors.isInvalid("note")}
+        >
+          <textarea
+            id={noteId}
+            required={fields.noteRequired}
+            maxLength={500}
+            rows={3}
+            aria-describedby={describedBy(
+              noteId,
+              true,
+              errors.isInvalid("note"),
+            )}
+            className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm user-invalid:border-2 user-invalid:border-destructive aria-invalid:border-2 aria-invalid:border-destructive"
+            {...errors.bind("note")}
+          />
+        </FormField>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={sourceId}>{t("events.record.source")}</label>
+          <p id={`${sourceId}-hint`} className="text-muted-foreground">
+            {t("events.record.sourceHint")}
           </p>
-          <p aria-live="polite" className="sr-only">
-            {errors.announcement}
-          </p>
-        </form>
+          <select
+            id={sourceId}
+            name="source"
+            defaultValue="manual"
+            aria-describedby={`${sourceId}-hint`}
+            className={inputClass}
+          >
+            {eventSources.map((source) => (
+              <option key={source} value={source}>
+                {t(`events.record.sources.${source}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="outline" disabled={pending !== null}>
+            {t(
+              pending === "preview"
+                ? "events.record.previewing"
+                : "events.record.preview",
+            )}
+          </Button>
+          <Button
+            type="button"
+            disabled={!canSave || pending !== null}
+            aria-describedby={saveHintId}
+            onClick={() => confirmRef.current?.showModal()}
+          >
+            {t(
+              pending === "record"
+                ? "events.record.saving"
+                : "events.record.save",
+            )}
+          </Button>
+        </div>
+        <p id={saveHintId} className="text-muted-foreground">
+          {t("events.record.saveHint")}
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {errors.announcement}
+        </p>
+      </form>
+      <div className="flex min-w-0 flex-col gap-4">
         <p role="status" className="sr-only">
           {canSave ? t("events.record.previewReady") : ""}
         </p>
@@ -364,15 +386,15 @@ export function RecordEventForm({
           </p>
         )}
         {canSave ? <PreviewPanel preview={preview.result} /> : null}
-        <ConfirmDialog
-          ref={confirmRef}
-          title={t("events.record.confirmTitle")}
-          body={t("events.record.confirmBody")}
-          confirmLabel={t("events.record.confirm")}
-          busy={pending !== null}
-          onConfirm={record}
-        />
-      </CardContent>
-    </Card>
+      </div>
+      <ConfirmDialog
+        ref={confirmRef}
+        title={t("events.record.confirmTitle")}
+        body={t("events.record.confirmBody")}
+        confirmLabel={t("events.record.confirm")}
+        busy={pending !== null}
+        onConfirm={record}
+      />
+    </div>
   );
 }
