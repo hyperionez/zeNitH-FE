@@ -3,6 +3,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorKind } from "@/app/errors";
+import { FormSkeleton } from "@/components/Skeleton";
 import { NotFoundCard, QueryState } from "@/components/StateCards";
 import {
   eventQueryOptions,
@@ -18,11 +19,15 @@ export function EventDetailView({
   event,
   isPending,
   error,
+  failureReason,
+  failureCount,
   ...handlers
 }: {
   event?: EventDto;
   isPending: boolean;
   error: unknown;
+  failureReason?: unknown;
+  failureCount?: number;
 } & ReverseHandlers) {
   const { t } = useTranslation();
   return (
@@ -36,7 +41,14 @@ export function EventDetailView({
         {t("events.detail.back")}
       </Link>
       <div className="w-full">
-        <QueryState data={event} isPending={isPending} error={error}>
+        <QueryState
+          data={event}
+          isPending={isPending}
+          error={error}
+          failureReason={failureReason}
+          failureCount={failureCount}
+          skeleton={<FormSkeleton fields={8} />}
+        >
           {(data) => (
             <div className="flex flex-col items-start gap-4">
               <div className="w-full">
@@ -66,6 +78,8 @@ export function EventDetailPage() {
       event={event.data}
       isPending={event.isPending}
       error={event.error}
+      failureReason={event.failureReason}
+      failureCount={event.failureCount}
       onPreview={previewReversal}
       onReverse={async (target, note, source) => {
         const reversal = await reverseEvent(target, note, source);

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { TableSkeleton } from "@/components/Skeleton";
 import { QueryState } from "@/components/StateCards";
 import { Button } from "@/components/ui/button";
 import { eventsQueryOptions } from "./api";
@@ -18,6 +19,8 @@ export interface EventsViewProps {
   data?: EventPageDto;
   isPending: boolean;
   error: unknown;
+  failureReason?: unknown;
+  failureCount?: number;
   onFiltersChange: (filters: EventFilters) => void;
   onPageChange: (next: { page: number; size: PageSize }) => void;
 }
@@ -27,6 +30,8 @@ export function EventsView({
   data,
   isPending,
   error,
+  failureReason,
+  failureCount,
   onFiltersChange,
   onPageChange,
 }: EventsViewProps) {
@@ -42,7 +47,14 @@ export function EventsView({
         </Button>
       </div>
       <FilterBar filters={search} onApply={onFiltersChange} />
-      <QueryState data={data} isPending={isPending} error={error}>
+      <QueryState
+        data={data}
+        isPending={isPending}
+        error={error}
+        failureReason={failureReason}
+        failureCount={failureCount}
+        skeleton={<TableSkeleton columns={9} rows={8} />}
+      >
         {(page) => (
           <>
             <EventsTable events={page.items} />
@@ -70,6 +82,8 @@ export function EventsPage() {
       data={events.data}
       isPending={events.isPending}
       error={events.error}
+      failureReason={events.failureReason}
+      failureCount={events.failureCount}
       onFiltersChange={(filters) => {
         void navigate({
           to: "/events",

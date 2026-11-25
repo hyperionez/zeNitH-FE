@@ -1,5 +1,8 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
+import { setAmountsHidden, useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
+import { KpiSkeleton, TableSkeleton } from "@/components/Skeleton";
 import { QueryState, SetupCard } from "@/components/StateCards";
 import { IntegrityCard } from "./IntegrityCard";
 import { PositionsTable } from "./PositionsTable";
@@ -9,6 +12,8 @@ export interface SummaryViewProps {
   summary?: SummaryDto;
   isPending: boolean;
   error: unknown;
+  failureReason?: unknown;
+  failureCount?: number;
   verification?: VerificationDto;
   verificationError?: unknown;
   verifying: boolean;
@@ -26,20 +31,29 @@ function Kpis({ summary }: { summary: SummaryDto }) {
       kind: "signedUsd",
     },
   ] as const;
+  const hidden = useAmountsHidden();
   return (
-    <dl className="grid gap-4 sm:grid-cols-3">
+    <button
+      type="button"
+      aria-pressed={hidden}
+      onClick={() => {
+        setAmountsHidden(!hidden);
+      }}
+      className="grid w-full divide-y border-y text-start transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:bg-accent/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    >
+      <span className="sr-only">{t("privacy.toggle")}</span>
       {items.map((item) => (
-        <div
-          key={item.label}
-          className="flex flex-col gap-1 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10"
-        >
-          <dt className="text-sm text-muted-foreground">{item.label}</dt>
-          <dd className="text-2xl font-medium">
-            <Amount value={item.value} kind={item.kind} />
-          </dd>
-        </div>
+        <Fragment key={item.label}>
+          {" "}
+          <span className="flex flex-col gap-1 px-4 py-4">
+            <span className="text-sm text-muted-foreground">{item.label}</span>{" "}
+            <span className="text-2xl font-medium">
+              <Amount value={item.value} kind={item.kind} />
+            </span>
+          </span>
+        </Fragment>
       ))}
-    </dl>
+    </button>
   );
 }
 
@@ -47,18 +61,32 @@ export function SummaryView({
   summary,
   isPending,
   error,
+  failureReason,
+  failureCount,
   verification,
   verificationError,
   verifying,
   onVerify,
 }: SummaryViewProps) {
   return (
-    <QueryState data={summary} isPending={isPending} error={error}>
+    <QueryState
+      data={summary}
+      isPending={isPending}
+      error={error}
+      failureReason={failureReason}
+      failureCount={failureCount}
+      skeleton={
+        <div className="flex flex-col gap-8">
+          <KpiSkeleton />
+          <TableSkeleton columns={4} rows={3} />
+        </div>
+      }
+    >
       {(data) =>
         data.event_count === 0 ? (
           <SetupCard variant="empty" />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-8">
             <Kpis summary={data} />
             <PositionsTable positions={data.positions} />
             <IntegrityCard
