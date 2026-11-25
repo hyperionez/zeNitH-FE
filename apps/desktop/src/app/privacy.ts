@@ -23,3 +23,8 @@ export function setAmountsHidden(next: boolean) {
 export function useAmountsHidden() {
   return useSyncExternalStore(subscribe, () => hidden);
 }
+
+export function toggleAmountsHidden() {
+  setAmountsHidden(!hidden);
+  return hidden;
+}
