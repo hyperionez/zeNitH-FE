@@ -3,6 +3,7 @@ const dialog = HTMLDialogElement.prototype;
 dialog.returnValue = "";
 
 const modalMarker = "data-test-modal";
+const openModals: HTMLDialogElement[] = [];
 const documentRoot: {
   querySelectorAll(selectors: string): NodeListOf<Element>;
 } = document;
@@ -18,6 +19,7 @@ Object.assign(document, {
 dialog.showModal = function showModal(this: HTMLDialogElement) {
   this.setAttribute("open", "");
   this.setAttribute(modalMarker, "");
+  openModals.push(this);
   this.querySelector<HTMLElement>("[autofocus]")?.focus();
 };
 
@@ -30,6 +32,10 @@ dialog.close = function close(this: HTMLDialogElement, value?: string) {
   }
   this.removeAttribute("open");
   this.removeAttribute(modalMarker);
+  const index = openModals.lastIndexOf(this);
+  if (index !== -1) {
+    openModals.splice(index, 1);
+  }
   this.dispatchEvent(new Event("close"));
 };
 
@@ -52,4 +58,11 @@ document.addEventListener("submit", (event) => {
   }
   event.preventDefault();
   form.closest("dialog")?.close(event.submitter?.getAttribute("value") ?? "");
+});
+
+document.addEventListener("keydown", (event) => {
+  const top = openModals.filter((open) => open.isConnected).at(-1);
+  if (event.key === "Escape") {
+    top?.requestClose();
+  }
 });
