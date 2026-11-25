@@ -2,8 +2,22 @@ const dialog = HTMLDialogElement.prototype;
 
 dialog.returnValue = "";
 
+const modalMarker = "data-test-modal";
+const documentRoot: {
+  querySelectorAll(selectors: string): NodeListOf<Element>;
+} = document;
+const nativeQuerySelectorAll = documentRoot.querySelectorAll.bind(document);
+
+Object.assign(document, {
+  querySelector: (selectors: string) =>
+    nativeQuerySelectorAll(
+      selectors.replaceAll(":modal", `[${modalMarker}]`),
+    ).item(0),
+});
+
 dialog.showModal = function showModal(this: HTMLDialogElement) {
   this.setAttribute("open", "");
+  this.setAttribute(modalMarker, "");
   this.querySelector<HTMLElement>("[autofocus]")?.focus();
 };
 
@@ -15,6 +29,7 @@ dialog.close = function close(this: HTMLDialogElement, value?: string) {
     this.returnValue = value;
   }
   this.removeAttribute("open");
+  this.removeAttribute(modalMarker);
   this.dispatchEvent(new Event("close"));
 };
 
