@@ -56,3 +56,20 @@ export function signOf(value: string): Sign {
   }
   return value.trim().startsWith("-") ? "negative" : "positive";
 }
+
+const relativeUnits = [
+  { unit: "day", seconds: 86_400 },
+  { unit: "hour", seconds: 3_600 },
+  { unit: "minute", seconds: 60 },
+] as const;
+
+export function formatRelativeTime(timestamp: number, now: number) {
+  const elapsed = Math.round((timestamp - now) / 1000);
+  const match = relativeUnits.find(
+    ({ seconds }) => Math.abs(elapsed) >= seconds,
+  );
+  return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(
+    match ? Math.round(elapsed / match.seconds) : elapsed,
+    match ? match.unit : "second",
+  );
+}
