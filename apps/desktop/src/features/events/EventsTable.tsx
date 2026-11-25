@@ -18,7 +18,13 @@ function EventStatus({ event }: { event: EventDto }) {
   return <span className="text-muted-foreground">—</span>;
 }
 
-export function EventsTable({ events }: { events: EventDto[] }) {
+export function EventsTable({
+  events,
+  highlightSeq = null,
+}: {
+  events: EventDto[];
+  highlightSeq?: number | null;
+}) {
   const { t } = useTranslation();
   return (
     <TableRegion caption={t("events.table.caption")}>
@@ -54,7 +60,11 @@ export function EventsTable({ events }: { events: EventDto[] }) {
           events.map((event) => {
             const struck = cn(event.reversed_by !== null && "line-through");
             return (
-              <tr key={event.seq} data-reversed={event.reversed_by !== null}>
+              <tr
+                key={event.seq}
+                data-reversed={event.reversed_by !== null}
+                data-highlight={event.seq === highlightSeq ? "" : undefined}
+              >
                 <th scope="row" className={cn("text-start", struck)}>
                   <Link
                     to="/events/$seq"
