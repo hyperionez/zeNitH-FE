@@ -16,6 +16,9 @@
     "events": {
       "title": "Event"
     },
+    "recordEvent": {
+      "title": "Catat event"
+    },
     "risk": {
       "title": "Risiko",
       "placeholder": "Metrik risiko portofolio akan tampil di sini."
@@ -25,9 +28,6 @@
     },
     "eventDetail": {
       "title": "Detail event"
-    },
-    "recordEvent": {
-      "title": "Catat event"
     }
   },
   "errors": {
@@ -69,7 +69,6 @@
       "version": "Versi"
     },
     "connection": {
-      "title": "Koneksi database",
       "requiredNote": "Kolom bertanda * wajib diisi.",
       "host": "Host",
       "port": "Port",
@@ -146,7 +145,9 @@
       "to": "Sampai tanggal",
       "note": "Cari di catatan",
       "apply": "Terapkan",
-      "reset": "Atur ulang"
+      "reset": "Atur ulang",
+      "allTypes": "Semua jenis",
+      "typesSelected_other": "{{count}} jenis dipilih"
     },
     "table": {
       "caption": "Daftar event",
@@ -229,7 +230,10 @@
       "saveHint": "Simpan aktif setelah pratinjau berhasil. Setiap perubahan membatalkan pratinjau.",
       "confirmTitle": "Simpan event ini?",
       "confirmBody": "Event bersifat permanen. Koreksi hanya lewat reversal.",
-      "confirm": "Simpan permanen"
+      "confirm": "Simpan permanen",
+      "close": "Tutup",
+      "recorded": "Event #{{seq}} tercatat",
+      "failed": "Event gagal dicatat."
     },
     "preview": {
       "caption": "Dampak pratinjau",
@@ -276,11 +280,9 @@
     "switchHint": "Pintasan: Ctrl+H. Mengklik baris Kas, Modal, dan PnL di Ringkasan juga mengubahnya."
   },
   "dbStatus": {
-    "label": "Database",
     "connected": "Terhubung",
     "not_configured": "Belum dikonfigurasi",
-    "unreachable": "Tidak terjangkau",
-    "checking": "Memeriksa…"
+    "unreachable": "Tidak terjangkau"
   },
   "state": {
     "loading": "Memuat…",

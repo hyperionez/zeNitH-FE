@@ -16,6 +16,9 @@
     "events": {
       "title": "Events"
     },
+    "recordEvent": {
+      "title": "Record event"
+    },
     "risk": {
       "title": "Risk",
       "placeholder": "Portfolio risk metrics will appear here."
@@ -25,9 +28,6 @@
     },
     "eventDetail": {
       "title": "Event detail"
-    },
-    "recordEvent": {
-      "title": "Record event"
     }
   },
   "errors": {
@@ -69,7 +69,6 @@
       "version": "Version"
     },
     "connection": {
-      "title": "Database connection",
       "requiredNote": "Fields marked * are required.",
       "host": "Host",
       "port": "Port",
@@ -147,7 +146,10 @@
       "to": "To date",
       "note": "Search notes",
       "apply": "Apply",
-      "reset": "Reset"
+      "reset": "Reset",
+      "allTypes": "All types",
+      "typesSelected_one": "{{count}} type selected",
+      "typesSelected_other": "{{count}} types selected"
     },
     "table": {
       "caption": "Event list",
@@ -230,7 +232,10 @@
       "saveHint": "Save turns on after a successful preview. Any change cancels the preview.",
       "confirmTitle": "Save this event?",
       "confirmBody": "Events are permanent. Corrections are only possible through a reversal.",
-      "confirm": "Save permanently"
+      "confirm": "Save permanently",
+      "close": "Close",
+      "recorded": "Event #{{seq}} recorded",
+      "failed": "The event could not be recorded."
     },
     "preview": {
       "caption": "Preview of the effect",
@@ -277,11 +282,9 @@
     "switchHint": "Shortcut: Ctrl+H. Clicking the Cash, Capital and PnL row on Summary also toggles it."
   },
   "dbStatus": {
-    "label": "Database",
     "connected": "Connected",
     "not_configured": "Not configured",
-    "unreachable": "Unreachable",
-    "checking": "Checking…"
+    "unreachable": "Unreachable"
   },
   "state": {
     "loading": "Loading…",
