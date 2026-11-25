@@ -8,9 +8,9 @@
   background-color: var(--brand-ink);
   color: var(--brand-paper);
   opacity: 1;
-  transition:
-    opacity 150ms ease-out,
-    display 150ms;
+  transition-property: opacity, display;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
 
