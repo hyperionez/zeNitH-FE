@@ -6,6 +6,8 @@ use tauri_specta::{Builder, collect_commands};
 mod commands;
 mod dto;
 mod error;
+mod live;
+mod market;
 mod settings;
 
 #[cfg(debug_assertions)]
@@ -31,6 +33,14 @@ fn specta_builder() -> Builder<Wry> {
         commands::record_event,
         commands::preview_reversal,
         commands::reverse_event,
+        market::get_valuation,
+        market::refresh_market,
+        market::set_coin_id,
+        market::preview_source_closes,
+        market::accept_price_jump,
+        market::get_market_settings,
+        market::set_target_allocation,
+        market::allocation_backtest,
     ])
 }
 
