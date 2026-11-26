@@ -1,5 +1,5 @@
 use adapter_secrets::SecretError;
-use ledger_app::{AppError, DraftRejection};
+use ledger_app::{AppError, DraftRejection, PriceFailureKind};
 use ledger_core::LedgerError;
 use serde::Serialize;
 use specta_typescript::Number;
@@ -17,6 +17,7 @@ pub enum CommandErrorKind {
     Internal,
     Rejected,
     SchemaOutdated,
+    PriceSource,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -61,6 +62,18 @@ impl CommandError {
             seq,
             ..Self::new(CommandErrorKind::Rejected, message)
         }
+    }
+}
+
+fn price_source_message(kind: PriceFailureKind) -> &'static str {
+    match kind {
+        PriceFailureKind::RateLimited => "price source is rate limiting requests",
+        PriceFailureKind::Network => "price source is unreachable",
+        PriceFailureKind::Status(_) => "price source returned an error status",
+        PriceFailureKind::Malformed => "price source returned malformed data",
+        PriceFailureKind::Rejected => "price source data was rejected",
+        PriceFailureKind::Store => "price data could not be stored",
+        PriceFailureKind::Other => "price source request failed",
     }
 }
 
@@ -109,6 +122,12 @@ impl From<AppError> for CommandError {
                 Kind::SchemaOutdated,
                 "database schema is outdated; run ledger-migrate",
             ),
+            AppError::PriceSource { kind, .. } => {
+                Self::new(Kind::PriceSource, price_source_message(kind))
+            }
+            AppError::InvalidSettings(_) => {
+                Self::new(Kind::InvalidSettings, "market settings are not valid")
+            }
         }
     }
 }
@@ -185,6 +204,17 @@ mod tests {
                     required: 2,
                 },
                 CommandErrorKind::SchemaOutdated,
+            ),
+            (
+                AppError::PriceSource {
+                    kind: PriceFailureKind::Network,
+                    detail: "hunter2".into(),
+                },
+                CommandErrorKind::PriceSource,
+            ),
+            (
+                AppError::InvalidSettings("hunter2".into()),
+                CommandErrorKind::InvalidSettings,
             ),
         ];
         for (error, expected) in cases {
