@@ -36,7 +36,13 @@ export function eventQueryOptions(seq: number) {
 export const { previewEvent, recordEvent, previewReversal, reverseEvent } =
   commands;
 
-const ledgerQueryKeys = [["events"], ["summary"], ["verification"], ["health"]];
+const ledgerQueryKeys = [
+  ["events"],
+  ["summary"],
+  ["verification"],
+  ["health"],
+  ["valuation"],
+];
 
 export function invalidateLedger(queryClient: QueryClient) {
   return Promise.all(
