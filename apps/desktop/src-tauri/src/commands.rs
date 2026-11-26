@@ -19,6 +19,7 @@ use crate::{
         SummaryDto, VerificationDto,
     },
     error::{CommandError, CommandErrorKind},
+    market::MarketServices,
     settings::{self, ConnectionSettingsInput},
 };
 
@@ -95,6 +96,7 @@ pub struct AppState {
     credentials: CredentialStore,
     store: RwLock<Option<PostgresLedgerStore>>,
     last_verification: VerificationCache,
+    pub(crate) market: MarketServices,
 }
 
 impl AppState {
@@ -104,6 +106,7 @@ impl AppState {
             credentials: CredentialStore::new(CREDENTIAL_SERVICE),
             store: RwLock::new(None),
             last_verification: RwLock::new(None),
+            market: MarketServices::public(),
         }
     }
 
@@ -126,7 +129,7 @@ impl AppState {
         Ok(store)
     }
 
-    async fn store(&self) -> Result<PostgresLedgerStore, CommandError> {
+    pub(crate) async fn store(&self) -> Result<PostgresLedgerStore, CommandError> {
         if let Some(store) = self.store.read().await.as_ref() {
             return Ok(store.clone());
         }
