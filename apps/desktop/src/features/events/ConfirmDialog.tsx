@@ -1,10 +1,7 @@
 import { useId, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { markAutofocus } from "./form-fields";
-
-export const dialogClass =
-  "m-auto rounded-xl bg-card p-6 text-sm text-card-foreground ring-1 ring-foreground/10 backdrop:bg-black/50";
+import { dialogClass, markAutofocus } from "@/components/dialog";
 
 export function ConfirmDialog({
   ref,
