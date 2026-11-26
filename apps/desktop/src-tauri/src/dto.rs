@@ -305,14 +305,15 @@ fn parse_draft_type(name: String) -> Result<EventType, CommandError> {
     }
 }
 
-fn parse_decimal(field: &str, text: &str) -> Result<Decimal, CommandError> {
+pub fn plain_decimal(text: &str) -> Option<Decimal> {
     let plain = text
         .bytes()
         .all(|byte| byte.is_ascii_digit() || byte == b'.' || byte == b'-');
-    plain
-        .then(|| Decimal::from_str_exact(text).ok())
-        .flatten()
-        .ok_or_else(|| invalid_query(format!("{field} must be a decimal number")))
+    plain.then(|| Decimal::from_str_exact(text).ok()).flatten()
+}
+
+pub fn parse_decimal(field: &str, text: &str) -> Result<Decimal, CommandError> {
+    plain_decimal(text).ok_or_else(|| invalid_query(format!("{field} must be a decimal number")))
 }
 
 fn parse_optional_decimal(
@@ -404,7 +405,7 @@ fn parse_occurred_at(text: String, now: DateTime<Utc>) -> Result<DateTime<Utc>, 
     Ok(occurred_at)
 }
 
-fn parse_timestamp(
+pub fn parse_timestamp(
     field: &str,
     value: Option<String>,
 ) -> Result<Option<DateTime<Utc>>, CommandError> {
