@@ -17,12 +17,104 @@ export const commands = {
 	recordEvent: (draft: EventDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("record_event", { draft }, options),
 	previewReversal: (seq: number, note: string, options?: InvokeOptions) => __TAURI_INVOKE<PreviewDto_Serialize>("preview_reversal", { seq, note }, options),
 	reverseEvent: (seq: number, note: string, source: string, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("reverse_event", { seq, note, source }, options),
+	getValuation: (options?: InvokeOptions) => __TAURI_INVOKE<ValuationDto_Serialize>("get_valuation", undefined, options),
+	refreshMarket: (options?: InvokeOptions) => __TAURI_INVOKE<MarketRefreshDto_Serialize>("refresh_market", undefined, options),
+	setCoinId: (asset: string, coinId: string, options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("set_coin_id", { asset, coinId }, options),
+	previewSourceCloses: (asset: string, hourFrom: string, hourTo: string, options?: InvokeOptions) => __TAURI_INVOKE<SourcePreviewDto>("preview_source_closes", { asset, hourFrom, hourTo }, options),
+	acceptPriceJump: (asset: string, hour: string, expectedClose: string, options?: InvokeOptions) => __TAURI_INVOKE<RefreshOutcomeDto_Serialize>("accept_price_jump", { asset, hour, expectedClose }, options),
+	getMarketSettings: (options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("get_market_settings", undefined, options),
+	setTargetAllocation: (target: { [key in string]: string }, options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("set_target_allocation", { target }, options),
+	allocationBacktest: (target: { [key in string]: string }, window: BacktestWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<BacktestDto_Serialize>("allocation_backtest", { target, window }, options),
 };
 
 /* Types */
+export type AllocationDriftDto = AllocationDriftDto_Serialize | AllocationDriftDto_Deserialize;
+
+export type AllocationDriftDto_Deserialize = {
+	asset: string,
+	current_weight?: string | null,
+	target_weight?: string | null,
+	drift?: string | null,
+};
+
+export type AllocationDriftDto_Serialize = {
+	asset: string,
+	current_weight: string | null,
+	target_weight: string | null,
+	drift: string | null,
+};
+
+export type AssetRefreshDto = AssetRefreshDto_Serialize | AssetRefreshDto_Deserialize;
+
+export type AssetRefreshDto_Deserialize = {
+	asset: string,
+	outcome: RefreshOutcomeDto_Deserialize,
+	gap_days_filled?: number | null,
+	gap_days_remaining?: number | null,
+};
+
+export type AssetRefreshDto_Serialize = {
+	asset: string,
+	outcome: RefreshOutcomeDto_Serialize,
+	gap_days_filled: number | null,
+	gap_days_remaining: number | null,
+};
+
+export type BacktestDto = BacktestDto_Serialize | BacktestDto_Deserialize;
+
+export type BacktestDto_Deserialize = {
+	points: BacktestPointDto_Deserialize[],
+	partial_days: number,
+};
+
+export type BacktestDto_Serialize = {
+	points: BacktestPointDto_Serialize[],
+	partial_days: number,
+};
+
+export type BacktestPointDto = BacktestPointDto_Serialize | BacktestPointDto_Deserialize;
+
+export type BacktestPointDto_Deserialize = {
+	day: string,
+	actual_index?: string | null,
+	target_index?: string | null,
+};
+
+export type BacktestPointDto_Serialize = {
+	day: string,
+	actual_index: string | null,
+	target_index: string | null,
+};
+
+export type BacktestWindowInput = "days90" | "days365";
+
+export type CategoryOutcomeDto = CategoryOutcomeDto_Serialize | CategoryOutcomeDto_Deserialize;
+
+export type CategoryOutcomeDto_Deserialize = { status: "categorized"; category: string } | { status: "no_coin_id" } | { status: "failed"; failure: PriceFailureDto; http_status?: number | null } | { status: "deferred" };
+
+export type CategoryOutcomeDto_Serialize = { status: "categorized"; category: string } | { status: "no_coin_id" } | { status: "failed"; failure: PriceFailureDto; http_status: number | null } | { status: "deferred" };
+
+export type CategoryRefreshDto = CategoryRefreshDto_Serialize | CategoryRefreshDto_Deserialize;
+
+export type CategoryRefreshDto_Deserialize = {
+	asset: string,
+	outcome: CategoryOutcomeDto_Deserialize,
+};
+
+export type CategoryRefreshDto_Serialize = {
+	asset: string,
+	outcome: CategoryOutcomeDto_Serialize,
+};
+
+export type CoinCandidateDto = {
+	id: string,
+	symbol: string,
+	name: string,
+};
+
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
@@ -181,6 +273,56 @@ export type HealthDto_Serialize = {
 
 export type HealthStatus = "connected" | "not_configured" | "unreachable";
 
+export type HoldingDto = HoldingDto_Serialize | HoldingDto_Deserialize;
+
+export type HoldingDto_Deserialize = {
+	asset: string,
+	quantity: string,
+	cost: string,
+	price?: string | null,
+	priced_at?: string | null,
+	value?: string | null,
+	unrealized_pnl?: string | null,
+	weight?: string | null,
+	stale: boolean,
+	live: boolean,
+	category?: string | null,
+};
+
+export type HoldingDto_Serialize = {
+	asset: string,
+	quantity: string,
+	cost: string,
+	price: string | null,
+	priced_at: string | null,
+	value: string | null,
+	unrealized_pnl: string | null,
+	weight: string | null,
+	stale: boolean,
+	live: boolean,
+	category: string | null,
+};
+
+export type MarketRefreshDto = MarketRefreshDto_Serialize | MarketRefreshDto_Deserialize;
+
+export type MarketRefreshDto_Deserialize = {
+	complete_through: string,
+	prices: AssetRefreshDto_Deserialize[],
+	categories: CategoryRefreshDto_Deserialize[],
+};
+
+export type MarketRefreshDto_Serialize = {
+	complete_through: string,
+	prices: AssetRefreshDto_Serialize[],
+	categories: CategoryRefreshDto_Serialize[],
+};
+
+export type MarketSettingsDto = {
+	benchmark_asset: string,
+	target_allocation: { [key in string]: string },
+	coin_ids: { [key in string]: string },
+};
+
 export type PositionDeltaDto = {
 	asset: string,
 	quantity: string,
@@ -217,7 +359,22 @@ export type PreviewDto_Serialize = {
 	delta: SummaryDeltaDto,
 };
 
+export type PriceFailureDto = "rate_limited" | "network" | "status" | "malformed" | "rejected" | "store" | "other";
+
+export type RefreshOutcomeDto = RefreshOutcomeDto_Serialize | RefreshOutcomeDto_Deserialize;
+
+export type RefreshOutcomeDto_Deserialize = { status: "stored"; source: string; requested_from: string; requested_to: string; inserted: number } | { status: "up_to_date" } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] } | { status: "jump_needs_confirmation"; hour: string; previous_close: string; candidate_close: string; inserted: number } | { status: "failed"; failure: PriceFailureDto; http_status?: number | null; retryable: boolean };
+
+export type RefreshOutcomeDto_Serialize = { status: "stored"; source: string; requested_from: string; requested_to: string; inserted: number } | { status: "up_to_date" } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] } | { status: "jump_needs_confirmation"; hour: string; previous_close: string; candidate_close: string; inserted: number } | { status: "failed"; failure: PriceFailureDto; http_status: number | null; retryable: boolean };
+
 export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format";
+
+export type SourceCloseDto = {
+	hour: string,
+	close: string,
+};
+
+export type SourcePreviewDto = { status: "found"; source: string; closes: SourceCloseDto[] } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] };
 
 export type SummaryDeltaDto = {
 	cash: string,
@@ -246,6 +403,34 @@ export type SummaryDto_Serialize = {
 	event_count: number,
 	head_seq: number | null,
 	head_chain_hash: string | null,
+};
+
+export type ValuationDto = ValuationDto_Serialize | ValuationDto_Deserialize;
+
+export type ValuationDto_Deserialize = {
+	cash: string,
+	cash_weight?: string | null,
+	holdings: HoldingDto_Deserialize[],
+	priced_value: string,
+	total_value?: string | null,
+	unpriced_assets: string[],
+	is_partial: boolean,
+	dust_count: number,
+	dust_value: string,
+	drift: AllocationDriftDto_Deserialize[],
+};
+
+export type  ValuationDto_Serialize = {
+	cash: string,
+	cash_weight: string | null,
+	holdings: HoldingDto_Serialize[],
+	priced_value: string,
+	total_value: string | null,
+	unpriced_assets: string[],
+	is_partial: boolean,
+	dust_count: number,
+	dust_value: string,
+	drift: AllocationDriftDto_Serialize[],
 };
 
 export type VerificationDto = VerificationDto_Serialize | VerificationDto_Deserialize;
