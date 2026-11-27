@@ -1,12 +1,22 @@
-import { Fragment } from "react";
+import { Fragment, useId, type ReactNode } from "react";
+import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { setAmountsHidden, useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
-import { KpiSkeleton, TableSkeleton } from "@/components/Skeleton";
+import { ChangeCue } from "@/components/ChangeCue";
+import { KpiSkeleton, Skeleton, TableSkeleton } from "@/components/Skeleton";
 import { QueryState, SetupCard } from "@/components/StateCards";
+import { HoldingsTable } from "./HoldingsTable";
 import { IntegrityCard } from "./IntegrityCard";
-import { PositionsTable } from "./PositionsTable";
-import type { SummaryDto, VerificationDto } from "./types";
+import type { SummaryDto, ValuationDto, VerificationDto } from "./types";
+
+export interface QueryView<T> {
+  data?: T;
+  isPending: boolean;
+  error: unknown;
+  failureReason?: unknown;
+  failureCount?: number;
+}
 
 export interface SummaryViewProps {
   summary?: SummaryDto;
@@ -14,10 +24,13 @@ export interface SummaryViewProps {
   error: unknown;
   failureReason?: unknown;
   failureCount?: number;
+  valuation: QueryView<ValuationDto>;
   verification?: VerificationDto;
   verificationError?: unknown;
   verifying: boolean;
   onVerify: () => void;
+  attention?: ReactNode;
+  allocation?: (valuation: ValuationDto) => ReactNode;
 }
 
 function Kpis({ summary }: { summary: SummaryDto }) {
@@ -57,16 +70,58 @@ function Kpis({ summary }: { summary: SummaryDto }) {
   );
 }
 
+function Headline({ valuation }: { valuation: ValuationDto }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const hidden = useAmountsHidden();
+  const value = valuation.total_value ?? valuation.priced_value;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-1">
+      <h2 id={id} className="text-sm text-muted-foreground">
+        {t("summary.headline.marketValue")}
+      </h2>
+      <p className="text-4xl font-medium tracking-tight">
+        <ChangeCue value={value} quiet={hidden}>
+          <Amount value={value} kind="usd" />
+        </ChangeCue>
+      </p>
+      {valuation.is_partial ? (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Info className="size-4" />
+          {t("summary.headline.partial", {
+            count: valuation.unpriced_assets.length,
+          })}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function ValuationSkeleton() {
+  return (
+    <div className="flex flex-col gap-8">
+      <div aria-hidden="true" className="flex flex-col gap-2">
+        <Skeleton className="w-28" />
+        <Skeleton className="h-10 w-56" />
+      </div>
+      <TableSkeleton columns={7} rows={4} />
+    </div>
+  );
+}
+
 export function SummaryView({
   summary,
   isPending,
   error,
   failureReason,
   failureCount,
+  valuation,
   verification,
   verificationError,
   verifying,
   onVerify,
+  attention,
+  allocation,
 }: SummaryViewProps) {
   return (
     <QueryState
@@ -78,7 +133,7 @@ export function SummaryView({
       skeleton={
         <div className="flex flex-col gap-8">
           <KpiSkeleton />
-          <TableSkeleton columns={4} rows={3} />
+          <ValuationSkeleton />
         </div>
       }
     >
@@ -88,7 +143,26 @@ export function SummaryView({
         ) : (
           <div className="flex flex-col gap-8">
             <Kpis summary={data} />
-            <PositionsTable positions={data.positions} />
+            <QueryState
+              data={valuation.data}
+              isPending={valuation.isPending}
+              error={valuation.error}
+              failureReason={valuation.failureReason}
+              failureCount={valuation.failureCount}
+              skeleton={<ValuationSkeleton />}
+            >
+              {(market) => (
+                <div className="flex flex-col gap-8">
+                  <Headline valuation={market} />
+                  {attention}
+                  <HoldingsTable
+                    valuation={market}
+                    positions={data.positions}
+                  />
+                  {allocation?.(market)}
+                </div>
+              )}
+            </QueryState>
             <IntegrityCard
               summary={data}
               verification={verification}
