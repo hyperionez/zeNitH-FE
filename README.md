@@ -1,4 +1,4 @@
-# zeNitH-FE
+<!-- # zeNitH-FE
 
 Aplikasi desktop untuk **zeNitH**, ledger portofolio crypto yang riwayatnya bisa dibuktikan tidak pernah diubah.
 
@@ -72,4 +72,4 @@ analytics = { path = "../zeNitH-BE/crates/analytics" }
 
 ## CI
 
-GitHub Actions: typecheck, lint, cek format, test, dan build frontend, lalu memastikan `routeTree.gen.ts` yang di-commit tidak basi; `cargo fmt`, `clippy`, dan test untuk `src-tauri`; Gitleaks. Secret `BE_DEPLOY_KEY` (SSH deploy key, read-only di `zeNitH-BE`) dipakai untuk mengambil crate backend.
+GitHub Actions: typecheck, lint, cek format, test, dan build frontend, lalu memastikan `routeTree.gen.ts` yang di-commit tidak basi; `cargo fmt`, `clippy`, dan test untuk `src-tauri`; Gitleaks. Secret `BE_DEPLOY_KEY` (SSH deploy key, read-only di `zeNitH-BE`) dipakai untuk mengambil crate backend. -->
