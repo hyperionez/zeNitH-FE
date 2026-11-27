@@ -134,6 +134,16 @@
   --loss: light-dark(oklch(0.52 0.19 27), oklch(0.72 0.17 22));
   --ring: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
   --link: light-dark(var(--brand-cyan-strong), var(--brand-cyan));
+  --series-1: light-dark(#2a78d6, #3987e5);
+  --series-2: light-dark(#eb6834, #d95926);
+  --series-3: light-dark(#1baf7a, #199e70);
+  --series-4: light-dark(#eda100, #c98500);
+  --series-5: light-dark(#e87ba4, #d55181);
+  --series-6: light-dark(#008300, #0ca30c);
+  --series-7: light-dark(#6250d6, #9085e9);
+  --series-other: #898781;
+  --chart-grid: light-dark(#e1e0d9, #2c2c2a);
+  --chart-axis: light-dark(#c3c2b7, #383835);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -179,6 +189,10 @@
   html {
     @apply font-sans;
     overflow: hidden;
+  }
+
+  th {
+    text-align: start;
   }
 
   dialog:modal {
@@ -323,6 +337,57 @@
 
   [data-group="other"] {
     --group-color: var(--muted-foreground);
+  }
+
+  [data-category-group="stable"] {
+    --category-color: var(--series-1);
+  }
+
+  [data-category-group="infrastructure"] {
+    --category-color: var(--series-7);
+  }
+
+  [data-category-group="application"] {
+    --category-color: var(--series-3);
+  }
+
+  [data-category-group="speculative"] {
+    --category-color: var(--series-2);
+  }
+
+  [data-category-group="other"] {
+    --category-color: var(--series-other);
+  }
+
+  .value-changed {
+    display: inline-block;
+    border-radius: var(--radius-sm);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: value-tint 1.2s ease-out;
+    }
+  }
+
+  @keyframes value-tint {
+    from {
+      background-color: color-mix(in oklab, transparent, var(--link) 24%);
+    }
+
+    to {
+      background-color: transparent;
+    }
+  }
+
+  .chart-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1200px;
+  }
+
+  .weight-slider {
+    inline-size: 100%;
+    block-size: 2.75rem;
+    accent-color: var(--link);
+    cursor: pointer;
   }
 
   .type-select,
