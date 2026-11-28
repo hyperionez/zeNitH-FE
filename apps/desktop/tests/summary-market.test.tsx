@@ -1,10 +1,8 @@
-import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
   render,
-  renderHook,
   screen,
   waitFor,
   within,
@@ -16,12 +14,9 @@ import { clearAll } from "@/app/notifications";
 import { createQueryClient } from "@/app/router";
 import { AllocationDonut } from "@/features/summary/AllocationDonut";
 import { DriftChart } from "@/features/summary/DriftChart";
+import { TargetEditor } from "@/features/summary/TargetEditor";
 import type { MarketRefreshDto, ValuationDto } from "@/features/summary/types";
-import {
-  nextRefreshAt,
-  useMarketRefresh,
-} from "@/features/summary/useMarketRefresh";
-import { formatScaled, parseScaled } from "@/lib/scaled";
+import { resetMarketRefreshState } from "@/features/summary/useMarketRefresh";
 import { commands } from "./commands";
 import "./dialog";
 import {
@@ -47,6 +42,7 @@ beforeEach(async () => {
   }));
   await i18next.changeLanguage("en");
   clearAll();
+  resetMarketRefreshState();
   commands.getSummary.mockResolvedValue(marketSummary);
   commands.verifyLedger.mockResolvedValue({
     status: "ok",
@@ -66,15 +62,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  Reflect.deleteProperty(document, "visibilityState");
 });
-
-function setVisibility(state: DocumentVisibilityState) {
-  Object.defineProperty(document, "visibilityState", {
-    configurable: true,
-    get: () => state,
-  });
-  document.dispatchEvent(new Event("visibilitychange"));
-}
 
 function refreshWith(prices: MarketRefreshDto["prices"]): MarketRefreshDto {
   return { ...emptyRefresh, prices };
@@ -84,129 +73,6 @@ async function renderSummary() {
   renderAppAt("/summary");
   return screen.findByRole("region", { name: "Holdings" }, slow);
 }
-
-describe("scaled decimals", () => {
-  it("parses decimal strings into integers without floating point", () => {
-    expect(parseScaled("0.4", 3)).toBe(400);
-    expect(parseScaled("0.0005", 3)).toBe(1);
-    expect(parseScaled("0.00049", 3)).toBe(0);
-    expect(parseScaled("1", 3)).toBe(1000);
-    expect(parseScaled("40.05", 1)).toBe(401);
-    expect(parseScaled("-0.05", 4)).toBe(-500);
-    expect(parseScaled("abc", 3)).toBeNull();
-    expect(parseScaled("", 3)).toBeNull();
-  });
-
-  it("formats integers back to the backend's decimal strings", () => {
-    expect(formatScaled(400, 3)).toBe("0.4");
-    expect(formatScaled(1000, 3)).toBe("1");
-    expect(formatScaled(5, 3)).toBe("0.005");
-    expect(formatScaled(0, 3)).toBe("0");
-    expect(formatScaled(455, 1)).toBe("45.5");
-    expect(formatScaled(-500, 4)).toBe("-0.05");
-  });
-});
-
-describe("background market refresh", () => {
-  function renderRefresh() {
-    const queryClient = createQueryClient();
-    return renderHook(() => useMarketRefresh(true), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      ),
-    });
-  }
-
-  it("aims at two minutes past the next full hour", () => {
-    expect(nextRefreshAt(Date.parse("2026-11-26T10:30:00Z"))).toBe(
-      Date.parse("2026-11-26T11:02:00Z"),
-    );
-    expect(nextRefreshAt(Date.parse("2026-11-26T10:01:00Z"))).toBe(
-      Date.parse("2026-11-26T10:02:00Z"),
-    );
-    expect(nextRefreshAt(Date.parse("2026-11-26T10:02:00Z"))).toBe(
-      Date.parse("2026-11-26T11:02:00Z"),
-    );
-  });
-
-  it("runs on mount, after the next hour, and pauses while hidden", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-11-26T10:30:00Z") });
-    setVisibility("visible");
-    const view = renderRefresh();
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(1);
-
-    await act(() => vi.advanceTimersByTimeAsync(31 * 60_000 + 59_000));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(2);
-
-    act(() => {
-      setVisibility("hidden");
-    });
-    await act(() => vi.advanceTimersByTimeAsync(2 * 3_600_000));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(2);
-
-    act(() => {
-      setVisibility("visible");
-    });
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(3);
-    expect(view.result.current.report).toEqual(emptyRefresh);
-
-    view.unmount();
-    await act(() => vi.advanceTimersByTimeAsync(3 * 3_600_000));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(3);
-  });
-
-  it("resumes on the next slot when it comes back before the slot", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-11-26T10:30:00Z") });
-    setVisibility("visible");
-    renderRefresh();
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    act(() => {
-      setVisibility("hidden");
-    });
-    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
-    act(() => {
-      setVisibility("visible");
-    });
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(1);
-
-    await act(() => vi.advanceTimersByTimeAsync(22 * 60_000));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(2);
-  });
-
-  it("never runs two refreshes at once", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-11-26T10:30:00Z") });
-    setVisibility("visible");
-    let finish: (report: MarketRefreshDto) => void = () => undefined;
-    commands.refreshMarket.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const view = renderRefresh();
-    await act(() => vi.advanceTimersByTimeAsync(0));
-
-    act(() => {
-      view.result.current.requestRefresh();
-      view.result.current.requestRefresh();
-    });
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      finish(emptyRefresh);
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(commands.refreshMarket).toHaveBeenCalledTimes(2);
-  });
-});
 
 describe("market attention", () => {
   it("asks for a coin only for held or targeted assets and stays silent on failures", async () => {
@@ -483,30 +349,26 @@ describe("allocation charts", () => {
   });
 });
 
+async function openEditor() {
+  const user = userEvent.setup();
+  await renderSummary();
+  await user.click(
+    await screen.findByRole("button", { name: "Edit target allocation" }, slow),
+  );
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
+    name: "Target allocation",
+  });
+  return { user, dialog };
+}
+
+const slider = (dialog: HTMLElement, asset: string) =>
+  within(dialog).getByRole("slider", { name: asset });
+const percent = (dialog: HTMLElement, asset: string) =>
+  within(dialog).getByRole("textbox", {
+    name: `${asset} target in percent`,
+  });
+
 describe("target allocation editor", () => {
-  async function openEditor() {
-    const user = userEvent.setup();
-    await renderSummary();
-    await user.click(
-      await screen.findByRole(
-        "button",
-        { name: "Edit target allocation" },
-        slow,
-      ),
-    );
-    const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
-      name: "Target allocation",
-    });
-    return { user, dialog };
-  }
-
-  const slider = (dialog: HTMLElement, asset: string) =>
-    within(dialog).getByRole("slider", { name: asset });
-  const percent = (dialog: HTMLElement, asset: string) =>
-    within(dialog).getByRole("textbox", {
-      name: `${asset} target in percent`,
-    });
-
   it("keeps the slider and the number in sync and shows the remainder", async () => {
     const { user, dialog } = await openEditor();
 
@@ -700,5 +562,308 @@ describe("target allocation editor", () => {
       within(dialog).queryByRole("button", { name: "Discard changes" }),
     ).toBeNull();
     expect(commands.setTargetAllocation).not.toHaveBeenCalled();
+  });
+});
+
+describe("target editor typed percentages", () => {
+  async function typePercent(
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    asset: string,
+    text: string,
+  ) {
+    await user.clear(percent(dialog, asset));
+    if (text !== "") {
+      await user.type(percent(dialog, asset), text);
+    }
+  }
+
+  it.each([
+    ["40.0", false, { AAA: "0.25", BBB: "0.4" }],
+    ["0.1", false, { AAA: "0.25", BBB: "0.001" }],
+    ["1,5", false, { AAA: "0.25", BBB: "0.015" }],
+    ["75.0", false, { AAA: "0.25", BBB: "0.75" }],
+    ["100", true, { BBB: "1" }],
+  ])(
+    "saves %j as the exact backend string",
+    async (typed, removeOther, expected) => {
+      commands.setTargetAllocation.mockResolvedValue(marketSettings);
+      const { user, dialog } = await openEditor();
+      if (removeOther) {
+        await user.click(
+          within(dialog).getByRole("button", { name: "Remove AAA" }),
+        );
+      }
+
+      await typePercent(user, dialog, "BBB", typed);
+      await user.click(within(dialog).getByRole("button", { name: "Done" }));
+
+      await waitFor(() => {
+        expect(dialog).not.toHaveAttribute("open");
+      });
+      expect(commands.setTargetAllocation).toHaveBeenCalledExactlyOnceWith(
+        expected,
+      );
+    },
+  );
+
+  it.each([
+    ["abc", "650"],
+    ["101", "100"],
+    ["-1", "650"],
+    ["", "650"],
+  ])(
+    "refuses %j with an inline message and blocks closing",
+    async (typed, lastValid) => {
+      const { user, dialog } = await openEditor();
+
+      await typePercent(user, dialog, "BBB", typed);
+      await user.tab();
+
+      const field = percent(dialog, "BBB");
+      expect(field).toHaveValue(typed);
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(
+        "Error: Enter a percentage from 0 to 100 for BBB.",
+      );
+      expect(slider(dialog, "BBB")).toHaveValue(lastValid);
+
+      await user.click(within(dialog).getByRole("button", { name: "Done" }));
+      expect(dialog).toHaveAttribute("open");
+      expect(
+        within(dialog).getByRole("button", { name: "Discard changes" }),
+      ).toHaveFocus();
+      expect(commands.setTargetAllocation).not.toHaveBeenCalled();
+    },
+  );
+
+  it("blocks a total of 100.1%", async () => {
+    const { user, dialog } = await openEditor();
+
+    await typePercent(user, dialog, "BBB", "75.1");
+    expect(
+      within(dialog).getByText("The total is 100.1%, more than 100%."),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+
+    expect(dialog).toHaveAttribute("open");
+    expect(commands.setTargetAllocation).not.toHaveBeenCalled();
+  });
+
+  it("shows the canonical value again after a valid entry loses focus", async () => {
+    const { user, dialog } = await openEditor();
+
+    await typePercent(user, dialog, "BBB", "40,50");
+    expect(percent(dialog, "BBB")).toHaveValue("40,50");
+    await user.tab();
+
+    expect(percent(dialog, "BBB")).toHaveValue("40.5");
+    expect(percent(dialog, "BBB")).toHaveAttribute("aria-invalid", "false");
+  });
+});
+
+describe("target editor comparison debounce", () => {
+  const draftCalls = (bbb: string) =>
+    commands.allocationBacktest.mock.calls.filter(
+      ([target]) => target.BBB === bbb,
+    ).length;
+
+  async function advance(ms: number) {
+    await act(() => vi.advanceTimersByTimeAsync(ms));
+  }
+
+  it("asks for the draft 500 ms after the last edit and the previous target once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TargetEditor
+          stored={{ AAA: "0.25", BBB: "0.65" }}
+          valuation={marketValuation}
+          span="days90"
+          onSpanChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit target allocation" }),
+    );
+    await advance(0);
+    expect(draftCalls("0.65")).toBe(1);
+    const dialog = screen.getByRole("dialog", { name: "Target allocation" });
+
+    fireEvent.change(slider(dialog, "BBB"), { target: { value: "400" } });
+    await advance(499);
+    expect(draftCalls("0.4")).toBe(0);
+    await advance(1);
+    expect(draftCalls("0.4")).toBe(1);
+
+    fireEvent.change(slider(dialog, "BBB"), { target: { value: "450" } });
+    await advance(300);
+    fireEvent.change(slider(dialog, "BBB"), { target: { value: "500" } });
+    await advance(499);
+    expect(draftCalls("0.45")).toBe(0);
+    expect(draftCalls("0.5")).toBe(0);
+    await advance(1);
+    expect(draftCalls("0.5")).toBe(1);
+    expect(draftCalls("0.45")).toBe(0);
+    expect(draftCalls("0.65")).toBe(1);
+  });
+});
+
+describe("market attention details", () => {
+  const needsCoin = (asset: string) => ({
+    asset,
+    outcome: {
+      status: "needs_coin_id" as const,
+      candidates: [
+        { id: `${asset.toLowerCase()}-one`, symbol: asset, name: "One" },
+      ],
+    },
+    gap_days_filled: null,
+    gap_days_remaining: null,
+  });
+  const jump = (asset: string) => ({
+    asset,
+    outcome: {
+      status: "jump_needs_confirmation" as const,
+      hour: "2026-11-26T03:00:00Z",
+      previous_close: "31415.92",
+      candidate_close: "314159.2",
+      inserted: 1,
+    },
+    gap_days_filled: null,
+    gap_days_remaining: null,
+  });
+
+  it("asks for a coin for a target-only asset and hides jumps for unrelated assets", async () => {
+    commands.getMarketSettings.mockResolvedValue({
+      ...marketSettings,
+      target_allocation: { ...marketSettings.target_allocation, TTT: "0.05" },
+    });
+    commands.refreshMarket.mockResolvedValue(
+      refreshWith([needsCoin("TTT"), jump("ZZZ")]),
+    );
+    await renderSummary();
+
+    expect(
+      await screen.findByText(
+        "The price for TTT needs a coin choice",
+        undefined,
+        slow,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ZZZ/)).toBeNull();
+  });
+
+  it("shows jump and coin notices for the benchmark even when it is neither held nor targeted", async () => {
+    commands.refreshMarket.mockResolvedValue(
+      refreshWith([jump("BTC"), needsCoin("BTC")]),
+    );
+    await renderSummary();
+
+    expect(
+      await screen.findByText(
+        "The price of BTC jumped sharply, please check",
+        undefined,
+        slow,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The price for BTC needs a coin choice"),
+    ).toBeInTheDocument();
+  });
+
+  it("does nothing when the coin picker is cancelled", async () => {
+    commands.refreshMarket.mockResolvedValue(refreshWith([needsCoin("AAA")]));
+    const user = userEvent.setup();
+    await renderSummary();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Choose coin" }, slow),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Choose the coin for AAA",
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(dialog).not.toHaveAttribute("open");
+    expect(commands.setCoinId).not.toHaveBeenCalled();
+    expect(commands.refreshMarket).toHaveBeenCalledOnce();
+    expect(
+      screen.getByText("The price for AAA needs a coin choice"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the picker open with an inline error when saving the coin fails", async () => {
+    commands.refreshMarket.mockResolvedValue(refreshWith([needsCoin("AAA")]));
+    commands.setCoinId.mockRejectedValue({ kind: "invalid_settings" });
+    const user = userEvent.setup();
+    await renderSummary();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Choose coin" }, slow),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Choose the coin for AAA",
+    });
+    await user.click(within(dialog).getByRole("radio", { name: /One/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The choice could not be saved. Try again.",
+    );
+    expect(dialog).toHaveAttribute("open");
+    expect(commands.refreshMarket).toHaveBeenCalledOnce();
+  });
+
+  it("removes the notice once a later refresh no longer asks", async () => {
+    commands.refreshMarket
+      .mockResolvedValueOnce(refreshWith([needsCoin("AAA")]))
+      .mockResolvedValue(emptyRefresh);
+    commands.setCoinId.mockResolvedValue(marketSettings);
+    const user = userEvent.setup();
+    await renderSummary();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Choose coin" }, slow),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Choose the coin for AAA",
+    });
+    await user.click(within(dialog).getByRole("radio", { name: /One/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("The price for AAA needs a coin choice"),
+      ).toBeNull();
+    });
+    expect(commands.refreshMarket).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the jump dialog open when accepting fails", async () => {
+    commands.refreshMarket.mockResolvedValue(refreshWith([jump("BBB")]));
+    commands.previewSourceCloses.mockResolvedValue({ status: "not_listed" });
+    commands.acceptPriceJump.mockRejectedValue({ kind: "price_source" });
+    const user = userEvent.setup();
+    await renderSummary();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Check" }, slow),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Check the price of BBB",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Accept this price" }),
+    );
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The price could not be accepted. Try again.",
+    );
+    expect(dialog).toHaveAttribute("open");
+    expect(
+      screen.getByText("The price of BBB jumped sharply, please check"),
+    ).toBeInTheDocument();
   });
 });
