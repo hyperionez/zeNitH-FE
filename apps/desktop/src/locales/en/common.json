@@ -16,9 +16,6 @@
     "events": {
       "title": "Events"
     },
-    "recordEvent": {
-      "title": "Record event"
-    },
     "risk": {
       "title": "Risk",
       "placeholder": "Portfolio risk metrics will appear here."
@@ -49,7 +46,8 @@
       "internal": "An internal error occurred.",
       "unknown": "An unknown error occurred.",
       "rejected": "The ledger rejected this event.",
-      "schemaOutdated": "The database schema is out of date. Run ledger-migrate, then try again."
+      "schemaOutdated": "The database schema is out of date. Run ledger-migrate, then try again.",
+      "priceSource": "The price source could not be reached or returned invalid data."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it."
@@ -307,13 +305,126 @@
       "capital": "Capital",
       "realizedPnl": "Realized PnL"
     },
-    "positions": {
-      "caption": "Positions",
+    "headline": {
+      "marketValue": "Market value",
+      "partial_one": "Partial: {{count}} asset has no price yet",
+      "partial_other": "Partial: {{count}} assets have no price yet"
+    },
+    "holdings": {
+      "caption": "Holdings",
       "asset": "Asset",
       "quantity": "Quantity",
+      "price": "Price",
       "averageCost": "Average cost",
-      "cost": "Cost basis",
-      "empty": "No open positions yet."
+      "value": "Value",
+      "weight": "Weight",
+      "unrealized": "Unrealized PnL",
+      "empty": "No open positions yet.",
+      "unpriced": "no price yet",
+      "stale": "price as of {{time}}",
+      "dust_one": "{{count}} asset worth under $1 is hidden",
+      "dust_other": "{{count}} assets worth under $1 are hidden",
+      "dustTotal": "· total"
+    },
+    "categories": {
+      "stablecoin": "Stablecoin",
+      "rwa": "Real-world asset",
+      "meme": "Meme",
+      "layer2": "Layer 2",
+      "layer1": "Layer 1",
+      "ai": "AI",
+      "gaming": "Gaming",
+      "exchange": "Exchange",
+      "defi": "DeFi",
+      "other": "Other"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "coinId": "The price for {{asset}} needs a coin choice",
+      "chooseCoin": "Choose coin",
+      "coinIdTitle": "Choose the coin for {{asset}}",
+      "coinIdBody": "Several coins share this symbol. Pick the one you hold so its price can be tracked.",
+      "noCandidates": "No matching coins were found.",
+      "saveCoin": "Save",
+      "saveFailed": "The choice could not be saved. Try again.",
+      "jump": "The price of {{asset}} jumped sharply, please check",
+      "review": "Check",
+      "jumpTitle": "Check the price of {{asset}}",
+      "jumpWhy": "The new hourly close is far from the previous one, so it is only stored after you confirm it is real.",
+      "hour": "Hour",
+      "previousClose": "Previous close",
+      "candidateClose": "New close",
+      "close": "Close",
+      "sourceCloses": "Closes from {{source}}",
+      "keep": "Leave it",
+      "accept": "Accept this price",
+      "acceptFailed": "The price could not be accepted. Try again."
+    },
+    "allocation": {
+      "title": "Allocation",
+      "rest": "Other",
+      "weight": "Weight",
+      "actual": "Actual",
+      "target": "Target",
+      "noTarget": "No target allocation yet. Set one with “Edit target allocation” to compare.",
+      "showData": "Show data table",
+      "dataCaption": "{{title}} (data)",
+      "donut": {
+        "title": "Current allocation",
+        "summary_one": "Largest: {{label}} at {{percent}}, {{count}} group in total.",
+        "summary_other": "Largest: {{label}} at {{percent}}, {{count}} groups in total.",
+        "empty": "Nothing is priced yet.",
+        "groupBy": "Group by",
+        "byAsset": "Asset",
+        "byCategory": "Category",
+        "tableCaption": "Allocation breakdown",
+        "group": "Group"
+      },
+      "drift": {
+        "title": "Actual vs target weight",
+        "summary_one": "{{count}} asset compared with its target; the label above each bar is the difference.",
+        "summary_other": "{{count}} assets compared with their targets; the label above each bar is the difference.",
+        "difference": "Difference"
+      },
+      "backtest": {
+        "title": "Actual vs target over time",
+        "window": "Period",
+        "days90": "90 days",
+        "days365": "365 days",
+        "summary": "On {{day}}: {{values}} (start = 100).",
+        "noData": "Not enough price history yet.",
+        "partial_one": "{{count}} day uses incomplete prices.",
+        "partial_other": "{{count}} days use incomplete prices.",
+        "day": "Day"
+      }
+    },
+    "target": {
+      "open": "Edit target allocation",
+      "title": "Target allocation",
+      "close": "Close and save",
+      "hint": "Changes are saved when you close this panel.",
+      "empty": "No assets in the target yet.",
+      "percentOf": "{{asset}} target in percent",
+      "remove": "Remove {{asset}}",
+      "unallocated": "Not allocated",
+      "overTotal": "The total is {{total}}, more than 100%.",
+      "add": "Add asset",
+      "addButton": "Add",
+      "addError": {
+        "empty": "Enter an asset symbol.",
+        "duplicate": "This asset is already in the target."
+      },
+      "comparison": "Comparison",
+      "previous": "Previous target",
+      "draft": "New target",
+      "current": "Current",
+      "invalidTarget": "The target allocation is not valid.",
+      "saved": "Target allocation saved",
+      "saveFailed": "Target could not be saved",
+      "unsaved": "The total is over 100%. Fix it or discard the changes.",
+      "discard": "Discard changes",
+      "restore": "Restore",
+      "done": "Done"
     },
     "integrity": {
       "title": "Ledger integrity",

@@ -16,9 +16,6 @@
     "events": {
       "title": "Event"
     },
-    "recordEvent": {
-      "title": "Catat event"
-    },
     "risk": {
       "title": "Risiko",
       "placeholder": "Metrik risiko portofolio akan tampil di sini."
@@ -49,7 +46,8 @@
       "internal": "Terjadi kesalahan internal.",
       "unknown": "Terjadi kesalahan yang tidak dikenal.",
       "rejected": "Ledger menolak event ini.",
-      "schemaOutdated": "Skema database belum diperbarui. Jalankan ledger-migrate, lalu coba lagi."
+      "schemaOutdated": "Skema database belum diperbarui. Jalankan ledger-migrate, lalu coba lagi.",
+      "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya."
@@ -305,13 +303,121 @@
       "capital": "Modal",
       "realizedPnl": "PnL terealisasi"
     },
-    "positions": {
-      "caption": "Posisi",
+    "headline": {
+      "marketValue": "Nilai pasar",
+      "partial_other": "Sebagian: {{count}} aset belum ada harga"
+    },
+    "holdings": {
+      "caption": "Aset",
       "asset": "Aset",
-      "quantity": "Kuantitas",
-      "averageCost": "Biaya rata-rata",
-      "cost": "Basis biaya",
-      "empty": "Belum ada posisi terbuka."
+      "quantity": "Jumlah",
+      "price": "Harga",
+      "averageCost": "Rata-rata biaya",
+      "value": "Nilai",
+      "weight": "Bobot",
+      "unrealized": "Untung/rugi belum terealisasi",
+      "empty": "Belum ada posisi terbuka.",
+      "unpriced": "belum ada harga",
+      "stale": "harga per {{time}}",
+      "dust_other": "{{count}} aset bernilai < $1 disembunyikan",
+      "dustTotal": "· total"
+    },
+    "categories": {
+      "stablecoin": "Stablecoin",
+      "rwa": "Aset dunia nyata",
+      "meme": "Meme",
+      "layer2": "Layer 2",
+      "layer1": "Layer 1",
+      "ai": "AI",
+      "gaming": "Gaming",
+      "exchange": "Exchange",
+      "defi": "DeFi",
+      "other": "Lainnya"
+    },
+    "attention": {
+      "title": "Perlu perhatian",
+      "coinId": "Harga untuk {{asset}} perlu dipilih",
+      "chooseCoin": "Pilih koin",
+      "coinIdTitle": "Pilih koin untuk {{asset}}",
+      "coinIdBody": "Beberapa koin memakai simbol ini. Pilih yang Anda pegang agar harganya bisa diikuti.",
+      "noCandidates": "Tidak ada koin yang cocok.",
+      "saveCoin": "Simpan",
+      "saveFailed": "Pilihan gagal disimpan. Coba lagi.",
+      "jump": "Harga {{asset}} melonjak tajam, periksa",
+      "review": "Periksa",
+      "jumpTitle": "Periksa harga {{asset}}",
+      "jumpWhy": "Harga penutupan jam yang baru jauh dari sebelumnya, jadi baru disimpan setelah Anda memastikan harga itu benar.",
+      "hour": "Jam",
+      "previousClose": "Penutupan sebelumnya",
+      "candidateClose": "Penutupan baru",
+      "close": "Penutupan",
+      "sourceCloses": "Penutupan dari {{source}}",
+      "keep": "Biarkan",
+      "accept": "Terima harga ini",
+      "acceptFailed": "Harga gagal diterima. Coba lagi."
+    },
+    "allocation": {
+      "title": "Alokasi",
+      "rest": "Lainnya",
+      "weight": "Bobot",
+      "actual": "Aktual",
+      "target": "Target",
+      "noTarget": "Belum ada target alokasi. Atur lewat “Ubah target alokasi” untuk membandingkan.",
+      "showData": "Tampilkan tabel data",
+      "dataCaption": "{{title}} (tabel data)",
+      "donut": {
+        "title": "Alokasi saat ini",
+        "summary_other": "Terbesar: {{label}} {{percent}}, total {{count}} kelompok.",
+        "empty": "Belum ada aset yang berharga.",
+        "groupBy": "Kelompokkan menurut",
+        "byAsset": "Aset",
+        "byCategory": "Kategori",
+        "tableCaption": "Rincian alokasi",
+        "group": "Kelompok"
+      },
+      "drift": {
+        "title": "Bobot aktual vs target",
+        "summary_other": "{{count}} aset dibandingkan dengan targetnya; label di atas batang adalah selisihnya.",
+        "difference": "Selisih"
+      },
+      "backtest": {
+        "title": "Aktual vs target dari waktu ke waktu",
+        "window": "Periode",
+        "days90": "90 hari",
+        "days365": "365 hari",
+        "summary": "Pada {{day}}: {{values}} (awal = 100).",
+        "noData": "Riwayat harga belum cukup.",
+        "partial_other": "{{count}} hari memakai harga yang belum lengkap.",
+        "day": "Hari"
+      }
+    },
+    "target": {
+      "open": "Ubah target alokasi",
+      "title": "Target alokasi",
+      "close": "Tutup dan simpan",
+      "hint": "Perubahan disimpan saat panel ini ditutup.",
+      "empty": "Belum ada aset di target.",
+      "percentOf": "Target {{asset}} dalam persen",
+      "remove": "Hapus {{asset}}",
+      "unallocated": "Tidak dialokasikan",
+      "overTotal": "Totalnya {{total}}, lebih dari 100%.",
+      "add": "Tambah aset",
+      "addButton": "Tambah",
+      "addError": {
+        "empty": "Isi simbol aset.",
+        "duplicate": "Aset ini sudah ada di target."
+      },
+      "comparison": "Perbandingan",
+      "previous": "Target sebelumnya",
+      "draft": "Target baru",
+      "current": "Saat ini",
+      "invalidTarget": "Target alokasi tidak valid.",
+      "saved": "Target alokasi disimpan",
+      "saveFailed": "Target gagal disimpan",
+      "unsaved": "Totalnya lebih dari 100%. Perbaiki atau buang perubahan.",
+      "discard": "Buang perubahan",
+      "restore": "Kembalikan",
+      "done": "Selesai"
     },
     "integrity": {
       "title": "Integritas ledger",
