@@ -51,26 +51,26 @@ function HoldingRow({
           )}
         </span>
       </th>
-      <td>
+      <td className="text-end">
         <Amount value={holding.quantity} kind="quantity" />
       </td>
-      <td>
+      <td className="text-end">
         <PriceCell holding={holding} />
       </td>
-      <td>
+      <td className="text-end">
         <Amount value={averageCost} kind="usd" />
       </td>
-      <td>
+      <td className="text-end">
         <ChangeCue value={holding.value} quiet={hidden}>
           <Amount value={holding.value} kind="usd" />
         </ChangeCue>
       </td>
-      <td>
+      <td className="text-end">
         <ChangeCue value={holding.weight}>
           {holding.weight === null ? "—" : formatPercent(holding.weight)}
         </ChangeCue>
       </td>
-      <td>
+      <td className="text-end">
         <ChangeCue value={holding.unrealized_pnl} quiet={hidden}>
           <Amount value={holding.unrealized_pnl} kind="signedUsd" />
         </ChangeCue>
@@ -103,7 +103,7 @@ export function HoldingsTable({
     <div className="flex flex-col gap-2">
       <TableRegion
         caption={t("summary.holdings.caption")}
-        className="[&_table]:min-w-[52rem] [&_table]:table-fixed [&_table]:tabular-nums [&_td]:text-end [&_td]:align-top [&_th]:align-top"
+        className="[&_table]:min-w-[52rem] [&_table]:table-fixed [&_table]:tabular-nums [&_td]:align-top [&_th]:align-top"
       >
         <colgroup>
           <col className="w-[22%]" />
@@ -127,7 +127,7 @@ export function HoldingsTable({
         <tbody>
           {valuation.holdings.length === 0 ? (
             <tr>
-              <td colSpan={7} className="text-start! text-muted-foreground">
+              <td colSpan={7} className="text-muted-foreground">
                 {t("summary.holdings.empty")}
               </td>
             </tr>
