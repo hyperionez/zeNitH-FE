@@ -96,23 +96,37 @@ function WeightBar({
   );
 }
 
+function typedTenths(text: string) {
+  const tenths = parseScaled(text.replace(",", "."), 1);
+  return tenths !== null && tenths >= 0 && tenths <= targetScale
+    ? tenths
+    : null;
+}
+
+function isTypedInvalid(row: DraftRow) {
+  return row.text !== undefined && typedTenths(row.text) === null;
+}
+
 function DraftRowControls({
   row,
-  invalidId,
-  onChange,
+  totalErrorId,
+  typedErrorId,
+  onSlide,
+  onType,
+  onTypedBlur,
   onRemove,
 }: {
   row: DraftRow;
-  invalidId?: string;
-  onChange: (tenths: number) => void;
+  totalErrorId?: string;
+  typedErrorId: string;
+  onSlide: (tenths: number) => void;
+  onType: (text: string) => void;
+  onTypedBlur: () => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const [text, setText] = useState<string | null>(null);
-  const typed = text === null ? null : parseScaled(text.replace(",", "."), 1);
-  const typedInvalid =
-    text !== null && (typed === null || typed < 0 || typed > targetScale);
+  const typedInvalid = isTypedInvalid(row);
   return (
     <li className="grid grid-cols-[4.5rem_1fr_auto_auto] items-center gap-3">
       <label htmlFor={`${id}-range`} className="font-medium">
@@ -126,9 +140,9 @@ function DraftRowControls({
         step={1}
         value={row.tenths}
         aria-valuetext={percentOf(row.tenths)}
-        aria-describedby={invalidId}
+        aria-describedby={totalErrorId}
         onChange={(event) => {
-          onChange(Number(event.currentTarget.value));
+          onSlide(Number(event.currentTarget.value));
         }}
         className="weight-slider focus-visible:outline-2 focus-visible:outline-offset-2"
       />
@@ -138,20 +152,13 @@ function DraftRowControls({
           inputMode="decimal"
           autoComplete="off"
           aria-label={t("summary.target.percentOf", { asset: row.asset })}
-          aria-describedby={invalidId}
+          aria-describedby={typedInvalid ? typedErrorId : totalErrorId}
           aria-invalid={typedInvalid}
-          value={text ?? formatScaled(row.tenths, 1)}
+          value={row.text ?? formatScaled(row.tenths, 1)}
           onChange={(event) => {
-            const raw = event.currentTarget.value;
-            const next = parseScaled(raw.replace(",", "."), 1);
-            setText(raw);
-            if (next !== null && next >= 0 && next <= targetScale) {
-              onChange(next);
-            }
+            onType(event.currentTarget.value);
           }}
-          onBlur={() => {
-            setText(null);
-          }}
+          onBlur={onTypedBlur}
           className={`${inputClass} w-20 text-end tabular-nums aria-invalid:border-2 aria-invalid:border-destructive`}
         />
         <span aria-hidden="true">%</span>
@@ -367,7 +374,9 @@ export function TargetEditor({
 
   const total = rows.reduce((sum, row) => sum + row.tenths, 0);
   const remainder = targetScale - total;
-  const valid = remainder >= 0;
+  const overTotal = remainder < 0;
+  const typedInvalidRows = rows.filter(isTypedInvalid);
+  const valid = !overTotal && typedInvalidRows.length === 0;
   const draft = targetFrom(rows);
   const changed = targetKey(draft) !== targetKey(stored);
   const current = new Map(
@@ -377,7 +386,12 @@ export function TargetEditor({
     ...valuation.holdings.map((holding) => holding.asset),
     cashAsset,
   ].filter((asset) => !rows.some((row) => row.asset === asset));
-  const invalidId = valid ? undefined : `${id}-invalid`;
+  const totalErrorId = overTotal ? `${id}-invalid` : undefined;
+  const typedErrorId = (asset: string) => `${id}-typed-${asset}`;
+
+  function replaceRow(asset: string, next: (row: DraftRow) => DraftRow) {
+    update(rows.map((row) => (row.asset === asset ? next(row) : row)));
+  }
 
   function update(next: DraftRow[]) {
     setRows(next);
@@ -456,8 +470,6 @@ export function TargetEditor({
           }
           if (save.isPending) {
             event.preventDefault();
-          } else if (!changed) {
-            closeAllowed.current = true;
           } else if (!valid) {
             if (armed) {
               closeAllowed.current = true;
@@ -465,6 +477,8 @@ export function TargetEditor({
               event.preventDefault();
               setArmed(true);
             }
+          } else if (!changed) {
+            closeAllowed.current = true;
           } else {
             event.preventDefault();
             persist();
@@ -516,12 +530,26 @@ export function TargetEditor({
                   <DraftRowControls
                     key={row.asset}
                     row={row}
-                    invalidId={invalidId}
-                    onChange={(tenths) => {
-                      update(
-                        rows.map((other) =>
-                          other.asset === row.asset
-                            ? { ...other, tenths }
+                    totalErrorId={totalErrorId}
+                    typedErrorId={typedErrorId(row.asset)}
+                    onSlide={(tenths) => {
+                      replaceRow(row.asset, () => ({
+                        asset: row.asset,
+                        tenths,
+                      }));
+                    }}
+                    onType={(text) => {
+                      replaceRow(row.asset, (other) => ({
+                        asset: other.asset,
+                        tenths: typedTenths(text) ?? other.tenths,
+                        text,
+                      }));
+                    }}
+                    onTypedBlur={() => {
+                      setRows((current) =>
+                        current.map((other) =>
+                          other.asset === row.asset && !isTypedInvalid(other)
+                            ? { asset: other.asset, tenths: other.tenths }
                             : other,
                         ),
                       );
@@ -536,12 +564,25 @@ export function TargetEditor({
             <p className="flex justify-between border-t pt-2">
               <span>{t("summary.target.unallocated")}</span>
               <span className="tabular-nums">
-                {valid ? percentOf(remainder) : "—"}
+                {overTotal ? "—" : percentOf(remainder)}
               </span>
             </p>
-            {valid ? null : (
+            {typedInvalidRows.map((row) => (
               <p
-                id={invalidId}
+                key={row.asset}
+                id={typedErrorId(row.asset)}
+                className="flex items-center gap-1.5 font-medium text-destructive"
+              >
+                <CircleAlert className="size-4" />
+                <span className="sr-only">
+                  {t("settings.connection.errorPrefix")}
+                </span>{" "}
+                {t("summary.target.invalidPercent", { asset: row.asset })}
+              </p>
+            ))}
+            {overTotal ? (
+              <p
+                id={totalErrorId}
                 className="flex items-center gap-1.5 font-medium text-destructive"
               >
                 <CircleAlert className="size-4" />
@@ -550,7 +591,7 @@ export function TargetEditor({
                 </span>
                 {t("summary.target.overTotal", { total: percentOf(total) })}
               </p>
-            )}
+            ) : null}
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-symbol`}>{t("summary.target.add")}</label>
               <div className="flex gap-2">
