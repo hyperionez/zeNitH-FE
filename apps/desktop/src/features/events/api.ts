@@ -42,6 +42,7 @@ const ledgerQueryKeys = [
   ["verification"],
   ["health"],
   ["valuation"],
+  ["allocation-backtest"],
 ];
 
 export function invalidateLedger(queryClient: QueryClient) {
