@@ -1,16 +1,12 @@
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/app/notifications";
+import { dialogClass, isOwnEvent } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
-import { dialogClass } from "./ConfirmDialog";
 import { ledgerErrorMessage } from "./draft";
 import type { EventDraftInput, PreviewDto } from "./record-types";
 import { RecordEventForm } from "./RecordEventForm";
-
-function isOwnEvent(event: SyntheticEvent<HTMLDialogElement>) {
-  return event.target === event.currentTarget;
-}
 
 export function RecordEventDialog({
   onPreview,
