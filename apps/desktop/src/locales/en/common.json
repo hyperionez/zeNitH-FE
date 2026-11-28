@@ -408,6 +408,7 @@
       "remove": "Remove {{asset}}",
       "unallocated": "Not allocated",
       "overTotal": "The total is {{total}}, more than 100%.",
+      "invalidPercent": "Enter a percentage from 0 to 100 for {{asset}}.",
       "add": "Add asset",
       "addButton": "Add",
       "addError": {
@@ -421,7 +422,7 @@
       "invalidTarget": "The target allocation is not valid.",
       "saved": "Target allocation saved",
       "saveFailed": "Target could not be saved",
-      "unsaved": "The total is over 100%. Fix it or discard the changes.",
+      "unsaved": "Fix the marked values or discard the changes.",
       "discard": "Discard changes",
       "restore": "Restore",
       "done": "Done"

@@ -401,6 +401,7 @@
       "remove": "Hapus {{asset}}",
       "unallocated": "Tidak dialokasikan",
       "overTotal": "Totalnya {{total}}, lebih dari 100%.",
+      "invalidPercent": "Isi persen 0–100 untuk {{asset}}.",
       "add": "Tambah aset",
       "addButton": "Tambah",
       "addError": {
@@ -414,7 +415,7 @@
       "invalidTarget": "Target alokasi tidak valid.",
       "saved": "Target alokasi disimpan",
       "saveFailed": "Target gagal disimpan",
-      "unsaved": "Totalnya lebih dari 100%. Perbaiki atau buang perubahan.",
+      "unsaved": "Perbaiki nilai yang ditandai atau buang perubahan.",
       "discard": "Buang perubahan",
       "restore": "Kembalikan",
       "done": "Selesai"
