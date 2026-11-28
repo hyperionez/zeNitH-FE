@@ -4,7 +4,7 @@ import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummaryView } from "@/features/summary/SummaryView";
 import type { SummaryDto } from "@/features/summary/types";
-import { marketSummary, marketValuation } from "./market-fixtures";
+import { holding, marketSummary, marketValuation } from "./market-fixtures";
 import { renderWithRouter } from "./render";
 
 beforeEach(async () => {
@@ -246,7 +246,56 @@ describe("SummaryView holdings", () => {
     for (const header of headers.slice(1)) {
       expect(header).toHaveClass("text-end");
     }
+    for (const row of within(region).getAllByRole("row").slice(1)) {
+      const cells = within(row).getAllByRole("cell");
+      expect(cells).toHaveLength(headers.length - 1);
+      expect(within(row).getByRole("rowheader")).not.toHaveClass("text-end");
+      for (const cell of cells) {
+        expect(cell).toHaveClass("text-end");
+      }
+    }
     expect(region.querySelectorAll("col")).toHaveLength(7);
+  });
+
+  it("renders an 8-decimal quantity exactly and a dash without an average cost", async () => {
+    renderWithRouter(
+      <SummaryView
+        {...loaded}
+        valuation={{
+          ...loaded.valuation,
+          data: {
+            ...marketValuation,
+            holdings: [
+              holding({
+                asset: "AAA",
+                quantity: "1.12345678",
+                cost: "50",
+                price: "10",
+                value: "11.23",
+                weight: "1",
+              }),
+              holding({
+                asset: "NEW",
+                quantity: "3",
+                cost: "0",
+                price: "2",
+                value: "6",
+                weight: "0",
+              }),
+            ],
+          },
+        }}
+      />,
+    );
+    await screen.findByRole("region", { name: "Holdings" });
+
+    const [precise, unknownCost] = holdingRows();
+    const cellText = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(cellText(precise)[0]).toBe("1.12345678");
+    expect(cellText(unknownCost)[2]).toBe("—");
   });
 
   it("updates values in place without announcing them", () => {
