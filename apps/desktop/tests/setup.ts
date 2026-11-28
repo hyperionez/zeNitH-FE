@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import "@/app/i18n";
+import { resetDialogs } from "./dialog";
 
 vi.stubGlobal("scrollTo", vi.fn());
 
@@ -48,3 +49,4 @@ Object.defineProperty(HTMLUnknownElement.prototype, Symbol.toStringTag, {
 });
 
 afterEach(cleanup);
+afterEach(resetDialogs);
