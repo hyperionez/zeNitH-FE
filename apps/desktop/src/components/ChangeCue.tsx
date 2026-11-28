@@ -11,14 +11,25 @@ export function ChangeCue({
 }) {
   const [previous, setPrevious] = useState(value);
   const [changes, setChanges] = useState(0);
+  const [marked, setMarked] = useState(false);
   if (previous !== value) {
     setPrevious(value);
     setChanges(changes + 1);
+    setMarked(!quiet);
   }
   return (
     <span
       key={changes}
-      className={changes > 0 && !quiet ? "value-changed" : undefined}
+      className={marked ? "value-changed" : undefined}
+      ref={(node) => {
+        const clear = () => {
+          setMarked(false);
+        };
+        node?.addEventListener("animationend", clear);
+        return () => {
+          node?.removeEventListener("animationend", clear);
+        };
+      }}
     >
       {children}
     </span>
