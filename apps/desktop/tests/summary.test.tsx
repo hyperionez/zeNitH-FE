@@ -1,9 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummaryView } from "@/features/summary/SummaryView";
 import type { SummaryDto } from "@/features/summary/types";
+import { marketSummary, marketValuation } from "./market-fixtures";
 import { renderWithRouter } from "./render";
 
 beforeEach(async () => {
@@ -33,7 +34,10 @@ const base = {
   error: undefined,
   verifying: false,
   onVerify: vi.fn(),
+  valuation: { data: marketValuation, isPending: false, error: null },
 };
+
+const loaded = { ...base, summary: marketSummary };
 
 describe("SummaryView", () => {
   it("asks for a connection when there is no data", async () => {
@@ -97,10 +101,6 @@ describe("SummaryView", () => {
     );
 
     expect(await screen.findByText("−$12.25")).toHaveClass("text-loss");
-    const region = screen.getByRole("region", { name: "Positions" });
-    const rows = within(region).getAllByRole("row");
-    expect(within(rows[1]).getByText("1.12345679")).toBeInTheDocument();
-    expect(within(rows[2]).getByText("—")).toBeInTheDocument();
     expect(screen.getByText("#7")).toBeInTheDocument();
     expect(screen.getByText("012345…cdef")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Chain broken at #5");
@@ -129,5 +129,154 @@ describe("SummaryView", () => {
 
     await user.click(screen.getByRole("button", { name: "Verify again" }));
     expect(onVerify).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SummaryView market value", () => {
+  it("leads with the market value and keeps the capital row", async () => {
+    renderWithRouter(<SummaryView {...loaded} />);
+
+    const headline = await screen.findByRole("region", {
+      name: "Market value",
+    });
+    expect(headline).toHaveTextContent("$117,588.82");
+    expect(headline).toHaveTextContent("Partial: 1 asset has no price yet");
+    expect(
+      screen.getByRole("button", { name: /^Hide amounts Cash \$48,213\.77/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("uses the total value when every asset is priced", async () => {
+    renderWithRouter(
+      <SummaryView
+        {...loaded}
+        valuation={{
+          ...loaded.valuation,
+          data: {
+            ...marketValuation,
+            total_value: "117600.11",
+            is_partial: false,
+            unpriced_assets: [],
+          },
+        }}
+      />,
+    );
+
+    const headline = await screen.findByRole("region", {
+      name: "Market value",
+    });
+    expect(headline).toHaveTextContent("$117,600.11");
+    expect(headline).not.toHaveTextContent("Partial");
+  });
+
+  it("shows a skeleton while the valuation loads", async () => {
+    renderWithRouter(
+      <SummaryView {...loaded} valuation={{ isPending: true, error: null }} />,
+    );
+
+    expect(await screen.findByText("Loading…")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.queryByRole("region", { name: "Holdings" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /^Hide amounts Cash/ }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("SummaryView holdings", () => {
+  function holdingRows() {
+    const region = screen.getByRole("region", { name: "Holdings" });
+    return within(region).getAllByRole("row").slice(1);
+  }
+
+  it("keeps the backend order and joins the average cost by asset", async () => {
+    renderWithRouter(<SummaryView {...loaded} />);
+    await screen.findByRole("region", { name: "Holdings" });
+
+    const rows = holdingRows();
+    expect(
+      rows.map((row) => within(row).getByRole("rowheader").textContent),
+    ).toEqual(["BBBLayer 1", "AAAMeme", "CCC"]);
+    const cells = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(cells(rows[0])).toEqual([
+      "2",
+      "$31,415.92",
+      "$1,570.79",
+      "$62,831.84",
+      "60.0%",
+      "+$59,690.25",
+    ]);
+    expect(cells(rows[1])[0]).toBe("1.5");
+    expect(cells(rows[1])[2]).toBe("$5,184.87");
+    expect(within(rows[1]).getByText("−$1,234.10")).toHaveClass("text-loss");
+    expect(within(rows[0]).getByText("+$59,690.25")).toHaveClass("text-gain");
+  });
+
+  it("marks stale and unpriced prices in words", async () => {
+    renderWithRouter(<SummaryView {...loaded} />);
+    await screen.findByRole("region", { name: "Holdings" });
+
+    const [fresh, stale, unpriced] = holdingRows();
+    expect(fresh).not.toHaveTextContent("price as of");
+    expect(stale).toHaveTextContent("$0.0001235");
+    expect(stale).toHaveTextContent(/price as of Nov 20, 2026/);
+    expect(unpriced).toHaveTextContent("no price yet");
+    expect(within(unpriced).getAllByText("—")).toHaveLength(3);
+  });
+
+  it("notes hidden dust under the table", async () => {
+    renderWithRouter(<SummaryView {...loaded} />);
+
+    expect(
+      await screen.findByText(/2 assets worth under \$1 are hidden · total/),
+    ).toHaveTextContent("$1.37");
+  });
+
+  it("aligns numeric headers with their cells", async () => {
+    renderWithRouter(<SummaryView {...loaded} />);
+    const region = await screen.findByRole("region", { name: "Holdings" });
+
+    const headers = within(region).getAllByRole("columnheader");
+    expect(headers[0]).not.toHaveClass("text-end");
+    for (const header of headers.slice(1)) {
+      expect(header).toHaveClass("text-end");
+    }
+    expect(region.querySelectorAll("col")).toHaveLength(7);
+  });
+
+  it("updates values in place without announcing them", () => {
+    const { rerender } = render(<SummaryView {...loaded} />);
+    const priceCell = screen.getByText("$31,415.92").closest("td");
+    expect(document.querySelector(".value-changed")).toBeNull();
+
+    const next = {
+      ...marketValuation,
+      holdings: marketValuation.holdings.map((entry) =>
+        entry.asset === "BBB"
+          ? { ...entry, price: "31500", value: "63000" }
+          : entry,
+      ),
+    };
+    rerender(
+      <SummaryView
+        {...loaded}
+        valuation={{ ...loaded.valuation, data: next }}
+      />,
+    );
+
+    expect(screen.getByText("$31,500.00").closest("td")).toBe(priceCell);
+    expect(
+      screen.getByText("$31,500.00").closest(".value-changed"),
+    ).not.toBeNull();
+    expect(
+      screen.getByText("$63,000.00").closest(".value-changed"),
+    ).not.toBeNull();
+    expect(screen.getByText("60.0%").closest(".value-changed")).toBeNull();
+    expect(document.querySelector("[aria-live]")).toBeNull();
   });
 });
