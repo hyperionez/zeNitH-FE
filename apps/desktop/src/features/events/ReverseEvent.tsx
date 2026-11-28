@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
 import { CircleAlert, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { dialogClass } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, dialogClass } from "./ConfirmDialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 import {
   eventSources,
   ledgerErrorMessage,
