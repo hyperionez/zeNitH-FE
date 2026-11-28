@@ -11,6 +11,7 @@ const messageKeys = {
   internal: "errors.kind.internal",
   rejected: "errors.kind.rejected",
   schema_outdated: "errors.kind.schemaOutdated",
+  price_source: "errors.kind.priceSource",
 } as const satisfies Record<CommandErrorKind, string>;
 
 export function errorKind(error: unknown): CommandErrorKind | null {
