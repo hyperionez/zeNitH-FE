@@ -31,6 +31,7 @@ export function SummaryPage() {
       .filter((position) => signOf(position.quantity) !== "zero")
       .map((position) => position.asset),
     ...Object.keys(settings.data?.target_allocation ?? {}),
+    ...(settings.data === undefined ? [] : [settings.data.benchmark_asset]),
   ]);
 
   return (
