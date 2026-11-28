@@ -314,9 +314,7 @@ async function openEventsWithSeven(queryClient = createQueryClient()) {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
 
-async function recordBuy() {
-  fireEvent.click(screen.getByRole("button", { name: "Record event" }));
-  const dialog = screen.getByRole("dialog", { name: "Record event" });
+function fillBuy(dialog: HTMLElement) {
   const form = within(dialog);
   fireEvent.change(form.getByLabelText(/^Occurred at/), {
     target: { value: "2026-03-15T12:30" },
@@ -329,24 +327,69 @@ async function recordBuy() {
   ] as const) {
     fireEvent.input(form.getByLabelText(label), { target: { value } });
   }
-  fireEvent.click(form.getByRole("button", { name: "Preview" }));
-  await flushTimers();
-  fireEvent.click(form.getByRole("button", { name: "Save" }));
+}
+
+const realSetImmediate = (
+  globalThis as unknown as { setImmediate: (callback: () => void) => unknown }
+).setImmediate;
+
+async function flushUntil(condition: () => boolean) {
+  for (let round = 0; round < 50; round += 1) {
+    if (condition()) {
+      return;
+    }
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+      await new Promise<void>((resolve) => {
+        realSetImmediate(resolve);
+      });
+    });
+  }
+  if (!condition()) {
+    throw new Error("flushUntil: the condition never became true");
+  }
+}
+
+async function elapse(ms: number) {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
+function enabledButton(container: HTMLElement, name: string) {
+  const button = Array.from(container.querySelectorAll("button")).find(
+    (candidate) => candidate.textContent === name,
+  );
+  return button !== undefined && !button.disabled ? button : null;
+}
+
+async function recordBuy() {
+  fireEvent.click(screen.getByRole("button", { name: "Record event" }));
+  const dialog = screen.getByRole("dialog", { name: "Record event" });
+  fillBuy(dialog);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Preview" }));
+  await flushUntil(() => enabledButton(dialog, "Save") !== null);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await flushUntil(
+    () => enabledButton(document.body, "Save permanently") !== null,
+  );
   fireEvent.click(screen.getByRole("button", { name: "Save permanently" }));
   return dialog;
 }
 
-async function flushTimers(ms = 0) {
-  await act(async () => {
-    for (let round = 0; round < 5; round += 1) {
-      await vi.advanceTimersByTimeAsync(0);
-    }
-    await vi.advanceTimersByTimeAsync(ms);
-  });
+function highlightedRow(seq: number) {
+  return (
+    screen.queryByRole("link", { name: `#${String(seq)}` })?.closest("tr") ??
+    null
+  );
 }
 
-function highlightedRow(seq: number) {
-  return screen.getByRole("link", { name: `#${String(seq)}` }).closest("tr");
+function isHighlighted(seq: number) {
+  return highlightedRow(seq)?.hasAttribute("data-highlight") === true;
+}
+
+async function recordAndAwaitHighlight(seq: number) {
+  const dialog = await recordBuy();
+  await flushUntil(() => !dialog.hasAttribute("open") && isHighlighted(seq));
+  return dialog;
 }
 
 describe("record and reverse routes", () => {
@@ -361,11 +404,13 @@ describe("record and reverse routes", () => {
     await openEventsWithSeven(queryClient);
     commands.recordEvent.mockResolvedValue(makeEvent(8));
 
-    const dialog = await recordBuy();
-    await flushTimers();
+    const dialog = await recordAndAwaitHighlight(8);
 
     expect(dialog).not.toHaveAttribute("open");
     expect(highlightedRow(8)).toHaveAttribute("data-highlight");
+    await flushUntil(
+      () => within(toastRegion()).queryByText("Event #8 recorded") !== null,
+    );
     const toasts = within(toastRegion()).getAllByText(/^Event #\d+ recorded$/);
     expect(toasts.map((toast) => toast.textContent)).toEqual([
       "Event #8 recorded",
@@ -397,13 +442,11 @@ describe("record and reverse routes", () => {
     await openEventsWithSeven();
     commands.recordEvent.mockResolvedValue(makeEvent(8));
 
-    await recordBuy();
-    await flushTimers();
-    expect(highlightedRow(8)).toHaveAttribute("data-highlight");
+    await recordAndAwaitHighlight(8);
 
-    await flushTimers(highlightDuration - 1);
+    await elapse(highlightDuration - 1);
     expect(highlightedRow(8)).toHaveAttribute("data-highlight");
-    await flushTimers(1);
+    await elapse(1);
     expect(highlightedRow(8)).not.toHaveAttribute("data-highlight");
   });
 
@@ -413,10 +456,8 @@ describe("record and reverse routes", () => {
       .mockResolvedValueOnce(makeEvent(8))
       .mockResolvedValueOnce(makeEvent(9));
 
-    await recordBuy();
-    await flushTimers();
-    expect(highlightedRow(8)).toHaveAttribute("data-highlight");
-    await flushTimers(highlightDuration / 2);
+    await recordAndAwaitHighlight(8);
+    await elapse(highlightDuration / 2);
 
     commands.listEvents.mockResolvedValue({
       items: [makeEvent(9), makeEvent(8), makeEvent(7)],
@@ -424,14 +465,12 @@ describe("record and reverse routes", () => {
       page: 1,
       size: 25,
     });
-    await recordBuy();
-    await flushTimers();
+    await recordAndAwaitHighlight(9);
 
-    expect(highlightedRow(9)).toHaveAttribute("data-highlight");
     expect(highlightedRow(8)).not.toHaveAttribute("data-highlight");
-    await flushTimers(highlightDuration - 1);
+    await elapse(highlightDuration - 1);
     expect(highlightedRow(9)).toHaveAttribute("data-highlight");
-    await flushTimers(1);
+    await elapse(1);
     expect(document.querySelector("tr[data-highlight]")).toBeNull();
   });
 
@@ -441,9 +480,7 @@ describe("record and reverse routes", () => {
     const setTimer = vi.spyOn(window, "setTimeout");
     const clearTimer = vi.spyOn(window, "clearTimeout");
 
-    await recordBuy();
-    await flushTimers();
-    expect(highlightedRow(8)).toHaveAttribute("data-highlight");
+    await recordAndAwaitHighlight(8);
     const index = setTimer.mock.calls.findIndex(
       ([, delay]) => delay === highlightDuration,
     );
@@ -453,7 +490,7 @@ describe("record and reverse routes", () => {
     const errors = vi.spyOn(console, "error");
     cleanup();
     expect(clearTimer).toHaveBeenCalledWith(timer);
-    await flushTimers(highlightDuration);
+    await elapse(highlightDuration);
     expect(errors).not.toHaveBeenCalled();
   });
 
@@ -553,20 +590,25 @@ describe("record and reverse routes", () => {
       renderAppAt("/events");
       const user = userEvent.setup();
       await screen.findByRole("link", { name: "#7" });
-      await user.click(screen.getByRole("button", { name: "Record event" }));
-      const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
+      await user.click(
+        await screen.findByRole("button", { name: "Record event" }),
+      );
+      const dialog = await screen.findByRole<HTMLDialogElement>("dialog", {
         name: "Record event",
       });
-      await previewBuy(user);
-      const save = within(dialog).getByRole("button", { name: "Save" });
+      fillBuy(dialog);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Preview" }));
+      const save = await within(dialog).findByRole("button", { name: "Save" });
       await waitFor(() => {
         expect(save).toBeEnabled();
       });
       await user.click(save);
       await user.click(
-        screen.getByRole("button", { name: "Save permanently" }),
+        await screen.findByRole("button", { name: "Save permanently" }),
       );
-      expect(commands.recordEvent).toHaveBeenCalledOnce();
+      await waitFor(() => {
+        expect(commands.recordEvent).toHaveBeenCalledOnce();
+      });
 
       act(() => {
         dialog.close();
@@ -616,9 +658,11 @@ describe("record and reverse routes", () => {
     it("keeps a reopened dialog open when the earlier record succeeds", async () => {
       const { user, dialog, settle, notifications } =
         await startRecordThenForceClose();
-      await user.click(screen.getByRole("button", { name: "Record event" }));
-      const asset = within(dialog).getByLabelText(/^Asset/);
-      await user.type(asset, "bbb");
+      await user.click(
+        await screen.findByRole("button", { name: "Record event" }),
+      );
+      const asset = await within(dialog).findByLabelText(/^Asset/);
+      fireEvent.input(asset, { target: { value: "bbb" } });
 
       await act(async () => {
         settle.resolve(makeEvent(8));
