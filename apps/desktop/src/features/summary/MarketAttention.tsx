@@ -336,7 +336,11 @@ export function MarketAttention({
       ];
     }
     const key = `jump-${asset}-${outcome.status === "jump_needs_confirmation" ? outcome.hour : ""}`;
-    if (outcome.status === "jump_needs_confirmation" && !done.has(key)) {
+    if (
+      outcome.status === "jump_needs_confirmation" &&
+      relevant.has(asset) &&
+      !done.has(key)
+    ) {
       return [
         <JumpNotice
           key={key}
@@ -345,7 +349,7 @@ export function MarketAttention({
           previousClose={outcome.previous_close}
           candidateClose={outcome.candidate_close}
           onDone={() => {
-            setDone(new Set([...done, key]));
+            setDone((previous) => new Set([...previous, key]));
           }}
         />,
       ];
