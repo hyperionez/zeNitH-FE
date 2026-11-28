@@ -14,9 +14,16 @@ import { EventDetail } from "@/features/events/EventDetail";
 import { EventsTable } from "@/features/events/EventsTable";
 import type { EventDto } from "@/features/events/types";
 import { SummaryView } from "@/features/summary/SummaryView";
-import type { SummaryDto } from "@/features/summary/types";
+import type { SummaryDto, ValuationDto } from "@/features/summary/types";
 import { formatQuantity, formatSignedUsd, formatUsd } from "@/lib/format";
 import { commands } from "./commands";
+import "./dialog";
+import {
+  backtest,
+  emptyRefresh,
+  holding,
+  marketSettings,
+} from "./market-fixtures";
 import { renderAppAt, renderWithRouter } from "./render";
 
 vi.mock("@/bindings", () => import("./commands"));
@@ -49,6 +56,40 @@ const summary: SummaryDto = {
   head_chain_hash: "ab".repeat(32),
 };
 
+const valuation: ValuationDto = {
+  cash: "48213.77",
+  cash_weight: "0.86",
+  holdings: [
+    holding({
+      asset: "AAA",
+      quantity: "3.1415926",
+      cost: "7777.31",
+      price: "2500.5",
+      priced_at: "2026-11-26T03:00:00Z",
+      value: "7855.6",
+      unrealized_pnl: "78.29",
+      weight: "0.14",
+      category: "defi",
+    }),
+  ],
+  priced_value: "56069.37",
+  total_value: "56069.37",
+  unpriced_assets: [],
+  is_partial: false,
+  dust_count: 1,
+  dust_value: "0.83",
+  drift: [
+    {
+      asset: "AAA",
+      current_weight: "0.14",
+      target_weight: "0.2",
+      drift: "-0.06",
+    },
+  ],
+};
+
+const loadedValuation = { data: valuation, isPending: false, error: null };
+
 const event: EventDto = {
   seq: 7,
   event_id: null,
@@ -73,8 +114,11 @@ const shown = [
   formatUsd(summary.capital),
   formatSignedUsd(summary.realized_pnl),
   formatQuantity("3.1415926"),
-  formatUsd("7777.31"),
   formatUsd("2475.62"),
+  formatUsd("7855.6"),
+  formatSignedUsd("78.29"),
+  formatUsd("56069.37"),
+  formatUsd("0.83"),
   formatQuantity("0.8642"),
   formatUsd("13579.24"),
   formatUsd("11735.31"),
@@ -88,6 +132,10 @@ const raw = [
   "3.1415926",
   "7777.31",
   "2475.62",
+  "7855.6",
+  "78.29",
+  "56069.37",
+  "0.83",
   "0.8642",
   "13579.24",
   "11735.31",
@@ -100,6 +148,7 @@ describe("hide amounts", () => {
       <>
         <SummaryView
           summary={summary}
+          valuation={loadedValuation}
           isPending={false}
           error={undefined}
           verifying={false}
@@ -109,7 +158,8 @@ describe("hide amounts", () => {
         <EventDetail event={event} />
       </>,
     );
-    await screen.findByRole("region", { name: "Positions" });
+    await screen.findByRole("region", { name: "Holdings" });
+    expect(screen.getAllByText(formatUsd("2500.5")).length).toBeGreaterThan(0);
 
     const visible = document.body.textContent;
     for (const text of shown) {
@@ -124,6 +174,8 @@ describe("hide amounts", () => {
     for (const text of [...shown, ...raw]) {
       expect(hidden).not.toContain(text);
     }
+    expect(hidden).toContain(formatUsd("2500.5"));
+    expect(hidden).toContain("14.0%");
   });
 });
 
@@ -176,6 +228,7 @@ describe("hide amounts toggle", () => {
     renderWithRouter(
       <SummaryView
         summary={summary}
+        valuation={loadedValuation}
         isPending={false}
         error={undefined}
         verifying={false}
@@ -285,5 +338,50 @@ describe("hide amounts toggle", () => {
       setAmountsHidden(false);
     });
     expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+describe("hide amounts on the live summary page", () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("keeps money out of the headline, holdings, dust note and charts", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    commands.getSummary.mockResolvedValue(summary);
+    commands.verifyLedger.mockRejectedValue({ kind: "db_unavailable" });
+    commands.getValuation.mockResolvedValue(valuation);
+    commands.getMarketSettings.mockResolvedValue(marketSettings);
+    commands.refreshMarket.mockResolvedValue(emptyRefresh);
+    commands.allocationBacktest.mockResolvedValue(backtest("101.2"));
+    setAmountsHidden(true);
+    renderAppAt("/summary");
+
+    const breakdown = await screen.findByRole(
+      "region",
+      { name: "Allocation breakdown" },
+      { timeout: 10_000 },
+    );
+    expect(breakdown).toHaveTextContent("86.0%");
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Market value" }),
+    ).toHaveTextContent("Amount hidden");
+
+    const html = document.body.innerHTML;
+    for (const text of [...shown, ...raw]) {
+      expect(html).not.toContain(text);
+    }
+    for (const element of document.body.querySelectorAll("*")) {
+      for (const attribute of element.attributes) {
+        for (const text of [...shown, ...raw]) {
+          expect(attribute.value).not.toContain(text);
+        }
+      }
+    }
   });
 });
