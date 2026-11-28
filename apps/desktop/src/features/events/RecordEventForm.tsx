@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type SubmitEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { markAutofocus } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import {
@@ -23,7 +24,6 @@ import {
   describedBy,
   FormField,
   inputClass,
-  markAutofocus,
   useFieldErrors,
 } from "./form-fields";
 import { PreviewPanel } from "./PreviewPanel";
