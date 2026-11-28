@@ -14,6 +14,9 @@ export function parseScaled(text: string, digits: number): number | null {
     `${whole === "" ? "0" : whole}${padded.slice(0, digits)}`,
   );
   const rounded = Number(padded[digits]) >= 5 ? truncated + 1 : truncated;
+  if (!Number.isSafeInteger(rounded)) {
+    return null;
+  }
   return sign === "-" && rounded !== 0 ? -rounded : rounded;
 }
 
