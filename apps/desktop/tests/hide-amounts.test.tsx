@@ -346,7 +346,7 @@ describe("hide amounts on the live summary page", () => {
     vi.resetAllMocks();
   });
 
-  it("keeps money out of the headline, holdings, dust note and charts", async () => {
+  it("keeps money out of the headline, holdings, dust note, charts, data tables and the jump dialog", async () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
       addEventListener: vi.fn(),
@@ -356,9 +356,31 @@ describe("hide amounts on the live summary page", () => {
     commands.verifyLedger.mockRejectedValue({ kind: "db_unavailable" });
     commands.getValuation.mockResolvedValue(valuation);
     commands.getMarketSettings.mockResolvedValue(marketSettings);
-    commands.refreshMarket.mockResolvedValue(emptyRefresh);
+    commands.refreshMarket.mockResolvedValue({
+      ...emptyRefresh,
+      prices: [
+        {
+          asset: "AAA",
+          outcome: {
+            status: "jump_needs_confirmation",
+            hour: "2026-11-26T03:00:00Z",
+            previous_close: "2500.5",
+            candidate_close: "25005",
+            inserted: 1,
+          },
+          gap_days_filled: null,
+          gap_days_remaining: null,
+        },
+      ],
+    });
+    commands.previewSourceCloses.mockResolvedValue({
+      status: "found",
+      source: "binance",
+      closes: [{ hour: "2026-11-26T03:00:00Z", close: "25005" }],
+    });
     commands.allocationBacktest.mockResolvedValue(backtest("101.2"));
     setAmountsHidden(true);
+    const user = userEvent.setup();
     renderAppAt("/summary");
 
     const breakdown = await screen.findByRole(
@@ -371,6 +393,54 @@ describe("hide amounts on the live summary page", () => {
     expect(
       screen.getByRole("region", { name: "Market value" }),
     ).toHaveTextContent("Amount hidden");
+
+    await screen.findAllByText(/^On Nov 25, 2026/);
+    for (const toggle of screen.getAllByText("Show data table")) {
+      await user.click(toggle);
+    }
+    expect(
+      screen.getByRole("region", { name: "Actual vs target weight (data)" }),
+    ).toHaveTextContent("14.0%");
+    expect(
+      screen.getByRole("region", {
+        name: "Actual vs target over time (data)",
+      }),
+    ).toHaveTextContent("103.50");
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    const jumpDialog = screen.getByRole("dialog", {
+      name: "Check the price of AAA",
+    });
+    expect(
+      await within(jumpDialog).findByRole("region", {
+        name: "Closes from binance",
+      }),
+    ).toHaveTextContent(formatUsd("25005"));
+
+    const names: string[] = [];
+    for (const role of [
+      "button",
+      "dialog",
+      "region",
+      "heading",
+      "img",
+      "cell",
+      "rowheader",
+      "columnheader",
+      "radio",
+    ]) {
+      screen.queryAllByRole(role, {
+        name: (name) => {
+          names.push(name);
+          return true;
+        },
+      });
+    }
+    expect(names.length).toBeGreaterThan(20);
+    for (const name of names) {
+      for (const text of [...shown, ...raw]) {
+        expect(name).not.toContain(text);
+      }
+    }
 
     const html = document.body.innerHTML;
     for (const text of [...shown, ...raw]) {
