@@ -83,6 +83,7 @@ export function rankSlices(entries: WeightEntry[]): Slice[] {
 export interface DraftRow {
   asset: string;
   tenths: number;
+  text?: string;
 }
 
 export function rowsFrom(target: TargetAllocation): DraftRow[] {
