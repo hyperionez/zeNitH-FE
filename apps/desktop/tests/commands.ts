@@ -50,4 +50,26 @@ export const commands = {
   reverseEvent: vi.fn<Commands["reverseEvent"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getValuation: vi.fn<Commands["getValuation"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  refreshMarket: vi.fn<Commands["refreshMarket"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  setCoinId: vi.fn<Commands["setCoinId"]>(() => Promise.reject(notConfigured)),
+  previewSourceCloses: vi.fn<Commands["previewSourceCloses"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  acceptPriceJump: vi.fn<Commands["acceptPriceJump"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getMarketSettings: vi.fn<Commands["getMarketSettings"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  setTargetAllocation: vi.fn<Commands["setTargetAllocation"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  allocationBacktest: vi.fn<Commands["allocationBacktest"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;
