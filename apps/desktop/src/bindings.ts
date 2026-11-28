@@ -420,7 +420,7 @@ export type ValuationDto_Deserialize = {
 	drift: AllocationDriftDto_Deserialize[],
 };
 
-export type  ValuationDto_Serialize = {
+export type ValuationDto_Serialize = {
 	cash: string,
 	cash_weight: string | null,
 	holdings: HoldingDto_Serialize[],
