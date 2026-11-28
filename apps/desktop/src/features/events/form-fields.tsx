@@ -153,7 +153,3 @@ export function FormField({
     </div>
   );
 }
-
-export function markAutofocus(node: HTMLElement | null) {
-  node?.setAttribute("autofocus", "");
-}
