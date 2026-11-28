@@ -24,6 +24,47 @@ export function formatSignedUsd(value: string) {
   });
 }
 
+export function formatPrice(value: string) {
+  return /^\s*-?0*(\.|$)/.test(value)
+    ? formatDecimal(value, {
+        style: "currency",
+        currency: "USD",
+        maximumSignificantDigits: 4,
+      })
+    : formatUsd(value);
+}
+
+export function formatPercent(fraction: string) {
+  return formatDecimal(fraction, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+export function formatSignedPercent(fraction: string) {
+  return formatDecimal(fraction, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
+}
+
+export function formatIndex(value: string) {
+  return formatDecimal(value, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function formatDay(day: string) {
+  return new Intl.DateTimeFormat(locale(), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
 export function formatQuantity(value: string) {
   return formatDecimal(value, { maximumFractionDigits: 8 });
 }
