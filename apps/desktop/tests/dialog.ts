@@ -66,3 +66,10 @@ document.addEventListener("keydown", (event) => {
     top?.requestClose();
   }
 });
+
+export function resetDialogs() {
+  for (const open of openModals.splice(0)) {
+    open.removeAttribute("open");
+    open.removeAttribute(modalMarker);
+  }
+}
