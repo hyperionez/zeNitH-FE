@@ -46,3 +46,25 @@ export function useSaveConnectionSettings({
     },
   };
 }
+
+export const marketSettingsQueryOptions = queryOptions({
+  queryKey: ["market-settings"],
+  queryFn: () => commands.getMarketSettings(),
+});
+
+const rateDependentKeys = [["risk-report"], ["performance-history"]];
+
+export function useSetRiskFreeRate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (percent: string) => commands.setRiskFreeRate(percent),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(marketSettingsQueryOptions.queryKey, settings);
+      return Promise.all(
+        rateDependentKeys.map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
+}

@@ -14,6 +14,7 @@ import {
   useSaveConnectionSettings,
 } from "./api";
 import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
+import { RiskFreeRateForm } from "./RiskFreeRateForm";
 import { ThemeToggle } from "./ThemeToggle";
 
 const languages = [
@@ -171,6 +172,13 @@ export function SettingsPage() {
             ))}
           </fieldset>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-analysis`}
+        title="settings.sections.analysis.title"
+        description="settings.sections.analysis.description"
+      >
+        <RiskFreeRateForm />
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-privacy`}
