@@ -25,6 +25,16 @@ export const commands = {
 	getMarketSettings: (options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("get_market_settings", undefined, options),
 	setTargetAllocation: (target: { [key in string]: string }, options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("set_target_allocation", { target }, options),
 	allocationBacktest: (target: { [key in string]: string }, window: BacktestWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<BacktestDto_Serialize>("allocation_backtest", { target, window }, options),
+	getPerformanceOverview: (options?: InvokeOptions) => __TAURI_INVOKE<PerformanceOverviewDto_Serialize>("get_performance_overview", undefined, options),
+	getAssetMarketStats: (options?: InvokeOptions) => __TAURI_INVOKE<AssetMarketStatsDto_Serialize[]>("get_asset_market_stats", undefined, options),
+	getRebalancePlan: (options?: InvokeOptions) => __TAURI_INVOKE<RebalancePlanDto_Serialize>("get_rebalance_plan", undefined, options),
+	getPriceCoverage: (options?: InvokeOptions) => __TAURI_INVOKE<AssetCoverageDto_Serialize[]>("get_price_coverage", undefined, options),
+	setRiskFreeRate: (percent: string, options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("set_risk_free_rate", { percent }, options),
+	getRiskReport: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<RiskReportDto_Serialize>("get_risk_report", { window }, options),
+	getStressTest: (options?: InvokeOptions) => __TAURI_INVOKE<StressReportDto_Serialize>("get_stress_test", undefined, options),
+	getAssetCorrelations: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<CorrelationReportDto>("get_asset_correlations", { window }, options),
+	getPerformanceHistory: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<PerformanceHistoryDto_Serialize>("get_performance_history", { window }, options),
+	getReturnAttribution: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<ReturnAttributionDto_Serialize>("get_return_attribution", { window }, options),
 };
 
 /* Types */
@@ -44,6 +54,80 @@ export type AllocationDriftDto_Serialize = {
 	drift: string | null,
 };
 
+export type AssetAttributionDto = AssetAttributionDto_Serialize | AssetAttributionDto_Deserialize;
+
+export type AssetAttributionDto_Deserialize = {
+	asset: string,
+	contribution?: string | null,
+};
+
+export type AssetAttributionDto_Serialize = {
+	asset: string,
+	contribution: string | null,
+};
+
+export type AssetCoverageDto = AssetCoverageDto_Serialize | AssetCoverageDto_Deserialize;
+
+export type AssetCoverageDto_Deserialize = {
+	asset: string,
+	held: boolean,
+	targeted: boolean,
+	is_benchmark: boolean,
+	source: PriceRouteDto,
+	coin_id?: string | null,
+	stored_close?: string | null,
+	stored_close_hour?: string | null,
+	first_close_day?: string | null,
+	last_close_day?: string | null,
+	missing_days: number,
+	status: CoverageStatusDto,
+};
+
+export type AssetCoverageDto_Serialize = {
+	asset: string,
+	held: boolean,
+	targeted: boolean,
+	is_benchmark: boolean,
+	source: PriceRouteDto,
+	coin_id: string | null,
+	stored_close: string | null,
+	stored_close_hour: string | null,
+	first_close_day: string | null,
+	last_close_day: string | null,
+	missing_days: number,
+	status: CoverageStatusDto,
+};
+
+export type AssetMarketStatsDto = AssetMarketStatsDto_Serialize | AssetMarketStatsDto_Deserialize;
+
+export type AssetMarketStatsDto_Deserialize = {
+	asset: string,
+	held: boolean,
+	targeted: boolean,
+	is_benchmark: boolean,
+	last_price?: string | null,
+	priced_at?: string | null,
+	change_24h?: string | null,
+	change_7d?: string | null,
+	change_30d?: string | null,
+	pnl_24h_usd?: string | null,
+	pnl_24h_bps?: string | null,
+};
+
+export type AssetMarketStatsDto_Serialize = {
+	asset: string,
+	held: boolean,
+	targeted: boolean,
+	is_benchmark: boolean,
+	last_price: string | null,
+	priced_at: string | null,
+	change_24h: string | null,
+	change_7d: string | null,
+	change_30d: string | null,
+	pnl_24h_usd: string | null,
+	pnl_24h_bps: string | null,
+};
+
 export type AssetRefreshDto = AssetRefreshDto_Serialize | AssetRefreshDto_Deserialize;
 
 export type AssetRefreshDto_Deserialize = {
@@ -58,6 +142,28 @@ export type AssetRefreshDto_Serialize = {
 	outcome: RefreshOutcomeDto_Serialize,
 	gap_days_filled: number | null,
 	gap_days_remaining: number | null,
+};
+
+export type AssetShockDto = AssetShockDto_Serialize | AssetShockDto_Deserialize;
+
+export type AssetShockDto_Deserialize = {
+	asset: string,
+	value: string,
+	weight?: string | null,
+	beta?: string | null,
+	shock?: string | null,
+	impact_usd: string,
+	method: ShockMethodDto,
+};
+
+export type AssetShockDto_Serialize = {
+	asset: string,
+	value: string,
+	weight: string | null,
+	beta: string | null,
+	shock: string | null,
+	impact_usd: string,
+	method: ShockMethodDto,
 };
 
 export type BacktestDto = BacktestDto_Serialize | BacktestDto_Deserialize;
@@ -87,6 +193,36 @@ export type BacktestPointDto_Serialize = {
 };
 
 export type BacktestWindowInput = "days90" | "days365";
+
+export type BenchmarkMetricsDto = BenchmarkMetricsDto_Serialize | BenchmarkMetricsDto_Deserialize;
+
+export type BenchmarkMetricsDto_Deserialize = {
+	asset: string,
+	benchmark_total_return?: string | null,
+	beta?: string | null,
+	correlation?: string | null,
+	jensen_alpha?: string | null,
+	tracking_error?: string | null,
+	information_ratio?: string | null,
+	treynor_ratio?: string | null,
+};
+
+export type BenchmarkMetricsDto_Serialize = {
+	asset: string,
+	benchmark_total_return: string | null,
+	beta: string | null,
+	correlation: string | null,
+	jensen_alpha: string | null,
+	tracking_error: string | null,
+	information_ratio: string | null,
+	treynor_ratio: string | null,
+};
+
+export type CarriedPriceDto = {
+	asset: string,
+	close_day: string,
+	age_days: number,
+};
 
 export type CategoryOutcomeDto = CategoryOutcomeDto_Serialize | CategoryOutcomeDto_Deserialize;
 
@@ -157,6 +293,44 @@ export type ConnectionSettingsInput_Serialize = {
 	database: string,
 	user: string,
 	allow_remote: boolean,
+};
+
+export type CorrelationReportDto = {
+	effective_days: number,
+	through_day: string,
+	assets: string[],
+	values: ((string | null)[])[],
+	observations: number[][],
+};
+
+export type CoverageStatusDto = "ok" | "invalid_symbol" | "no_prices" | "stale" | "gaps";
+
+export type DailyPerformanceDto = DailyPerformanceDto_Serialize | DailyPerformanceDto_Deserialize;
+
+export type DailyPerformanceDto_Deserialize = {
+	day: string,
+	value?: string | null,
+	daily_return?: string | null,
+	partial: boolean,
+};
+
+export type DailyPerformanceDto_Serialize = {
+	day: string,
+	value: string | null,
+	daily_return: string | null,
+	partial: boolean,
+};
+
+export type DrawdownPointDto = DrawdownPointDto_Serialize | DrawdownPointDto_Deserialize;
+
+export type DrawdownPointDto_Deserialize = {
+	day: string,
+	drawdown?: string | null,
+};
+
+export type DrawdownPointDto_Serialize = {
+	day: string,
+	drawdown: string | null,
 };
 
 export type EventDraftInput = EventDraftInput_Serialize | EventDraftInput_Deserialize;
@@ -259,6 +433,34 @@ export type EventPageDto_Serialize = {
 	size: number,
 };
 
+export type ExclusionDto = { reason: "unpriced"; asset: string } | { reason: "short_history"; asset: string; days: number };
+
+export type ForwardRiskDto = ForwardRiskDto_Serialize | ForwardRiskDto_Deserialize;
+
+export type ForwardRiskDto_Deserialize = {
+	first_day: string,
+	excluded_assets: ExclusionDto[],
+	assets: WeightedAssetDto_Deserialize[],
+	metrics: RiskMetricsDto_Deserialize,
+	benchmark?: BenchmarkMetricsDto_Deserialize | null,
+	diversification_ratio?: string | null,
+	herfindahl_index?: string | null,
+	effective_position_count?: string | null,
+	largest_weight?: string | null,
+};
+
+export type ForwardRiskDto_Serialize = {
+	first_day: string,
+	excluded_assets: ExclusionDto[],
+	assets: WeightedAssetDto_Serialize[],
+	metrics: RiskMetricsDto_Serialize,
+	benchmark: BenchmarkMetricsDto_Serialize | null,
+	diversification_ratio: string | null,
+	herfindahl_index: string | null,
+	effective_position_count: string | null,
+	largest_weight: string | null,
+};
+
 export type HealthDto = HealthDto_Serialize | HealthDto_Deserialize;
 
 export type HealthDto_Deserialize = {
@@ -272,6 +474,20 @@ export type HealthDto_Serialize = {
 };
 
 export type HealthStatus = "connected" | "not_configured" | "unreachable";
+
+export type HistogramBinDto = HistogramBinDto_Serialize | HistogramBinDto_Deserialize;
+
+export type HistogramBinDto_Deserialize = {
+	lower?: string | null,
+	upper?: string | null,
+	count: number,
+};
+
+export type HistogramBinDto_Serialize = {
+	lower: string | null,
+	upper: string | null,
+	count: number,
+};
 
 export type HoldingDto = HoldingDto_Serialize | HoldingDto_Deserialize;
 
@@ -321,6 +537,111 @@ export type MarketSettingsDto = {
 	benchmark_asset: string,
 	target_allocation: { [key in string]: string },
 	coin_ids: { [key in string]: string },
+	risk_free_rate_percent: string,
+};
+
+export type MonthlyReturnDto = MonthlyReturnDto_Serialize | MonthlyReturnDto_Deserialize;
+
+export type MonthlyReturnDto_Deserialize = {
+	year: number,
+	month: number,
+	days: number,
+	portfolio?: string | null,
+	benchmark?: string | null,
+};
+
+export type MonthlyReturnDto_Serialize = {
+	year: number,
+	month: number,
+	days: number,
+	portfolio: string | null,
+	benchmark: string | null,
+};
+
+export type PerformanceHistoryDto = PerformanceHistoryDto_Serialize | PerformanceHistoryDto_Deserialize;
+
+export type PerformanceHistoryDto_Deserialize = {
+	through_day: string,
+	benchmark_asset: string,
+	risk_free_rate: string,
+	defined_days: number,
+	partial_days: number,
+	rolling: RollingPointDto_Deserialize[],
+	drawdown: DrawdownPointDto_Deserialize[],
+	monthly: MonthlyReturnDto_Deserialize[],
+	bins: HistogramBinDto_Deserialize[],
+	value_at_risk?: string | null,
+	value_at_risk_bin?: number | null,
+};
+
+export type PerformanceHistoryDto_Serialize = {
+	through_day: string,
+	benchmark_asset: string,
+	risk_free_rate: string,
+	defined_days: number,
+	partial_days: number,
+	rolling: RollingPointDto_Serialize[],
+	drawdown: DrawdownPointDto_Serialize[],
+	monthly: MonthlyReturnDto_Serialize[],
+	bins: HistogramBinDto_Serialize[],
+	value_at_risk: string | null,
+	value_at_risk_bin: number | null,
+};
+
+export type PerformanceOverviewDto = PerformanceOverviewDto_Serialize | PerformanceOverviewDto_Deserialize;
+
+export type PerformanceOverviewDto_Deserialize = {
+	as_of: string,
+	benchmark_asset: string,
+	value_now: string,
+	held_at_cost: string[],
+	periods: PeriodPerformanceDto_Deserialize[],
+	daily: DailyPerformanceDto_Deserialize[],
+};
+
+export type PerformanceOverviewDto_Serialize = {
+	as_of: string,
+	benchmark_asset: string,
+	value_now: string,
+	held_at_cost: string[],
+	periods: PeriodPerformanceDto_Serialize[],
+	daily: DailyPerformanceDto_Serialize[],
+};
+
+export type PerformancePeriodDto = "day" | "week" | "month" | "quarter" | "year_to_date" | "year" | "since_inception";
+
+export type PeriodPerformanceDto = PeriodPerformanceDto_Serialize | PeriodPerformanceDto_Deserialize;
+
+export type PeriodPerformanceDto_Deserialize = {
+	period: PerformancePeriodDto,
+	start: string,
+	starts_at_inception: boolean,
+	start_value?: string | null,
+	change_usd?: string | null,
+	change_ratio?: string | null,
+	net_flow_usd?: string | null,
+	time_weighted_return?: string | null,
+	benchmark_return?: string | null,
+	excess_return?: string | null,
+	partial: boolean,
+	held_at_cost: string[],
+	carried_prices: CarriedPriceDto[],
+};
+
+export type PeriodPerformanceDto_Serialize = {
+	period: PerformancePeriodDto,
+	start: string,
+	starts_at_inception: boolean,
+	start_value: string | null,
+	change_usd: string | null,
+	change_ratio: string | null,
+	net_flow_usd: string | null,
+	time_weighted_return: string | null,
+	benchmark_return: string | null,
+	excess_return: string | null,
+	partial: boolean,
+	held_at_cost: string[],
+	carried_prices: CarriedPriceDto[],
 };
 
 export type PositionDeltaDto = {
@@ -361,6 +682,60 @@ export type PreviewDto_Serialize = {
 
 export type PriceFailureDto = "rate_limited" | "network" | "status" | "malformed" | "rejected" | "store" | "other";
 
+export type PriceRouteDto = "binance" | "coingecko";
+
+export type RebalanceLegDto = RebalanceLegDto_Serialize | RebalanceLegDto_Deserialize;
+
+export type RebalanceLegDto_Deserialize = {
+	asset: string,
+	price?: string | null,
+	priced_at?: string | null,
+	stale: boolean,
+	current_value?: string | null,
+	current_weight?: string | null,
+	target_weight: string,
+	target_value?: string | null,
+	value_delta?: string | null,
+	quantity_delta?: string | null,
+	skipped?: RebalanceSkipDto | null,
+	scaled_to_cash: boolean,
+};
+
+export type RebalanceLegDto_Serialize = {
+	asset: string,
+	price: string | null,
+	priced_at: string | null,
+	stale: boolean,
+	current_value: string | null,
+	current_weight: string | null,
+	target_weight: string,
+	target_value: string | null,
+	value_delta: string | null,
+	quantity_delta: string | null,
+	skipped: RebalanceSkipDto | null,
+	scaled_to_cash: boolean,
+};
+
+export type RebalancePlanDto = RebalancePlanDto_Serialize | RebalancePlanDto_Deserialize;
+
+export type RebalancePlanDto_Deserialize = {
+	priced_value: string,
+	legs: RebalanceLegDto_Deserialize[],
+	cash_after: string,
+	cash_short: boolean,
+	unpriced_assets: string[],
+};
+
+export type RebalancePlanDto_Serialize = {
+	priced_value: string,
+	legs: RebalanceLegDto_Serialize[],
+	cash_after: string,
+	cash_short: boolean,
+	unpriced_assets: string[],
+};
+
+export type RebalanceSkipDto = "unpriced" | "below_threshold";
+
 export type RefreshOutcomeDto = RefreshOutcomeDto_Serialize | RefreshOutcomeDto_Deserialize;
 
 export type RefreshOutcomeDto_Deserialize = { status: "stored"; source: string; requested_from: string; requested_to: string; inserted: number } | { status: "up_to_date" } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] } | { status: "jump_needs_confirmation"; hour: string; previous_close: string; candidate_close: string; inserted: number } | { status: "failed"; failure: PriceFailureDto; http_status?: number | null; retryable: boolean };
@@ -369,12 +744,152 @@ export type RefreshOutcomeDto_Serialize = { status: "stored"; source: string; re
 
 export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format";
 
+export type ReturnAttributionDto = ReturnAttributionDto_Serialize | ReturnAttributionDto_Deserialize;
+
+export type ReturnAttributionDto_Deserialize = {
+	through_day: string,
+	defined_days: number,
+	assets: AssetAttributionDto_Deserialize[],
+	time_weighted_return?: string | null,
+	residual_trading_and_events?: string | null,
+	residual_compounding?: string | null,
+};
+
+export type ReturnAttributionDto_Serialize = {
+	through_day: string,
+	defined_days: number,
+	assets: AssetAttributionDto_Serialize[],
+	time_weighted_return: string | null,
+	residual_trading_and_events: string | null,
+	residual_compounding: string | null,
+};
+
+export type RiskMetricsDto = RiskMetricsDto_Serialize | RiskMetricsDto_Deserialize;
+
+export type RiskMetricsDto_Deserialize = {
+	days: number,
+	total_return?: string | null,
+	annualized_return?: string | null,
+	annualized_volatility?: string | null,
+	max_drawdown?: string | null,
+	sharpe_ratio?: string | null,
+	sortino_ratio?: string | null,
+	calmar_ratio?: string | null,
+	value_at_risk?: string | null,
+	conditional_value_at_risk?: string | null,
+	best_day?: string | null,
+	worst_day?: string | null,
+	positive_day_ratio?: string | null,
+};
+
+export type RiskMetricsDto_Serialize = {
+	days: number,
+	total_return: string | null,
+	annualized_return: string | null,
+	annualized_volatility: string | null,
+	max_drawdown: string | null,
+	sharpe_ratio: string | null,
+	sortino_ratio: string | null,
+	calmar_ratio: string | null,
+	value_at_risk: string | null,
+	conditional_value_at_risk: string | null,
+	best_day: string | null,
+	worst_day: string | null,
+	positive_day_ratio: string | null,
+};
+
+export type RiskReportDto = RiskReportDto_Serialize | RiskReportDto_Deserialize;
+
+export type RiskReportDto_Deserialize = {
+	through_day: string,
+	risk_free_rate: string,
+	benchmark_asset: string,
+	forward?: ForwardRiskDto_Deserialize | null,
+	forward_undefined?: UndefinedReasonDto | null,
+	historical_days: number,
+	historical_partial_days: number,
+	historical?: RiskMetricsDto_Deserialize | null,
+	historical_benchmark?: BenchmarkMetricsDto_Deserialize | null,
+};
+
+export type RiskReportDto_Serialize = {
+	through_day: string,
+	risk_free_rate: string,
+	benchmark_asset: string,
+	forward: ForwardRiskDto_Serialize | null,
+	forward_undefined: UndefinedReasonDto | null,
+	historical_days: number,
+	historical_partial_days: number,
+	historical: RiskMetricsDto_Serialize | null,
+	historical_benchmark: BenchmarkMetricsDto_Serialize | null,
+};
+
+export type RiskWindowInput = "days30" | "days90" | "days365" | "since_inception";
+
+export type RollingPointDto = RollingPointDto_Serialize | RollingPointDto_Deserialize;
+
+export type RollingPointDto_Deserialize = {
+	day: string,
+	annualized_volatility?: string | null,
+	sharpe_ratio?: string | null,
+};
+
+export type RollingPointDto_Serialize = {
+	day: string,
+	annualized_volatility: string | null,
+	sharpe_ratio: string | null,
+};
+
+export type ShockMethodDto = "benchmark" | "beta" | "assumed_beta_one" | "fixed" | "historical" | "beta_proxy" | "stable";
+
 export type SourceCloseDto = {
 	hour: string,
 	close: string,
 };
 
 export type SourcePreviewDto = { status: "found"; source: string; closes: SourceCloseDto[] } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] };
+
+export type StressReportDto = StressReportDto_Serialize | StressReportDto_Deserialize;
+
+export type StressReportDto_Deserialize = {
+	through_day: string,
+	benchmark_asset: string,
+	priced_value: string,
+	unpriced_assets: string[],
+	scenarios: StressResultDto_Deserialize[],
+	historical_replay?: StressResultDto_Deserialize | null,
+};
+
+export type StressReportDto_Serialize = {
+	through_day: string,
+	benchmark_asset: string,
+	priced_value: string,
+	unpriced_assets: string[],
+	scenarios: StressResultDto_Serialize[],
+	historical_replay: StressResultDto_Serialize | null,
+};
+
+export type StressResultDto = StressResultDto_Serialize | StressResultDto_Deserialize;
+
+export type StressResultDto_Deserialize = {
+	scenario: StressScenarioDto_Deserialize,
+	impact_usd: string,
+	impact_ratio?: string | null,
+	assets: AssetShockDto_Deserialize[],
+};
+
+export type StressResultDto_Serialize = {
+	scenario: StressScenarioDto_Serialize,
+	impact_usd: string,
+	impact_ratio: string | null,
+	assets: AssetShockDto_Serialize[],
+};
+
+export type StressScenarioDto = StressScenarioDto_Serialize | StressScenarioDto_Deserialize;
+
+export type StressScenarioDto_Deserialize = { kind: "benchmark_shock"; benchmark_shock?: string | null } | { kind: "benchmark_and_altcoin_shock"; benchmark_shock?: string | null; altcoin_shock?: string | null } | { kind: "historical_replay"; first_day: string; last_day: string; benchmark_return?: string | null };
+
+export type StressScenarioDto_Serialize = { kind: "benchmark_shock"; benchmark_shock: string | null } | { kind: "benchmark_and_altcoin_shock"; benchmark_shock: string | null; altcoin_shock: string | null } | { kind: "historical_replay"; first_day: string; last_day: string; benchmark_return: string | null };
 
 export type SummaryDeltaDto = {
 	cash: string,
@@ -405,6 +920,8 @@ export type SummaryDto_Serialize = {
 	head_chain_hash: string | null,
 };
 
+export type UndefinedReasonDto = "no_history" | "first_day" | "zero_prior_value" | "prior_day_undefined" | "missing_price" | "replay_failed" | "arithmetic_overflow" | "gap" | "empty_portfolio" | "not_computable";
+
 export type ValuationDto = ValuationDto_Serialize | ValuationDto_Deserialize;
 
 export type ValuationDto_Deserialize = {
@@ -417,6 +934,11 @@ export type ValuationDto_Deserialize = {
 	is_partial: boolean,
 	dust_count: number,
 	dust_value: string,
+	realized_pnl: string,
+	unrealized_pnl: string,
+	unrealized_pnl_ratio?: string | null,
+	priced_cost: string,
+	unpriced_cost: string,
 	drift: AllocationDriftDto_Deserialize[],
 };
 
@@ -430,6 +952,11 @@ export type ValuationDto_Serialize = {
 	is_partial: boolean,
 	dust_count: number,
 	dust_value: string,
+	realized_pnl: string,
+	unrealized_pnl: string,
+	unrealized_pnl_ratio: string | null,
+	priced_cost: string,
+	unpriced_cost: string,
 	drift: AllocationDriftDto_Serialize[],
 };
 
@@ -454,3 +981,17 @@ export type VerificationDto_Serialize = {
 };
 
 export type VerificationStatus = "ok" | "tampered";
+
+export type WeightedAssetDto = WeightedAssetDto_Serialize | WeightedAssetDto_Deserialize;
+
+export type WeightedAssetDto_Deserialize = {
+	asset: string,
+	weight: string,
+	risk_contribution?: string | null,
+};
+
+export type WeightedAssetDto_Serialize = {
+	asset: string,
+	weight: string,
+	risk_contribution: string | null,
+};

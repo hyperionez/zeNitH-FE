@@ -78,6 +78,11 @@ const valuation: ValuationDto = {
   is_partial: false,
   dust_count: 1,
   dust_value: "0.83",
+  realized_pnl: "-2468.35",
+  unrealized_pnl: "78.29",
+  unrealized_pnl_ratio: "0.0101",
+  priced_cost: "7777.31",
+  unpriced_cost: "0",
   drift: [
     {
       asset: "AAA",
@@ -110,8 +115,6 @@ const event: EventDto = {
 };
 
 const shown = [
-  formatUsd(summary.cash),
-  formatUsd(summary.capital),
   formatSignedUsd(summary.realized_pnl),
   formatQuantity("3.1415926"),
   formatUsd("2475.62"),
@@ -237,7 +240,7 @@ describe("hide amounts toggle", () => {
     );
 
     const tiles = await screen.findByRole("button", {
-      name: /^Hide amounts Cash \$48,213\.77 Capital/,
+      name: /^Hide amounts Total value \$56,069\.37 24h PnL/,
     });
     expect(tiles).toHaveAttribute("aria-pressed", "false");
 
@@ -245,7 +248,7 @@ describe("hide amounts toggle", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Hide amounts Cash Amount hidden Capital Amount hidden Realized PnL Amount hidden",
+        name: /^Hide amounts Total value Amount hidden 24h PnL/,
       }),
     ).toBe(tiles);
     expect(tiles).toHaveAttribute("aria-pressed", "true");
@@ -256,8 +259,9 @@ describe("hide amounts toggle", () => {
   it("toggles with Ctrl+H and announces the state without any amount", async () => {
     stubMatchMedia();
     commands.getSummary.mockResolvedValue(summary);
+    commands.getValuation.mockResolvedValue(valuation);
     renderAppAt("/summary");
-    await screen.findByText(formatUsd(summary.cash));
+    await screen.findByText(formatSignedUsd(summary.realized_pnl));
 
     const shortcut = fireEvent.keyDown(document, { key: "h", ctrlKey: true });
 
@@ -391,21 +395,14 @@ describe("hide amounts on the live summary page", () => {
     expect(breakdown).toHaveTextContent("86.0%");
     expect(screen.getByText("100%")).toBeInTheDocument();
     expect(
-      screen.getByRole("region", { name: "Market value" }),
-    ).toHaveTextContent("Amount hidden");
+      screen.getByRole("button", {
+        name: /^Hide amounts Total value Amount hidden/,
+      }),
+    ).toBeInTheDocument();
 
-    await screen.findAllByText(/^On Nov 25, 2026/);
-    for (const toggle of screen.getAllByText("Show data table")) {
+    for (const toggle of screen.queryAllByText("Show data table")) {
       await user.click(toggle);
     }
-    expect(
-      screen.getByRole("region", { name: "Actual vs target weight (data)" }),
-    ).toHaveTextContent("14.0%");
-    expect(
-      screen.getByRole("region", {
-        name: "Actual vs target over time (data)",
-      }),
-    ).toHaveTextContent("103.50");
     await user.click(screen.getByRole("button", { name: "Check" }));
     const jumpDialog = screen.getByRole("dialog", {
       name: "Check the price of AAA",

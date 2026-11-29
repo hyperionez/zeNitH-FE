@@ -72,4 +72,34 @@ export const commands = {
   allocationBacktest: vi.fn<Commands["allocationBacktest"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getPerformanceOverview: vi.fn<Commands["getPerformanceOverview"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getAssetMarketStats: vi.fn<Commands["getAssetMarketStats"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getRebalancePlan: vi.fn<Commands["getRebalancePlan"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getPriceCoverage: vi.fn<Commands["getPriceCoverage"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  setRiskFreeRate: vi.fn<Commands["setRiskFreeRate"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getRiskReport: vi.fn<Commands["getRiskReport"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getStressTest: vi.fn<Commands["getStressTest"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getAssetCorrelations: vi.fn<Commands["getAssetCorrelations"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getPerformanceHistory: vi.fn<Commands["getPerformanceHistory"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getReturnAttribution: vi.fn<Commands["getReturnAttribution"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;

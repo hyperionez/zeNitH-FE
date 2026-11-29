@@ -10,7 +10,6 @@ import {
 } from "recharts";
 import { formatDay, formatIndex } from "@/lib/format";
 import { useMotionAllowed } from "@/lib/motion";
-import type { IndexRow } from "./allocation";
 import {
   ChartLegend,
   ChartTooltip,
@@ -18,6 +17,35 @@ import {
   Swatch,
   tooltipRow,
 } from "./charts";
+
+export type IndexRow = { day: string } & Partial<Record<string, string | null>>;
+
+interface BacktestPoints {
+  points: {
+    day: string;
+    target_index: string | null;
+    actual_index: string | null;
+  }[];
+}
+
+export function mergeBacktests(
+  sources: { key: string; backtest?: BacktestPoints; actual?: boolean }[],
+): IndexRow[] {
+  const days = new Map<string, IndexRow>();
+  for (const { key, backtest, actual } of sources) {
+    for (const point of backtest?.points ?? []) {
+      const row = days.get(point.day) ?? { day: point.day };
+      row[key] = point.target_index;
+      if (actual === true) {
+        row.actual = point.actual_index;
+      }
+      days.set(point.day, row);
+    }
+  }
+  return [...days.values()].sort((left, right) =>
+    left.day < right.day ? -1 : left.day > right.day ? 1 : 0,
+  );
+}
 
 export interface IndexSeries {
   key: string;

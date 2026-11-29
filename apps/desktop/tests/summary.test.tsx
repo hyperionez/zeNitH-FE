@@ -100,7 +100,7 @@ describe("SummaryView", () => {
       />,
     );
 
-    expect(await screen.findByText("−$12.25")).toHaveClass("text-loss");
+    expect(await screen.findByText("−$2,468.35")).toHaveClass("text-loss");
     expect(screen.getByText("#7")).toBeInTheDocument();
     expect(screen.getByText("012345…cdef")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Chain broken at #5");
@@ -133,17 +133,32 @@ describe("SummaryView", () => {
 });
 
 describe("SummaryView market value", () => {
-  it("leads with the market value and keeps the capital row", async () => {
-    renderWithRouter(<SummaryView {...loaded} />);
+  it("leads with the priced value until the overview counts unpriced assets at cost", async () => {
+    const { rerender } = render(<SummaryView {...loaded} />);
 
-    const headline = await screen.findByRole("region", {
-      name: "Market value",
+    const kpis = await screen.findByRole("button", {
+      name: /^Hide amounts Total value \$117,588\.82/,
     });
-    expect(headline).toHaveTextContent("$117,588.82");
-    expect(headline).toHaveTextContent("Partial: 1 asset has no price yet");
-    expect(
-      screen.getByRole("button", { name: /^Hide amounts Cash \$48,213\.77/ }),
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(kpis).toHaveTextContent("Partial: 1 asset has no price yet");
+    expect(kpis).toHaveAttribute("aria-pressed", "false");
+    expect(kpis).toHaveTextContent("Unrealized PnL +$58,456.15+536.5% of cost");
+    expect(kpis).toHaveTextContent("Realized PnL −$2,468.35");
+
+    rerender(
+      <SummaryView
+        {...loaded}
+        performance={{
+          as_of: "2026-11-26T03:00:00Z",
+          benchmark_asset: "BTC",
+          value_now: "117628.82",
+          held_at_cost: ["CCC"],
+          periods: [],
+          daily: [],
+        }}
+      />,
+    );
+    expect(kpis).toHaveTextContent("$117,628.82");
+    expect(kpis).toHaveTextContent("1 unpriced asset counted at cost");
   });
 
   it("uses the total value when every asset is priced", async () => {
@@ -162,11 +177,10 @@ describe("SummaryView market value", () => {
       />,
     );
 
-    const headline = await screen.findByRole("region", {
-      name: "Market value",
+    const kpis = await screen.findByRole("button", {
+      name: /^Hide amounts Total value \$117,600\.11/,
     });
-    expect(headline).toHaveTextContent("$117,600.11");
-    expect(headline).not.toHaveTextContent("Partial");
+    expect(kpis).not.toHaveTextContent("Partial");
   });
 
   it("shows a skeleton while the valuation loads", async () => {
@@ -179,9 +193,7 @@ describe("SummaryView market value", () => {
       "status",
     );
     expect(screen.queryByRole("region", { name: "Holdings" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: /^Hide amounts Cash/ }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Hide amounts/ })).toBeNull();
   });
 });
 

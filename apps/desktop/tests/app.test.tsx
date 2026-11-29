@@ -127,7 +127,7 @@ describe("language switch", () => {
     await user.click(await screen.findByRole("radio", { name: "English" }));
 
     expect(
-      await screen.findByRole("link", { name: "Summary" }),
+      await screen.findByRole("link", { name: "Overview" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: "Primary" }),

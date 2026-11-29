@@ -1,7 +1,7 @@
 {
   "nav": {
     "label": "Primary",
-    "summary": "Summary",
+    "summary": "Overview",
     "events": "Events",
     "risk": "Risk",
     "settings": "Settings"
@@ -11,14 +11,13 @@
   },
   "page": {
     "summary": {
-      "title": "Summary"
+      "title": "Overview"
     },
     "events": {
       "title": "Events"
     },
     "risk": {
-      "title": "Risk",
-      "placeholder": "Portfolio risk metrics will appear here."
+      "title": "Risk"
     },
     "settings": {
       "title": "Settings"
@@ -107,7 +106,18 @@
       },
       "about": {
         "description": "The app version that is running."
+      },
+      "analysis": {
+        "title": "Analysis",
+        "description": "Assumptions used by the risk metrics."
       }
+    },
+    "riskFree": {
+      "label": "Risk-free rate (% per year)",
+      "hint": "Used for Sharpe, Sortino and alpha. Default 0.",
+      "save": "Save",
+      "saved": "Risk-free rate saved",
+      "invalid": "Enter a percentage between −100 and 100 with at most 6 decimals."
     }
   },
   "pagination": {
@@ -303,10 +313,16 @@
     "kpi": {
       "cash": "Cash",
       "capital": "Capital",
-      "realizedPnl": "Realized PnL"
+      "realizedPnl": "Realized PnL",
+      "totalValue": "Total value",
+      "pnl24h": "24h PnL",
+      "unrealizedPnl": "Unrealized PnL",
+      "atCost_one": "{{count}} unpriced asset counted at cost",
+      "atCost_other": "{{count}} unpriced assets counted at cost",
+      "returnOnly": "Return only: deposits or withdrawals in the last 24h",
+      "ofCost": "{{ratio}} of cost"
     },
     "headline": {
-      "marketValue": "Market value",
       "partial_one": "Partial: {{count}} asset has no price yet",
       "partial_other": "Partial: {{count}} assets have no price yet"
     },
@@ -344,7 +360,6 @@
       "chooseCoin": "Choose coin",
       "coinIdTitle": "Choose the coin for {{asset}}",
       "coinIdBody": "Several coins share this symbol. Pick the one you hold so its price can be tracked.",
-      "noCandidates": "No matching coins were found.",
       "saveCoin": "Save",
       "saveFailed": "The choice could not be saved. Try again.",
       "jump": "The price of {{asset}} jumped sharply, please check",
@@ -358,7 +373,9 @@
       "sourceCloses": "Closes from {{source}}",
       "keep": "Leave it",
       "accept": "Accept this price",
-      "acceptFailed": "The price could not be accepted. Try again."
+      "acceptFailed": "The price could not be accepted. Try again.",
+      "manualLabel": "CoinGecko coin id",
+      "manualHint": "No match was suggested. Enter the id from the coin's CoinGecko page URL, for example lighter."
     },
     "allocation": {
       "title": "Allocation",
@@ -441,6 +458,85 @@
       "checkedAt": "Checked",
       "reverify": "Verify again",
       "verifying": "Verifying…"
+    },
+    "performance": {
+      "title": "Performance",
+      "period": "Period",
+      "periods": {
+        "day": "24H",
+        "week": "7D",
+        "month": "30D",
+        "quarter": "90D",
+        "year_to_date": "YTD",
+        "year": "1Y",
+        "since_inception": "All"
+      },
+      "portfolio": "Portfolio (time-weighted)",
+      "benchmark": "{{asset}}",
+      "excess": "Excess vs {{asset}}",
+      "chartTitle": "Daily portfolio return",
+      "summary": "Daily portfolio return over {{days}} days.",
+      "noData": "Not enough history for this period yet.",
+      "partialDays_one": "{{count}} day is partial: some prices were missing or carried over.",
+      "partialDays_other": "{{count}} days are partial: some prices were missing or carried over.",
+      "partialPeriod": "Partly estimated: {{assets}} valued at cost or with an older price.",
+      "fullDay": "Full day",
+      "partialDay": "Partial day",
+      "day": "Day",
+      "return": "Return",
+      "coverage": "Coverage"
+    },
+    "movers": {
+      "title": "Top movers (24h)",
+      "gainers": "Gainers",
+      "losers": "Losers",
+      "empty": "No 24h price changes for held assets yet.",
+      "pnl": "24h PnL"
+    },
+    "rebalance": {
+      "title": "Rebalance",
+      "trades": "Trades",
+      "buys": "Buys",
+      "sells": "Sells",
+      "cashAfter": "Cash after",
+      "cashShort": "Not enough cash: buys were scaled down.",
+      "noTarget": "Set a target allocation to see a rebalance plan.",
+      "view": "View trades",
+      "dialogTitle": "Rebalance plan",
+      "dialogBody": "Suggested trades to reach the target. Nothing is executed here.",
+      "buy": "Buy",
+      "sell": "Sell",
+      "asset": "Asset",
+      "action": "Action",
+      "value": "Value",
+      "quantity": "Quantity",
+      "weight": "Weight now → target",
+      "skipped": "Skipped",
+      "unpriced": "No price",
+      "below_threshold": "Too small",
+      "close": "Close",
+      "caption": "Suggested trades"
+    },
+    "quality": {
+      "title": "Data quality",
+      "allGood": "Prices are complete for every held and targeted asset.",
+      "source": "Source",
+      "token": "Token",
+      "binance": "Binance",
+      "coingecko": "CoinGecko",
+      "noCoinId": "Not set",
+      "invalid_symbol": "Symbol cannot be priced",
+      "no_prices": "No prices yet",
+      "stale": "Price is out of date",
+      "gaps_one": "{{count}} day missing",
+      "gaps_other": "{{count}} days missing",
+      "lastClose": "Last close {{price}} at {{time}}",
+      "fix": "Fix"
+    },
+    "intel": {
+      "title": "Market intelligence",
+      "soon": "Coming soon",
+      "body": "News, sentiment and on-chain signals for your assets will appear here."
     }
   },
   "notifications": {
@@ -457,5 +553,110 @@
     "cleared_other": "{{count}} cleared.",
     "undo": "Undo",
     "empty": "No notifications. You're all caught up."
+  },
+  "risk": {
+    "tabs": {
+      "label": "Risk views",
+      "forward": "Forward risk",
+      "history": "Historical performance"
+    },
+    "window": {
+      "legend": "Window",
+      "days30": "30D",
+      "days90": "90D",
+      "days365": "1Y",
+      "since_inception": "All"
+    },
+    "metrics": {
+      "valueAtRisk": "Value at Risk (1 day)",
+      "valueAtRiskHint": "Daily loss exceeded on only 5% of days",
+      "expectedShortfall": "Expected shortfall",
+      "volatility": "Volatility (annual)",
+      "beta": "Beta vs {{asset}}",
+      "sharpe": "Sharpe ratio",
+      "sortino": "Sortino ratio",
+      "maxDrawdown": "Max drawdown",
+      "totalReturn": "Total return",
+      "annualizedReturn": "Annualized return",
+      "bestDay": "Best day",
+      "worstDay": "Worst day",
+      "positiveDays": "Positive days",
+      "alpha": "Alpha vs {{asset}}",
+      "trackingError": "Tracking error"
+    },
+    "forward": {
+      "title": "Risk of the current portfolio",
+      "description": "Current weights replayed over the window. Assets without prices or with too little history are left out.",
+      "undefined": "Not enough price history to measure the risk of the current portfolio.",
+      "excludedUnpriced": "{{asset}} is left out: no price.",
+      "excludedShort_one": "{{asset}} is left out: only {{count}} day of history.",
+      "excludedShort_other": "{{asset}} is left out: only {{count}} days of history.",
+      "contributionTitle": "Risk contribution per asset",
+      "asset": "Asset",
+      "weight": "Weight",
+      "contribution": "Share of risk",
+      "effectivePositions": "Effective positions",
+      "largestWeight": "Largest weight",
+      "herfindahl": "Concentration (HHI)",
+      "diversification": "Diversification ratio",
+      "smallPositions_one": "{{count}} position under 0.05% is not listed.",
+      "smallPositions_other": "{{count}} positions under 0.05% are not listed."
+    },
+    "stress": {
+      "sectionTitle": "Stress scenarios",
+      "description": "Estimated loss if the market moves sharply, from the beta of each asset.",
+      "title": "Stress test results",
+      "scenario": "Scenario",
+      "impact": "Impact",
+      "impactRatio": "Impact %",
+      "benchmarkShock": "{{asset}} {{shock}}",
+      "combinedShock": "{{asset}} {{shock}}, altcoins {{altcoin}}",
+      "historicalReplay": "Worst {{asset}} week ({{from}} – {{to}}, {{shock}})",
+      "unpriced": "Not included because they have no price: {{assets}}."
+    },
+    "correlation": {
+      "sectionTitle": "Correlation",
+      "description": "How the 10 largest positions and the benchmark move together. 1 = always together, −1 = always opposite.",
+      "title": "Correlation matrix",
+      "summary_one": "Based on {{count}} day with prices for every pair.",
+      "summary_other": "Based on up to {{count}} days with prices for every pair.",
+      "notEnough": "At least two assets with price history are needed."
+    },
+    "history": {
+      "title": "Performance over the window",
+      "description": "What the portfolio actually did, including trades and deposits, measured time-weighted.",
+      "partialDays_one": "{{count}} day uses carried or cost-based prices.",
+      "partialDays_other": "{{count}} days use carried or cost-based prices.",
+      "noData": "Not enough history for this window.",
+      "chartsTitle": "Volatility, drawdown and returns",
+      "rollingTitle": "Rolling volatility",
+      "rollingSummary": "Annualized volatility over the previous 30 days.",
+      "drawdownTitle": "Drawdown",
+      "drawdownSummary": "Distance below the previous high.",
+      "drawdown": "Drawdown",
+      "day": "Day",
+      "monthlyTitle": "Monthly return vs {{asset}}",
+      "month": "Month",
+      "portfolio": "Portfolio",
+      "histogramTitle": "Daily return distribution",
+      "histogramSummary_one": "{{count}} day. Value at Risk: {{valueAtRisk}}.",
+      "histogramSummary_other": "{{count}} days. Value at Risk: {{valueAtRisk}}.",
+      "binDays": "Days",
+      "binRange": "Daily return",
+      "binCount_one": "{{count}} day",
+      "binCount_other": "{{count}} days",
+      "allocationTitle": "Allocation over time",
+      "valueAtRiskLine": "Value at Risk"
+    },
+    "attribution": {
+      "sectionTitle": "Return attribution",
+      "description": "Which assets made the return, plus the effect of trades and compounding.",
+      "title": "Contribution to return",
+      "source": "Source",
+      "contribution": "Contribution",
+      "trading": "Trades and deposits",
+      "compounding": "Compounding",
+      "total": "Time-weighted return"
+    }
   }
 }

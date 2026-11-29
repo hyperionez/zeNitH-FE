@@ -16,7 +16,12 @@ import {
   type Slice,
 } from "./allocation";
 import { categoryOf } from "./CategoryBadge";
-import { ChartTooltip, SegmentedChoice, Swatch, tooltipRow } from "./charts";
+import {
+  ChartTooltip,
+  SegmentedChoice,
+  Swatch,
+  tooltipRow,
+} from "@/components/charts";
 import type { ValuationDto } from "./types";
 
 type GroupBy = "asset" | "category";

@@ -8,6 +8,8 @@ import { commands, type BacktestWindowInput } from "@/bindings";
 
 export type {
   AllocationDriftDto_Serialize as AllocationDriftDto,
+  AssetCoverageDto_Serialize as AssetCoverageDto,
+  AssetMarketStatsDto_Serialize as AssetMarketStatsDto,
   AssetRefreshDto_Serialize as AssetRefreshDto,
   BacktestDto_Serialize as BacktestDto,
   BacktestPointDto_Serialize as BacktestPointDto,
@@ -18,8 +20,13 @@ export type {
   HoldingDto_Serialize as HoldingDto,
   MarketRefreshDto_Serialize as MarketRefreshDto,
   MarketSettingsDto,
+  PerformanceOverviewDto_Serialize as PerformanceOverviewDto,
+  PerformancePeriodDto,
+  PeriodPerformanceDto_Serialize as PeriodPerformanceDto,
   PositionDto_Serialize as PositionDto,
   PriceFailureDto,
+  RebalanceLegDto_Serialize as RebalanceLegDto,
+  RebalancePlanDto_Serialize as RebalancePlanDto,
   RefreshOutcomeDto_Serialize as RefreshOutcomeDto,
   SourceCloseDto,
   SourcePreviewDto,
@@ -47,6 +54,30 @@ export const valuationQueryOptions = queryOptions({
   queryFn: () => commands.getValuation(),
   refetchInterval: 10_000,
   refetchIntervalInBackground: false,
+});
+
+export const performanceOverviewQueryOptions = queryOptions({
+  queryKey: ["performance-overview"],
+  queryFn: () => commands.getPerformanceOverview(),
+  refetchInterval: 10_000,
+  refetchIntervalInBackground: false,
+});
+
+export const assetMarketStatsQueryOptions = queryOptions({
+  queryKey: ["asset-market-stats"],
+  queryFn: () => commands.getAssetMarketStats(),
+  refetchInterval: 10_000,
+  refetchIntervalInBackground: false,
+});
+
+export const rebalancePlanQueryOptions = queryOptions({
+  queryKey: ["rebalance-plan"],
+  queryFn: () => commands.getRebalancePlan(),
+});
+
+export const priceCoverageQueryOptions = queryOptions({
+  queryKey: ["price-coverage"],
+  queryFn: () => commands.getPriceCoverage(),
 });
 
 export const marketSettingsQueryOptions = queryOptions({
@@ -79,6 +110,15 @@ const marketQueryKeys = [
   ["valuation"],
   ["market-settings"],
   ["allocation-backtest"],
+  ["performance-overview"],
+  ["asset-market-stats"],
+  ["rebalance-plan"],
+  ["price-coverage"],
+  ["risk-report"],
+  ["stress-test"],
+  ["asset-correlations"],
+  ["performance-history"],
+  ["return-attribution"],
 ];
 
 export function invalidateMarket(queryClient: QueryClient) {

@@ -1,8 +1,20 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TooltipContentProps } from "recharts";
-import { TableRegion } from "@/components/TableRegion";
-import type { BacktestWindowInput } from "./types";
+import { TableRegion } from "./TableRegion";
+
+export const seriesColors = [
+  "var(--series-1)",
+  "var(--series-2)",
+  "var(--series-3)",
+  "var(--series-4)",
+  "var(--series-5)",
+  "var(--series-6)",
+  "var(--series-7)",
+];
+export const restColor = "var(--series-other)";
+
+export type BacktestSpan = "days90" | "days365";
 
 export function SegmentedChoice<T extends string>({
   legend,
@@ -47,8 +59,8 @@ export function WindowChoice({
   value,
   onChange,
 }: {
-  value: BacktestWindowInput;
-  onChange: (next: BacktestWindowInput) => void;
+  value: BacktestSpan;
+  onChange: (next: BacktestSpan) => void;
 }) {
   const { t } = useTranslation();
   return (

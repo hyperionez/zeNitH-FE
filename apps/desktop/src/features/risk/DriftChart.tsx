@@ -11,15 +11,15 @@ import {
 } from "recharts";
 import { formatPercent, formatSignedPercent } from "@/lib/format";
 import { useMotionAllowed } from "@/lib/motion";
-import { seriesColors } from "./allocation";
 import {
   ChartLegend,
   ChartTooltip,
   DataDetails,
   Swatch,
   tooltipRow,
-} from "./charts";
-import type { AllocationDriftDto } from "./types";
+  seriesColors,
+} from "@/components/charts";
+import type { AllocationDriftDto } from "./api";
 
 const actualColor = seriesColors[0];
 const targetColor = seriesColors[1];

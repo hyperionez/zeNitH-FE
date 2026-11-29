@@ -74,6 +74,11 @@ export const marketValuation: ValuationDto = {
   is_partial: true,
   dust_count: 2,
   dust_value: "1.37",
+  realized_pnl: "-2468.35",
+  unrealized_pnl: "58456.15",
+  unrealized_pnl_ratio: "5.3651",
+  priced_cost: "10918.9",
+  unpriced_cost: "40",
   drift: [
     {
       asset: "AAA",
@@ -100,6 +105,7 @@ export const marketSettings: MarketSettingsDto = {
   benchmark_asset: "BTC",
   target_allocation: { AAA: "0.250", BBB: "0.65" },
   coin_ids: {},
+  risk_free_rate_percent: "0",
 };
 
 export const emptyRefresh: MarketRefreshDto = {

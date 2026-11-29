@@ -1,6 +1,8 @@
+import { restColor, seriesColors } from "@/components/charts";
+export { restColor, seriesColors };
 import { formatScaled, parseScaled } from "@/lib/scaled";
 import { categoryOf } from "./CategoryBadge";
-import type { BacktestDto, TargetAllocation, ValuationDto } from "./types";
+import type { TargetAllocation, ValuationDto } from "./types";
 
 export const weightDigits = 4;
 export const targetDigits = 3;
@@ -8,17 +10,6 @@ export const targetScale = 1000;
 export const maxSlices = 7;
 export const cashAsset = "USDT";
 export const restKey = "rest";
-
-export const seriesColors = [
-  "var(--series-1)",
-  "var(--series-2)",
-  "var(--series-3)",
-  "var(--series-4)",
-  "var(--series-5)",
-  "var(--series-6)",
-  "var(--series-7)",
-];
-export const restColor = "var(--series-other)";
 
 export interface WeightEntry {
   key: string;
@@ -113,25 +104,4 @@ export function targetKey(target: TargetAllocation) {
 
 export function tenthsText(tenths: number) {
   return formatScaled(tenths, targetDigits);
-}
-
-export type IndexRow = { day: string } & Partial<Record<string, string | null>>;
-
-export function mergeBacktests(
-  sources: { key: string; backtest?: BacktestDto; actual?: boolean }[],
-): IndexRow[] {
-  const days = new Map<string, IndexRow>();
-  for (const { key, backtest, actual } of sources) {
-    for (const point of backtest?.points ?? []) {
-      const row = days.get(point.day) ?? { day: point.day };
-      row[key] = point.target_index;
-      if (actual === true) {
-        row.actual = point.actual_index;
-      }
-      days.set(point.day, row);
-    }
-  }
-  return [...days.values()].sort((left, right) =>
-    left.day < right.day ? -1 : left.day > right.day ? 1 : 0,
-  );
 }

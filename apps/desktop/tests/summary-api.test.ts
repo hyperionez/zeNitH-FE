@@ -22,6 +22,11 @@ describe("valuationQueryOptions", () => {
       is_partial: false,
       dust_count: 0,
       dust_value: "0",
+      realized_pnl: "0",
+      unrealized_pnl: "0",
+      unrealized_pnl_ratio: null,
+      priced_cost: "0",
+      unpriced_cost: "0",
       drift: [],
     });
     const valuation = await new QueryClient().query(valuationQueryOptions);

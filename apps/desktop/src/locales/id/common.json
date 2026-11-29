@@ -17,8 +17,7 @@
       "title": "Event"
     },
     "risk": {
-      "title": "Risiko",
-      "placeholder": "Metrik risiko portofolio akan tampil di sini."
+      "title": "Risiko"
     },
     "settings": {
       "title": "Pengaturan"
@@ -107,7 +106,18 @@
       },
       "about": {
         "description": "Versi aplikasi yang sedang berjalan."
+      },
+      "analysis": {
+        "title": "Analisis",
+        "description": "Asumsi yang dipakai metrik risiko."
       }
+    },
+    "riskFree": {
+      "label": "Risk-free rate (% per tahun)",
+      "hint": "Dipakai untuk Sharpe, Sortino dan alpha. Default 0.",
+      "save": "Simpan",
+      "saved": "Risk-free rate disimpan",
+      "invalid": "Masukkan persen antara −100 dan 100 dengan maksimal 6 desimal."
     }
   },
   "pagination": {
@@ -301,10 +311,15 @@
     "kpi": {
       "cash": "Kas",
       "capital": "Modal",
-      "realizedPnl": "PnL terealisasi"
+      "realizedPnl": "PnL terealisasi",
+      "totalValue": "Nilai total",
+      "pnl24h": "PnL 24 jam",
+      "unrealizedPnl": "PnL belum terealisasi",
+      "atCost_other": "{{count}} aset tanpa harga dihitung sebesar modal",
+      "returnOnly": "Hanya imbal hasil: ada setoran atau penarikan dalam 24 jam",
+      "ofCost": "{{ratio}} dari modal"
     },
     "headline": {
-      "marketValue": "Nilai pasar",
       "partial_other": "Sebagian: {{count}} aset belum ada harga"
     },
     "holdings": {
@@ -340,7 +355,6 @@
       "chooseCoin": "Pilih koin",
       "coinIdTitle": "Pilih koin untuk {{asset}}",
       "coinIdBody": "Beberapa koin memakai simbol ini. Pilih yang Anda pegang agar harganya bisa diikuti.",
-      "noCandidates": "Tidak ada koin yang cocok.",
       "saveCoin": "Simpan",
       "saveFailed": "Pilihan gagal disimpan. Coba lagi.",
       "jump": "Harga {{asset}} melonjak tajam, periksa",
@@ -354,7 +368,9 @@
       "sourceCloses": "Penutupan dari {{source}}",
       "keep": "Biarkan",
       "accept": "Terima harga ini",
-      "acceptFailed": "Harga gagal diterima. Coba lagi."
+      "acceptFailed": "Harga gagal diterima. Coba lagi.",
+      "manualLabel": "Coin id CoinGecko",
+      "manualHint": "Tidak ada saran yang cocok. Masukkan id dari URL halaman koin di CoinGecko, misalnya lighter."
     },
     "allocation": {
       "title": "Alokasi",
@@ -434,6 +450,83 @@
       "checkedAt": "Diperiksa",
       "reverify": "Verifikasi ulang",
       "verifying": "Memverifikasi…"
+    },
+    "performance": {
+      "title": "Kinerja",
+      "period": "Periode",
+      "periods": {
+        "day": "24J",
+        "week": "7H",
+        "month": "30H",
+        "quarter": "90H",
+        "year_to_date": "YTD",
+        "year": "1T",
+        "since_inception": "Semua"
+      },
+      "portfolio": "Portofolio (time-weighted)",
+      "benchmark": "{{asset}}",
+      "excess": "Selisih vs {{asset}}",
+      "chartTitle": "Imbal hasil harian portofolio",
+      "summary": "Imbal hasil harian portofolio selama {{days}} hari.",
+      "noData": "Riwayat untuk periode ini belum cukup.",
+      "partialDays_other": "{{count}} hari bersifat sebagian: ada harga yang hilang atau memakai harga lama.",
+      "partialPeriod": "Sebagian perkiraan: {{assets}} dinilai sebesar modal atau dengan harga lama.",
+      "fullDay": "Hari lengkap",
+      "partialDay": "Hari sebagian",
+      "day": "Hari",
+      "return": "Imbal hasil",
+      "coverage": "Cakupan"
+    },
+    "movers": {
+      "title": "Penggerak teratas (24 jam)",
+      "gainers": "Naik",
+      "losers": "Turun",
+      "empty": "Belum ada perubahan harga 24 jam untuk aset yang dimiliki.",
+      "pnl": "PnL 24 jam"
+    },
+    "rebalance": {
+      "title": "Rebalancing",
+      "trades": "Transaksi",
+      "buys": "Beli",
+      "sells": "Jual",
+      "cashAfter": "Kas setelahnya",
+      "cashShort": "Kas tidak cukup: pembelian diperkecil.",
+      "noTarget": "Atur target alokasi untuk melihat rencana rebalancing.",
+      "view": "Lihat transaksi",
+      "dialogTitle": "Rencana rebalancing",
+      "dialogBody": "Saran transaksi untuk mencapai target. Tidak ada yang dieksekusi di sini.",
+      "buy": "Beli",
+      "sell": "Jual",
+      "asset": "Aset",
+      "action": "Aksi",
+      "value": "Nilai",
+      "quantity": "Jumlah",
+      "weight": "Bobot sekarang → target",
+      "skipped": "Dilewati",
+      "unpriced": "Tanpa harga",
+      "below_threshold": "Terlalu kecil",
+      "close": "Tutup",
+      "caption": "Saran transaksi"
+    },
+    "quality": {
+      "title": "Kualitas data",
+      "allGood": "Harga lengkap untuk semua aset yang dimiliki dan ditargetkan.",
+      "source": "Sumber",
+      "token": "Token",
+      "binance": "Binance",
+      "coingecko": "CoinGecko",
+      "noCoinId": "Belum diatur",
+      "invalid_symbol": "Simbol tidak bisa diberi harga",
+      "no_prices": "Belum ada harga",
+      "stale": "Harga sudah usang",
+      "gaps_other": "{{count}} hari kosong",
+      "lastClose": "Close terakhir {{price}} pada {{time}}",
+      "fix": "Perbaiki"
+    },
+    "intel": {
+      "title": "Intelijen pasar",
+      "soon": "Segera hadir",
+      "body": "Berita, sentimen, dan sinyal on-chain untuk aset Anda akan tampil di sini."
     }
   },
   "notifications": {
@@ -448,5 +541,104 @@
     "cleared_other": "{{count}} dihapus.",
     "undo": "Urungkan",
     "empty": "Tidak ada notifikasi. Semua sudah terbaca."
+  },
+  "risk": {
+    "tabs": {
+      "label": "Tampilan risiko",
+      "forward": "Risiko ke depan",
+      "history": "Performa historis"
+    },
+    "window": {
+      "legend": "Jendela",
+      "days30": "30H",
+      "days90": "90H",
+      "days365": "1T",
+      "since_inception": "Semua"
+    },
+    "metrics": {
+      "valueAtRisk": "Value at Risk (1 hari)",
+      "valueAtRiskHint": "Kerugian harian yang hanya dilampaui 5% hari",
+      "expectedShortfall": "Expected shortfall",
+      "volatility": "Volatilitas (tahunan)",
+      "beta": "Beta vs {{asset}}",
+      "sharpe": "Rasio Sharpe",
+      "sortino": "Rasio Sortino",
+      "maxDrawdown": "Drawdown maksimum",
+      "totalReturn": "Return total",
+      "annualizedReturn": "Return tahunan",
+      "bestDay": "Hari terbaik",
+      "worstDay": "Hari terburuk",
+      "positiveDays": "Hari positif",
+      "alpha": "Alpha vs {{asset}}",
+      "trackingError": "Tracking error"
+    },
+    "forward": {
+      "title": "Risiko portofolio saat ini",
+      "description": "Bobot saat ini diputar ulang selama jendela. Aset tanpa harga atau dengan riwayat terlalu pendek dikeluarkan.",
+      "undefined": "Riwayat harga belum cukup untuk mengukur risiko portofolio saat ini.",
+      "excludedUnpriced": "{{asset}} dikeluarkan: tidak ada harga.",
+      "excludedShort_other": "{{asset}} dikeluarkan: riwayat baru {{count}} hari.",
+      "contributionTitle": "Kontribusi risiko per aset",
+      "asset": "Aset",
+      "weight": "Bobot",
+      "contribution": "Porsi risiko",
+      "effectivePositions": "Posisi efektif",
+      "largestWeight": "Bobot terbesar",
+      "herfindahl": "Konsentrasi (HHI)",
+      "diversification": "Rasio diversifikasi",
+      "smallPositions_other": "{{count}} posisi di bawah 0,05% tidak dicantumkan."
+    },
+    "stress": {
+      "sectionTitle": "Skenario stres",
+      "description": "Perkiraan kerugian bila pasar bergerak tajam, dari beta tiap aset.",
+      "title": "Hasil uji stres",
+      "scenario": "Skenario",
+      "impact": "Dampak",
+      "impactRatio": "Dampak %",
+      "benchmarkShock": "{{asset}} {{shock}}",
+      "combinedShock": "{{asset}} {{shock}}, altcoin {{altcoin}}",
+      "historicalReplay": "Minggu terburuk {{asset}} ({{from}} – {{to}}, {{shock}})",
+      "unpriced": "Tidak dihitung karena tanpa harga: {{assets}}."
+    },
+    "correlation": {
+      "sectionTitle": "Korelasi",
+      "description": "Seberapa searah 10 posisi terbesar dan benchmark bergerak. 1 = selalu searah, −1 = selalu berlawanan.",
+      "title": "Matriks korelasi",
+      "summary_other": "Berdasarkan hingga {{count}} hari dengan harga untuk tiap pasangan.",
+      "notEnough": "Butuh minimal dua aset dengan riwayat harga."
+    },
+    "history": {
+      "title": "Performa selama jendela",
+      "description": "Apa yang benar-benar terjadi pada portofolio, termasuk transaksi dan setoran, diukur time-weighted.",
+      "partialDays_other": "{{count}} hari memakai harga terbawa atau sebesar modal.",
+      "noData": "Riwayat belum cukup untuk jendela ini.",
+      "chartsTitle": "Volatilitas, drawdown dan return",
+      "rollingTitle": "Volatilitas bergulir",
+      "rollingSummary": "Volatilitas tahunan dari 30 hari sebelumnya.",
+      "drawdownTitle": "Drawdown",
+      "drawdownSummary": "Jarak di bawah titik tertinggi sebelumnya.",
+      "drawdown": "Drawdown",
+      "day": "Hari",
+      "monthlyTitle": "Return bulanan vs {{asset}}",
+      "month": "Bulan",
+      "portfolio": "Portofolio",
+      "histogramTitle": "Sebaran return harian",
+      "histogramSummary_other": "{{count}} hari. Value at Risk: {{valueAtRisk}}.",
+      "binDays": "Hari",
+      "binRange": "Return harian",
+      "binCount_other": "{{count}} hari",
+      "allocationTitle": "Alokasi dari waktu ke waktu",
+      "valueAtRiskLine": "Value at Risk"
+    },
+    "attribution": {
+      "sectionTitle": "Atribusi return",
+      "description": "Aset mana yang menghasilkan return, ditambah efek transaksi dan compounding.",
+      "title": "Kontribusi ke return",
+      "source": "Sumber",
+      "contribution": "Kontribusi",
+      "trading": "Transaksi dan setoran",
+      "compounding": "Compounding",
+      "total": "Return time-weighted"
+    }
   }
 }

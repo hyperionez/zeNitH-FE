@@ -17,6 +17,7 @@ import { highlightDuration } from "@/features/events/EventsPage";
 import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
 import { commands } from "./commands";
+import { marketValuation } from "./market-fixtures";
 import { renderAppAt } from "./render";
 import "./dialog";
 
@@ -74,6 +75,10 @@ describe("summary route", () => {
       checked_at: "2026-03-15T12:00:00Z",
       tampered_seq: null,
       reason: null,
+    });
+    commands.getValuation.mockResolvedValue({
+      ...marketValuation,
+      realized_pnl: "-12.25",
     });
     const router = renderAppAt("/summary");
     const user = userEvent.setup();

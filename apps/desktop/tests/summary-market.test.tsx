@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAll } from "@/app/notifications";
 import { createQueryClient } from "@/app/router";
 import { AllocationDonut } from "@/features/summary/AllocationDonut";
-import { DriftChart } from "@/features/summary/DriftChart";
+import { DriftChart } from "@/features/risk/DriftChart";
 import { TargetEditor } from "@/features/summary/TargetEditor";
 import type { MarketRefreshDto, ValuationDto } from "@/features/summary/types";
 import { resetMarketRefreshState } from "@/features/summary/useMarketRefresh";
@@ -72,6 +72,11 @@ function refreshWith(prices: MarketRefreshDto["prices"]): MarketRefreshDto {
 async function renderSummary() {
   renderAppAt("/summary");
   return screen.findByRole("region", { name: "Holdings" }, slow);
+}
+
+function renderRiskHistory() {
+  localStorage.setItem("risk-tab", "history");
+  renderAppAt("/risk");
 }
 
 describe("market attention", () => {
@@ -297,22 +302,24 @@ describe("allocation charts", () => {
       ...marketSettings,
       target_allocation: {},
     });
-    await renderSummary();
+    renderRiskHistory();
 
     const heading = await screen.findByRole(
       "heading",
       { name: "Actual vs target over time" },
       slow,
     );
-    expect(heading.closest("section")).toHaveTextContent(
-      "No target allocation yet. Set one with “Edit target allocation” to compare.",
-    );
+    await waitFor(() => {
+      expect(heading.closest("section")).toHaveTextContent(
+        "No target allocation yet. Set one with “Edit target allocation” to compare.",
+      );
+    });
     expect(commands.allocationBacktest).not.toHaveBeenCalled();
   });
 
   it("charts the stored target over the chosen window", async () => {
     const user = userEvent.setup();
-    await renderSummary();
+    renderRiskHistory();
 
     const section = await screen.findByRole(
       "heading",
@@ -321,7 +328,7 @@ describe("allocation charts", () => {
     );
     await waitFor(() => {
       expect(commands.allocationBacktest).toHaveBeenCalledWith(
-        { AAA: "0.25", BBB: "0.65" },
+        { AAA: "0.250", BBB: "0.65" },
         "days90",
       );
     });
@@ -336,7 +343,7 @@ describe("allocation charts", () => {
     await user.click(within(block).getByRole("radio", { name: "365 days" }));
     await waitFor(() => {
       expect(commands.allocationBacktest).toHaveBeenCalledWith(
-        { AAA: "0.25", BBB: "0.65" },
+        { AAA: "0.250", BBB: "0.65" },
         "days365",
       );
     });

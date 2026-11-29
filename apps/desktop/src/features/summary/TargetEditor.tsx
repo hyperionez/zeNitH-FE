@@ -19,7 +19,6 @@ import { formatPercent } from "@/lib/format";
 import { formatScaled, parseScaled } from "@/lib/scaled";
 import {
   cashAsset,
-  mergeBacktests,
   rowsFrom,
   seriesColors,
   targetFrom,
@@ -29,8 +28,8 @@ import {
   type DraftRow,
 } from "./allocation";
 import { allocationBacktestQueryOptions, useSetTargetAllocation } from "./api";
-import { BacktestChart } from "./BacktestChart";
-import { WindowChoice } from "./charts";
+import { BacktestChart, mergeBacktests } from "@/components/BacktestChart";
+import { WindowChoice } from "@/components/charts";
 import type {
   BacktestWindowInput,
   TargetAllocation,
