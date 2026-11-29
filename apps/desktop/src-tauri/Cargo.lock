@@ -11,7 +11,7 @@ checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 [[package]]
 name = "adapter-postgres"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -26,7 +26,7 @@ dependencies = [
 [[package]]
 name = "adapter-prices"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -43,7 +43,7 @@ dependencies = [
 [[package]]
 name = "adapter-secrets"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "keyring",
  "secrecy",
@@ -100,7 +100,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 [[package]]
 name = "analytics"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 
 [[package]]
 name = "android_system_properties"
@@ -868,7 +868,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2352,7 +2352,7 @@ dependencies = [
 [[package]]
 name = "ledger-app"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "analytics",
  "chrono",
@@ -2369,7 +2369,7 @@ dependencies = [
 [[package]]
 name = "ledger-core"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "chrono",
  "num-bigint 0.5.1",
@@ -2382,7 +2382,7 @@ dependencies = [
 [[package]]
 name = "ledger-hash"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.7.0#9435018ec0524e9510f92170e045791424f32387"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.0#4f272664941bfa4be72f832fa12ab2d57b6dfded"
 dependencies = [
  "ledger-core",
  "rust_decimal",
@@ -2738,7 +2738,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 3.5.0",
+ "proc-macro-crate 1.3.1",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -3650,7 +3650,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4882,7 +4882,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

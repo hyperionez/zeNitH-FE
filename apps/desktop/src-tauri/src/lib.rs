@@ -41,6 +41,16 @@ fn specta_builder() -> Builder<Wry> {
         market::get_market_settings,
         market::set_target_allocation,
         market::allocation_backtest,
+        market::overview::get_performance_overview,
+        market::overview::get_asset_market_stats,
+        market::overview::get_rebalance_plan,
+        market::overview::get_price_coverage,
+        market::set_risk_free_rate,
+        market::risk::get_risk_report,
+        market::risk::get_stress_test,
+        market::risk::get_asset_correlations,
+        market::risk::get_performance_history,
+        market::risk::get_return_attribution,
     ])
 }
 
