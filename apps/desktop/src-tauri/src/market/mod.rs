@@ -20,6 +20,7 @@ use crate::{
     live::{BinanceTicker, LiveMark, LivePriceStore, LiveTicker, TickerFetch},
 };
 
+pub mod asset;
 mod dto;
 pub mod overview;
 mod overview_dto;
@@ -65,6 +66,14 @@ impl<T: Clone, E: Clone> SingleFlight<T, E> {
         let result = work.await;
         *last = Some((Instant::now(), result.clone()));
         result
+    }
+
+    pub async fn last_success(&self) -> Option<T> {
+        self.last
+            .lock()
+            .await
+            .as_ref()
+            .and_then(|(_, result)| result.as_ref().ok().cloned())
     }
 }
 
