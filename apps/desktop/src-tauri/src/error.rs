@@ -18,6 +18,7 @@ pub enum CommandErrorKind {
     Rejected,
     SchemaOutdated,
     PriceSource,
+    NewsSource,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -128,6 +129,7 @@ impl From<AppError> for CommandError {
             AppError::InvalidSettings(_) => {
                 Self::new(Kind::InvalidSettings, "market settings are not valid")
             }
+            AppError::NewsSource(_) => Self::new(Kind::NewsSource, "news source failed"),
         }
     }
 }
@@ -215,6 +217,10 @@ mod tests {
             (
                 AppError::InvalidSettings("hunter2".into()),
                 CommandErrorKind::InvalidSettings,
+            ),
+            (
+                AppError::NewsSource("hunter2".into()),
+                CommandErrorKind::NewsSource,
             ),
         ];
         for (error, expected) in cases {

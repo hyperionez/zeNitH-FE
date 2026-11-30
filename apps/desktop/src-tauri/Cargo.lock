@@ -9,9 +9,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 
 [[package]]
+name = "adapter-news"
+version = "0.1.0"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
+dependencies = [
+ "adapter-prices",
+ "chrono",
+ "ledger-app",
+ "quick-xml",
+ "reqwest",
+]
+
+[[package]]
 name = "adapter-postgres"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -26,7 +38,7 @@ dependencies = [
 [[package]]
 name = "adapter-prices"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -43,7 +55,7 @@ dependencies = [
 [[package]]
 name = "adapter-secrets"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "keyring",
  "secrecy",
@@ -100,7 +112,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 [[package]]
 name = "analytics"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 
 [[package]]
 name = "android_system_properties"
@@ -1070,9 +1082,9 @@ dependencies = [
 
 [[package]]
 name = "dom_query"
-version = "0.29.0"
+version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "498c698ac51127148a3984450e51fca7f01805a91d7a1f7a24af0a5f761e3385"
+checksum = "b35b4f772a1a8b88e5545a67c2d3a62a93d4edccc5a68f2145fe52e39c96d275"
 dependencies = [
  "bit-set 0.11.1",
  "cssparser 0.38.0",
@@ -2121,6 +2133,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
 
 [[package]]
+name = "is-docker"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "928bae27f42bc99b60d9ac7334e3a21d10ad8f1835a4e12ec3ec0464765ed1b3"
+dependencies = [
+ "once_cell",
+]
+
+[[package]]
+name = "is-wsl"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "173609498df190136aa7dea1a91db051746d339e18476eed5ca40521f02d7aa5"
+dependencies = [
+ "is-docker",
+ "once_cell",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2352,7 +2383,7 @@ dependencies = [
 [[package]]
 name = "ledger-app"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "analytics",
  "chrono",
@@ -2369,7 +2400,7 @@ dependencies = [
 [[package]]
 name = "ledger-core"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "chrono",
  "num-bigint 0.5.1",
@@ -2382,7 +2413,7 @@ dependencies = [
 [[package]]
 name = "ledger-hash"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.3#0752e4ef77adc5f34bda7573b44accb4cde6466a"
 dependencies = [
  "ledger-core",
  "rust_decimal",
@@ -2738,7 +2769,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 1.3.1",
+ "proc-macro-crate 3.5.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -2954,6 +2985,17 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "open"
+version = "5.4.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d8c8b8e725ad26404d6896eb2f064294a0a7b4f1d9120210d85544684c4ca95"
+dependencies = [
+ "dunce",
+ "is-wsl",
+ "libc",
+]
 
 [[package]]
 name = "openssl-probe"
@@ -4759,6 +4801,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin"
+version = "2.7.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c18076d9b04211cb4899387aab97497e8edd0d02cd21710623afcdde27145d1"
+dependencies = [
+ "anyhow",
+ "glob",
+ "plist",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tauri-utils",
+ "walkdir",
+]
+
+[[package]]
+name = "tauri-plugin-opener"
+version = "2.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54592c6718b42ab198bf11bda6a428a3553ca2f2f8e506df56f6a063ec328331"
+dependencies = [
+ "dunce",
+ "glob",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "open",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
+ "url",
+ "windows",
+ "zbus",
+]
+
+[[package]]
 name = "tauri-runtime"
 version = "2.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6011,16 +6091,16 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wry"
-version = "0.57.3"
+version = "0.57.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ceb43f824178e8110e3181bfd478359c43b041452a9560d321bd8d121e468f86"
+checksum = "2c7bdc0b007462dd8a6cdb598e131e6899efa7eec16afdab4ee94b33f344c705"
 dependencies = [
  "base64 0.23.1",
  "block2",
  "cookie",
  "crossbeam-channel",
  "dirs",
- "dom_query 0.29.0",
+ "dom_query 0.30.0",
  "dpi",
  "dunce",
  "gdkx11",
@@ -6181,6 +6261,7 @@ dependencies = [
 name = "zenith-desktop"
 version = "0.1.0"
 dependencies = [
+ "adapter-news",
  "adapter-postgres",
  "adapter-prices",
  "adapter-secrets",
@@ -6199,6 +6280,7 @@ dependencies = [
  "sqlx",
  "tauri",
  "tauri-build",
+ "tauri-plugin-opener",
  "tauri-specta",
 ]
 
