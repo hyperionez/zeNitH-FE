@@ -538,8 +538,6 @@
     },
     "intel": {
       "title": "Intelijen pasar",
-      "soon": "Segera hadir",
-      "body": "Berita, sentimen, dan sinyal on-chain untuk aset Anda akan tampil di sini.",
       "seeAll": "Lihat semua berita",
       "empty": "Belum ada berita."
     }

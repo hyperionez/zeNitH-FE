@@ -548,8 +548,6 @@
     },
     "intel": {
       "title": "Market intelligence",
-      "soon": "Coming soon",
-      "body": "News, sentiment and on-chain signals for your assets will appear here.",
       "seeAll": "See all news",
       "empty": "No news yet."
     }
