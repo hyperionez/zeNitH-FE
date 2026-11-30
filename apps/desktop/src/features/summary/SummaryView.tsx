@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { KpiSkeleton, TableSkeleton } from "@/components/Skeleton";
 import { QueryState, SetupCard } from "@/components/StateCards";
-import { HoldingsTable } from "./HoldingsTable";
+import { HoldingsTable } from "@/components/HoldingsTable";
 import { IntegrityCard } from "./IntegrityCard";
 import { OverviewKpis } from "./OverviewKpis";
 import type {
@@ -36,6 +38,8 @@ export interface SummaryViewProps {
   allocation?: (valuation: ValuationDto) => ReactNode;
 }
 
+const topHoldingsCount = 5;
+
 function ValuationSkeleton() {
   return (
     <div className="flex flex-col gap-8">
@@ -61,6 +65,7 @@ export function SummaryView({
   insights,
   allocation,
 }: SummaryViewProps) {
+  const { t } = useTranslation();
   return (
     <QueryState
       data={summary}
@@ -88,10 +93,19 @@ export function SummaryView({
                   <OverviewKpis valuation={market} performance={performance} />
                   {attention}
                   {insights}
-                  <HoldingsTable
-                    valuation={market}
-                    positions={data.positions}
-                  />
+                  <div className="flex flex-col gap-2">
+                    <HoldingsTable
+                      valuation={market}
+                      positions={data.positions}
+                      limit={topHoldingsCount}
+                    />
+                    <Link
+                      to="/assets"
+                      className="w-fit text-sm text-link underline underline-offset-4"
+                    >
+                      {t("summary.holdings.seeAll")}
+                    </Link>
+                  </div>
                   {allocation?.(market)}
                 </div>
               )}

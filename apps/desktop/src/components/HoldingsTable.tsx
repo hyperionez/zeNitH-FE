@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAmountsHidden } from "@/app/privacy";
@@ -6,7 +7,7 @@ import { ChangeCue } from "@/components/ChangeCue";
 import { TableRegion } from "@/components/TableRegion";
 import { formatDateTime, formatPercent, formatPrice } from "@/lib/format";
 import { CategoryBadge } from "./CategoryBadge";
-import type { HoldingDto, PositionDto, ValuationDto } from "./types";
+import type { HoldingDto, PositionDto, ValuationDto } from "@/app/types";
 
 function PriceCell({ holding }: { holding: HoldingDto }) {
   const { t } = useTranslation();
@@ -45,7 +46,13 @@ function HoldingRow({
     <tr>
       <th scope="row" className="font-medium">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {holding.asset}
+          <Link
+            to="/assets/$symbol"
+            params={{ symbol: holding.asset }}
+            className="text-link underline underline-offset-4"
+          >
+            {holding.asset}
+          </Link>
           {holding.category === null ? null : (
             <CategoryBadge code={holding.category} />
           )}
@@ -82,9 +89,11 @@ function HoldingRow({
 export function HoldingsTable({
   valuation,
   positions,
+  limit,
 }: {
   valuation: ValuationDto;
   positions: PositionDto[];
+  limit?: number;
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
@@ -132,14 +141,16 @@ export function HoldingsTable({
               </td>
             </tr>
           ) : (
-            valuation.holdings.map((holding) => (
-              <HoldingRow
-                key={holding.asset}
-                holding={holding}
-                averageCost={averageCosts.get(holding.asset) ?? null}
-                hidden={hidden}
-              />
-            ))
+            valuation.holdings
+              .slice(0, limit)
+              .map((holding) => (
+                <HoldingRow
+                  key={holding.asset}
+                  holding={holding}
+                  averageCost={averageCosts.get(holding.asset) ?? null}
+                  hidden={hidden}
+                />
+              ))
           )}
         </tbody>
       </TableRegion>

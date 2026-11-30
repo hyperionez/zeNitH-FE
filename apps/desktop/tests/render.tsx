@@ -3,6 +3,7 @@ import {
   createMemoryHistory,
   createRootRoute,
   createRouter,
+  RouterContextProvider,
   RouterProvider,
 } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
@@ -15,6 +16,23 @@ export function renderWithRouter(ui: ReactNode) {
   });
   render(<RouterProvider router={router} />);
   return router;
+}
+
+export function renderInRouterContext(ui: ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute(),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  const wrap = (node: ReactNode) => (
+    <RouterContextProvider router={router}>{node}</RouterContextProvider>
+  );
+  const result = render(wrap(ui));
+  return {
+    ...result,
+    rerender: (next: ReactNode) => {
+      result.rerender(wrap(next));
+    },
+  };
 }
 
 export function renderAppAt(path: string, queryClient = createQueryClient()) {

@@ -10,10 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssetsRouteImport } from './routes/assets'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
+import { Route as AssetsIndexRouteImport } from './routes/assets.index'
+import { Route as AssetsSymbolRouteImport } from './routes/assets.$symbol'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsSeqRouteImport } from './routes/events.$seq'
 
@@ -22,9 +26,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssetsRoute = AssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RiskRoute = RiskRouteImport.update({
@@ -42,6 +56,16 @@ const SummaryRoute = SummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssetsIndexRoute = AssetsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AssetsRoute,
+} as any)
+const AssetsSymbolRoute = AssetsSymbolRouteImport.update({
+  id: '/$symbol',
+  path: '/$symbol',
+  getParentRoute: () => AssetsRoute,
+} as any)
 const EventsIndexRoute = EventsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -55,57 +79,87 @@ const EventsSeqRoute = EventsSeqRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/assets': typeof AssetsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
+  '/news': typeof NewsRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/assets/': typeof AssetsIndexRoute
   '/events/': typeof EventsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/news': typeof NewsRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/assets': typeof AssetsIndexRoute
   '/events': typeof EventsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/assets': typeof AssetsRouteWithChildren
   '/events': typeof EventsRouteWithChildren
+  '/news': typeof NewsRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/assets/': typeof AssetsIndexRoute
   '/events/': typeof EventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/assets'
     | '/events'
+    | '/news'
     | '/risk'
     | '/settings'
     | '/summary'
+    | '/assets/$symbol'
     | '/events/$seq'
+    | '/assets/'
     | '/events/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/risk' | '/settings' | '/summary' | '/events/$seq' | '/events'
+  to:
+    | '/'
+    | '/news'
+    | '/risk'
+    | '/settings'
+    | '/summary'
+    | '/assets/$symbol'
+    | '/events/$seq'
+    | '/assets'
+    | '/events'
   id:
     | '__root__'
     | '/'
+    | '/assets'
     | '/events'
+    | '/news'
     | '/risk'
     | '/settings'
     | '/summary'
+    | '/assets/$symbol'
     | '/events/$seq'
+    | '/assets/'
     | '/events/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AssetsRoute: typeof AssetsRouteWithChildren
   EventsRoute: typeof EventsRouteWithChildren
+  NewsRoute: typeof NewsRoute
   RiskRoute: typeof RiskRoute
   SettingsRoute: typeof SettingsRoute
   SummaryRoute: typeof SummaryRoute
@@ -120,11 +174,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assets': {
+      id: '/assets'
+      path: '/assets'
+      fullPath: '/assets'
+      preLoaderRoute: typeof AssetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/events': {
       id: '/events'
       path: '/events'
       fullPath: '/events'
       preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/risk': {
@@ -148,6 +216,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assets/': {
+      id: '/assets/'
+      path: '/'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AssetsIndexRouteImport
+      parentRoute: typeof AssetsRoute
+    }
+    '/assets/$symbol': {
+      id: '/assets/$symbol'
+      path: '/$symbol'
+      fullPath: '/assets/$symbol'
+      preLoaderRoute: typeof AssetsSymbolRouteImport
+      parentRoute: typeof AssetsRoute
+    }
     '/events/': {
       id: '/events/'
       path: '/'
@@ -165,6 +247,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AssetsRouteChildren {
+  AssetsSymbolRoute: typeof AssetsSymbolRoute
+  AssetsIndexRoute: typeof AssetsIndexRoute
+}
+
+const AssetsRouteChildren: AssetsRouteChildren = {
+  AssetsSymbolRoute: AssetsSymbolRoute,
+  AssetsIndexRoute: AssetsIndexRoute,
+}
+
+const AssetsRouteWithChildren =
+  AssetsRoute._addFileChildren(AssetsRouteChildren)
+
 interface EventsRouteChildren {
   EventsSeqRoute: typeof EventsSeqRoute
   EventsIndexRoute: typeof EventsIndexRoute
@@ -180,7 +275,9 @@ const EventsRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AssetsRoute: AssetsRouteWithChildren,
   EventsRoute: EventsRouteWithChildren,
+  NewsRoute: NewsRoute,
   RiskRoute: RiskRoute,
   SettingsRoute: SettingsRoute,
   SummaryRoute: SummaryRoute,

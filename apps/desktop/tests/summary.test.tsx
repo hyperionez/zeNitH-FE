@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SummaryView } from "@/features/summary/SummaryView";
 import type { SummaryDto } from "@/features/summary/types";
 import { holding, marketSummary, marketValuation } from "./market-fixtures";
-import { renderWithRouter } from "./render";
+import { renderInRouterContext, renderWithRouter } from "./render";
 
 beforeEach(async () => {
   await i18next.changeLanguage("en");
@@ -134,7 +134,7 @@ describe("SummaryView", () => {
 
 describe("SummaryView market value", () => {
   it("leads with the priced value until the overview counts unpriced assets at cost", async () => {
-    const { rerender } = render(<SummaryView {...loaded} />);
+    const { rerender } = renderInRouterContext(<SummaryView {...loaded} />);
 
     const kpis = await screen.findByRole("button", {
       name: /^Hide amounts Total value \$117,588\.82/,
@@ -311,7 +311,7 @@ describe("SummaryView holdings", () => {
   });
 
   it("updates values in place without announcing them", () => {
-    const { rerender } = render(<SummaryView {...loaded} />);
+    const { rerender } = renderInRouterContext(<SummaryView {...loaded} />);
     const priceCell = screen.getByText("$31,415.92").closest("td");
     expect(document.querySelector(".value-changed")).toBeNull();
 
