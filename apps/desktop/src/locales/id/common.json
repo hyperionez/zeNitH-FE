@@ -2,6 +2,8 @@
   "nav": {
     "label": "Utama",
     "summary": "Ringkasan",
+    "assets": "Aset",
+    "news": "Berita",
     "events": "Event",
     "risk": "Risiko",
     "settings": "Pengaturan"
@@ -24,6 +26,15 @@
     },
     "eventDetail": {
       "title": "Detail event"
+    },
+    "assets": {
+      "title": "Aset"
+    },
+    "news": {
+      "title": "Berita"
+    },
+    "assetDetail": {
+      "title": "Detail aset"
     }
   },
   "errors": {
@@ -46,7 +57,8 @@
       "unknown": "Terjadi kesalahan yang tidak dikenal.",
       "rejected": "Ledger menolak event ini.",
       "schemaOutdated": "Skema database belum diperbarui. Jalankan ledger-migrate, lalu coba lagi.",
-      "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah."
+      "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah.",
+      "newsSource": "Tidak ada sumber berita yang bisa dihubungi. Coba lagi nanti."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya."
@@ -335,7 +347,8 @@
       "unpriced": "belum ada harga",
       "stale": "harga per {{time}}",
       "dust_other": "{{count}} aset bernilai < $1 disembunyikan",
-      "dustTotal": "· total"
+      "dustTotal": "· total",
+      "seeAll": "Lihat semua aset"
     },
     "categories": {
       "stablecoin": "Stablecoin",
@@ -526,7 +539,9 @@
     "intel": {
       "title": "Intelijen pasar",
       "soon": "Segera hadir",
-      "body": "Berita, sentimen, dan sinyal on-chain untuk aset Anda akan tampil di sini."
+      "body": "Berita, sentimen, dan sinyal on-chain untuk aset Anda akan tampil di sini.",
+      "seeAll": "Lihat semua berita",
+      "empty": "Belum ada berita."
     }
   },
   "notifications": {
@@ -640,5 +655,54 @@
       "compounding": "Compounding",
       "total": "Return time-weighted"
     }
+  },
+  "assets": {
+    "breadcrumbs": "Jejak navigasi",
+    "market": {
+      "change24h": "24J",
+      "change7d": "7H",
+      "change30d": "30H"
+    },
+    "position": {
+      "title": "Posisi",
+      "notHeld": "Kamu sedang tidak memegang aset ini."
+    },
+    "chart": {
+      "title": "Riwayat harga {{asset}}",
+      "period": "Periode grafik",
+      "periods": {
+        "week": "7H",
+        "month": "30H",
+        "quarter": "90H",
+        "year": "1T",
+        "all": "Semua"
+      },
+      "price": "Harga",
+      "averageCost": "Harga rata-rata",
+      "buy": "Beli",
+      "sell": "Jual",
+      "time": "Waktu",
+      "empty": "Belum ada harga tersimpan untuk periode ini.",
+      "summary": "{{count}} close dari {{from}} sampai {{to}}, terakhir {{close}}.",
+      "trades_other": "{{count}} transaksi ditandai.",
+      "hiddenNote": "Harga rata-rata dan transaksi disembunyikan bersama nominal."
+    },
+    "trades": {
+      "caption": "Transaksi {{asset}}",
+      "time": "Waktu",
+      "type": "Jenis",
+      "averageAfter": "Harga rata-rata sesudah",
+      "heldAfter": "Dipegang sesudah",
+      "empty": "Belum ada transaksi untuk aset ini.",
+      "allEvents": "Semua event {{asset}}"
+    }
+  },
+  "news": {
+    "caption": "Berita kripto terbaru",
+    "opensInBrowser": "(dibuka di browser)",
+    "failedSources": "Tidak bisa menghubungi {{sources}}. Menampilkan sumber lainnya.",
+    "empty": "Belum ada berita.",
+    "openFailed": "Artikel tidak bisa dibuka.",
+    "updated": "Diperbarui {{time}}, dimuat ulang tiap 15 menit"
   }
 }

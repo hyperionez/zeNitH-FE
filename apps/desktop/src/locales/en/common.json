@@ -2,6 +2,8 @@
   "nav": {
     "label": "Primary",
     "summary": "Overview",
+    "assets": "Assets",
+    "news": "News",
     "events": "Events",
     "risk": "Risk",
     "settings": "Settings"
@@ -24,6 +26,15 @@
     },
     "eventDetail": {
       "title": "Event detail"
+    },
+    "assets": {
+      "title": "Assets"
+    },
+    "news": {
+      "title": "News"
+    },
+    "assetDetail": {
+      "title": "Asset detail"
     }
   },
   "errors": {
@@ -46,7 +57,8 @@
       "unknown": "An unknown error occurred.",
       "rejected": "The ledger rejected this event.",
       "schemaOutdated": "The database schema is out of date. Run ledger-migrate, then try again.",
-      "priceSource": "The price source could not be reached or returned invalid data."
+      "priceSource": "The price source could not be reached or returned invalid data.",
+      "newsSource": "No news source could be reached. Try again later."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it."
@@ -340,7 +352,8 @@
       "stale": "price as of {{time}}",
       "dust_one": "{{count}} asset worth under $1 is hidden",
       "dust_other": "{{count}} assets worth under $1 are hidden",
-      "dustTotal": "· total"
+      "dustTotal": "· total",
+      "seeAll": "See all assets"
     },
     "categories": {
       "stablecoin": "Stablecoin",
@@ -536,7 +549,9 @@
     "intel": {
       "title": "Market intelligence",
       "soon": "Coming soon",
-      "body": "News, sentiment and on-chain signals for your assets will appear here."
+      "body": "News, sentiment and on-chain signals for your assets will appear here.",
+      "seeAll": "See all news",
+      "empty": "No news yet."
     }
   },
   "notifications": {
@@ -658,5 +673,55 @@
       "compounding": "Compounding",
       "total": "Time-weighted return"
     }
+  },
+  "assets": {
+    "breadcrumbs": "Breadcrumbs",
+    "market": {
+      "change24h": "24h",
+      "change7d": "7d",
+      "change30d": "30d"
+    },
+    "position": {
+      "title": "Position",
+      "notHeld": "You do not hold this asset right now."
+    },
+    "chart": {
+      "title": "{{asset}} price history",
+      "period": "Chart period",
+      "periods": {
+        "week": "7D",
+        "month": "30D",
+        "quarter": "90D",
+        "year": "1Y",
+        "all": "All"
+      },
+      "price": "Price",
+      "averageCost": "Average cost",
+      "buy": "Buy",
+      "sell": "Sell",
+      "time": "Time",
+      "empty": "No stored prices for this period yet.",
+      "summary": "{{count}} closes from {{from}} to {{to}}, latest {{close}}.",
+      "trades_one": "{{count}} trade marked.",
+      "trades_other": "{{count}} trades marked.",
+      "hiddenNote": "Average cost and trades are hidden with amounts."
+    },
+    "trades": {
+      "caption": "{{asset}} trades",
+      "time": "Time",
+      "type": "Type",
+      "averageAfter": "Average cost after",
+      "heldAfter": "Held after",
+      "empty": "No trades for this asset.",
+      "allEvents": "All {{asset}} events"
+    }
+  },
+  "news": {
+    "caption": "Latest crypto news",
+    "opensInBrowser": "(opens in your browser)",
+    "failedSources": "Could not reach {{sources}}. Showing the other sources.",
+    "empty": "No news yet.",
+    "openFailed": "The article could not be opened.",
+    "updated": "Updated {{time}}, reloaded every 15 minutes"
   }
 }
