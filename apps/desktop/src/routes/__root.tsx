@@ -7,7 +7,14 @@ import {
   useMatches,
   type StaticDataRouteOption,
 } from "@tanstack/react-router";
-import { ChartPie, List, Settings, ShieldAlert } from "lucide-react";
+import {
+  ChartPie,
+  Coins,
+  List,
+  Newspaper,
+  Settings,
+  ShieldAlert,
+} from "lucide-react";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
 import { announce } from "@/app/notifications";
@@ -18,6 +25,8 @@ import { Button } from "@/components/ui/button";
 
 const navigationItems = [
   { to: "/summary", label: "nav.summary", icon: ChartPie },
+  { to: "/assets", label: "nav.assets", icon: Coins },
+  { to: "/news", label: "nav.news", icon: Newspaper },
   { to: "/events", label: "nav.events", icon: List },
   { to: "/risk", label: "nav.risk", icon: ShieldAlert },
   { to: "/settings", label: "nav.settings", icon: Settings },
