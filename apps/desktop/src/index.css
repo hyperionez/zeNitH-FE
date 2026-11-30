@@ -276,6 +276,18 @@
     }
   }
 
+  .breadcrumbs li + li::before {
+    content: "/" / "";
+    margin-inline-end: 0.5rem;
+    color: var(--muted-foreground);
+  }
+
+  .breadcrumbs [aria-current="page"] {
+    @media (forced-colors: active) {
+      text-decoration-thickness: 2px;
+    }
+  }
+
   .nav-pill-label {
     display: block;
     inline-size: 0;
