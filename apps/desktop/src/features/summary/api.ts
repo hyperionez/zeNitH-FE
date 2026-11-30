@@ -119,6 +119,7 @@ const marketQueryKeys = [
   ["asset-correlations"],
   ["performance-history"],
   ["return-attribution"],
+  ["asset-chart"],
 ];
 
 export function invalidateMarket(queryClient: QueryClient) {
