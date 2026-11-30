@@ -1,13 +1,33 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useMutation } from "@tanstack/react-query";
 import { commands } from "@/bindings";
 
 export type {
   CommandErrorKind,
   HealthDto_Serialize as HealthDto,
   HealthStatus,
+  HoldingDto_Serialize as HoldingDto,
+  NewsArticleDto_Serialize as NewsArticleDto,
+  NewsDigestDto_Serialize as NewsDigestDto,
+  PositionDto_Serialize as PositionDto,
+  ValuationDto_Serialize as ValuationDto,
 } from "@/bindings";
 
 export const appVersionQueryOptions = queryOptions({
   queryKey: ["app-version"],
   queryFn: () => commands.appVersion(),
 });
+
+export const newsQueryOptions = queryOptions({
+  queryKey: ["news"],
+  queryFn: () => commands.getNews(),
+  staleTime: 15 * 60_000,
+  refetchInterval: 15 * 60_000,
+  refetchIntervalInBackground: false,
+});
+
+export function useOpenNewsArticle(onFailed: (error: unknown) => void) {
+  return useMutation({
+    mutationFn: (link: string) => commands.openNewsArticle(link),
+    onError: onFailed,
+  });
+}
