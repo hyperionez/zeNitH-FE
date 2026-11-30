@@ -23,6 +23,7 @@ use tauri::async_runtime::{block_on, spawn};
 use super::*;
 use crate::{dto::decimal_text, live::TickerReply};
 
+mod asset;
 mod overview;
 mod risk;
 mod updates;
