@@ -87,6 +87,10 @@ export function formatDateTime(rfc3339: string) {
   }).format(new Date(rfc3339));
 }
 
+export function formatList(items: string[]) {
+  return new Intl.ListFormat(locale(), { type: "conjunction" }).format(items);
+}
+
 export function shortHash(hex: string) {
   return hex.length <= 10 ? hex : `${hex.slice(0, 6)}…${hex.slice(-4)}`;
 }
