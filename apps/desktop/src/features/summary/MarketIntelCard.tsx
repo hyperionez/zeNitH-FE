@@ -1,31 +1,39 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { newsQueryOptions } from "@/app/api";
+import { NewsHeadline } from "@/components/NewsHeadline";
 import { InsightCard } from "./InsightCard";
+
+const headlineCount = 3;
 
 export function MarketIntelCard() {
   const { t } = useTranslation();
+  const news = useQuery(newsQueryOptions);
   return (
     <InsightCard
       title={t("summary.intel.title")}
       badge={
-        <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
-          {t("summary.intel.soon")}
-        </span>
+        <Link to="/news" className="text-link underline underline-offset-4">
+          {t("summary.intel.seeAll")}
+        </Link>
       }
-      data={true}
+      data={news.data}
+      error={news.error}
     >
-      {() => (
-        <div className="flex flex-col gap-3">
-          <p className="text-muted-foreground">{t("summary.intel.body")}</p>
-          <div aria-hidden="true" className="flex flex-col gap-2">
-            {[0, 1, 2].map((line) => (
-              <span
-                key={line}
-                className="block h-8 rounded-md border border-dashed"
-              />
+      {(digest) =>
+        digest.articles.length === 0 ? (
+          <p className="text-muted-foreground">{t("summary.intel.empty")}</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {digest.articles.slice(0, headlineCount).map((article) => (
+              <li key={article.link}>
+                <NewsHeadline article={article} now={news.dataUpdatedAt} />
+              </li>
             ))}
-          </div>
-        </div>
-      )}
+          </ul>
+        )
+      }
     </InsightCard>
   );
 }
