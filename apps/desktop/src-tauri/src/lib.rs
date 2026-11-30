@@ -8,6 +8,7 @@ mod dto;
 mod error;
 mod live;
 mod market;
+mod news;
 mod settings;
 
 #[cfg(debug_assertions)]
@@ -51,6 +52,9 @@ fn specta_builder() -> Builder<Wry> {
         market::risk::get_asset_correlations,
         market::risk::get_performance_history,
         market::risk::get_return_attribution,
+        market::asset::get_asset_chart,
+        news::get_news,
+        news::open_news_article,
     ])
 }
 
@@ -61,6 +65,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     builder.export(specta_typescript::Typescript::default(), BINDINGS_PATH)?;
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(builder.invoke_handler())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;

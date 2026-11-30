@@ -20,6 +20,7 @@ use crate::{
     },
     error::{CommandError, CommandErrorKind},
     market::MarketServices,
+    news::NewsServices,
     settings::{self, ConnectionSettingsInput},
 };
 
@@ -97,6 +98,7 @@ pub struct AppState {
     store: RwLock<Option<PostgresLedgerStore>>,
     last_verification: VerificationCache,
     pub(crate) market: MarketServices,
+    pub(crate) news: NewsServices,
 }
 
 impl AppState {
@@ -107,6 +109,7 @@ impl AppState {
             store: RwLock::new(None),
             last_verification: RwLock::new(None),
             market: MarketServices::public(),
+            news: NewsServices::public(),
         }
     }
 
