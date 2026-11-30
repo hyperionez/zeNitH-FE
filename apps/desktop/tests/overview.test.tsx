@@ -144,6 +144,35 @@ describe("overview cards", () => {
         .map((button) => button.textContent),
     ).toEqual(["Close"]);
   });
+
+  it("shows the three latest headlines and links to the news page", async () => {
+    commands.getNews.mockResolvedValue({
+      articles: [1, 2, 3, 4].map((index) => ({
+        source: "Alpha",
+        title: `Headline ${String(index)}`,
+        link: `https://news.test/${String(index)}`,
+        published_at: "2026-11-26T02:00:00.000000Z",
+        summary: null,
+      })),
+      failed_sources: [],
+    });
+    renderAppAt("/summary");
+    const card = await screen.findByRole(
+      "article",
+      { name: "Market intelligence" },
+      slow,
+    );
+
+    const headlines = await within(card).findAllByRole("listitem", {}, slow);
+    expect(headlines.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Headline 1"),
+      expect.stringContaining("Headline 2"),
+      expect.stringContaining("Headline 3"),
+    ]);
+    expect(
+      within(card).getByRole("link", { name: "See all news" }),
+    ).toHaveAttribute("href", "/news");
+  });
 });
 
 describe("overview helpers", () => {
