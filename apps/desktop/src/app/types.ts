@@ -1,1 +1,9 @@
-export type { HealthDto, HealthStatus } from "./api";
+export type {
+  HealthDto,
+  HealthStatus,
+  HoldingDto,
+  NewsArticleDto,
+  NewsDigestDto,
+  PositionDto,
+  ValuationDto,
+} from "./api";
