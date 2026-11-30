@@ -21,17 +21,17 @@ serde_json = "1"
 chrono = "0.4"
 rust_decimal = "1.36"
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots"] }
-ledger-core = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
-ledger-app = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
-adapter-postgres = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
-adapter-secrets = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
-analytics = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
-adapter-prices = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
+ledger-core = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
+ledger-app = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
+adapter-postgres = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
+adapter-secrets = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
+analytics = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
+adapter-prices = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
-ledger-hash = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.1" }
+ledger-hash = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.2" }
 
 [lints.clippy]
 unwrap_used = "deny"

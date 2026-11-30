@@ -11,7 +11,7 @@ checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 [[package]]
 name = "adapter-postgres"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -26,7 +26,7 @@ dependencies = [
 [[package]]
 name = "adapter-prices"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -43,7 +43,7 @@ dependencies = [
 [[package]]
 name = "adapter-secrets"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "keyring",
  "secrecy",
@@ -100,7 +100,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 [[package]]
 name = "analytics"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 
 [[package]]
 name = "android_system_properties"
@@ -2352,7 +2352,7 @@ dependencies = [
 [[package]]
 name = "ledger-app"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "analytics",
  "chrono",
@@ -2369,7 +2369,7 @@ dependencies = [
 [[package]]
 name = "ledger-core"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "chrono",
  "num-bigint 0.5.1",
@@ -2382,7 +2382,7 @@ dependencies = [
 [[package]]
 name = "ledger-hash"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.1#7424f4fb3693a5d1440a541390d5e4948079c6e4"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.8.2#ba2b29823a2fe9b98dd32bf50c2ed352ebd05ec2"
 dependencies = [
  "ledger-core",
  "rust_decimal",
