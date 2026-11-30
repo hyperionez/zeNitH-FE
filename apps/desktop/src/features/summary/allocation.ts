@@ -1,7 +1,7 @@
 import { restColor, seriesColors } from "@/components/charts";
 export { restColor, seriesColors };
 import { formatScaled, parseScaled } from "@/lib/scaled";
-import { categoryOf } from "./CategoryBadge";
+import { categoryOf } from "@/components/CategoryBadge";
 import type { TargetAllocation, ValuationDto } from "./types";
 
 export const weightDigits = 4;

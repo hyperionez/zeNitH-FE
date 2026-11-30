@@ -15,7 +15,7 @@ import {
   weightText,
   type Slice,
 } from "./allocation";
-import { categoryOf } from "./CategoryBadge";
+import { categoryOf } from "@/components/CategoryBadge";
 import {
   ChartTooltip,
   SegmentedChoice,
