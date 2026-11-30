@@ -12,6 +12,7 @@ const messageKeys = {
   rejected: "errors.kind.rejected",
   schema_outdated: "errors.kind.schemaOutdated",
   price_source: "errors.kind.priceSource",
+  news_source: "errors.kind.newsSource",
 } as const satisfies Record<CommandErrorKind, string>;
 
 export function errorKind(error: unknown): CommandErrorKind | null {

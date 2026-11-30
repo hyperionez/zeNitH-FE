@@ -102,4 +102,13 @@ export const commands = {
   getReturnAttribution: vi.fn<Commands["getReturnAttribution"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getAssetChart: vi.fn<Commands["getAssetChart"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getNews: vi.fn<Commands["getNews"]>(() =>
+    Promise.resolve({ articles: [], failed_sources: [] }),
+  ),
+  openNewsArticle: vi.fn<Commands["openNewsArticle"]>(() =>
+    Promise.resolve(null),
+  ),
 } satisfies Commands;

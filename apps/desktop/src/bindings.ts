@@ -35,6 +35,9 @@ export const commands = {
 	getAssetCorrelations: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<CorrelationReportDto>("get_asset_correlations", { window }, options),
 	getPerformanceHistory: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<PerformanceHistoryDto_Serialize>("get_performance_history", { window }, options),
 	getReturnAttribution: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<ReturnAttributionDto_Serialize>("get_return_attribution", { window }, options),
+	getAssetChart: (asset: string, period: AssetChartPeriod, options?: InvokeOptions) => __TAURI_INVOKE<AssetChartDto_Serialize>("get_asset_chart", { asset, period }, options),
+	getNews: (options?: InvokeOptions) => __TAURI_INVOKE<NewsDigestDto_Serialize>("get_news", undefined, options),
+	openNewsArticle: (link: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_news_article", { link }, options),
 };
 
 /* Types */
@@ -65,6 +68,26 @@ export type AssetAttributionDto_Serialize = {
 	asset: string,
 	contribution: string | null,
 };
+
+export type AssetChartDto = AssetChartDto_Serialize | AssetChartDto_Deserialize;
+
+export type AssetChartDto_Deserialize = {
+	asset: string,
+	start: string,
+	end: string,
+	points: PricePointDto[],
+	trades: CostBasisPointDto_Deserialize[],
+};
+
+export type AssetChartDto_Serialize = {
+	asset: string,
+	start: string,
+	end: string,
+	points: PricePointDto[],
+	trades: CostBasisPointDto_Serialize[],
+};
+
+export type AssetChartPeriod = "week" | "month" | "quarter" | "year" | "all";
 
 export type AssetCoverageDto = AssetCoverageDto_Serialize | AssetCoverageDto_Deserialize;
 
@@ -250,7 +273,7 @@ export type CoinCandidateDto = {
 
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
@@ -301,6 +324,28 @@ export type CorrelationReportDto = {
 	assets: string[],
 	values: ((string | null)[])[],
 	observations: number[][],
+};
+
+export type CostBasisPointDto = CostBasisPointDto_Serialize | CostBasisPointDto_Deserialize;
+
+export type CostBasisPointDto_Deserialize = {
+	seq: number,
+	occurred_at: string,
+	event_type: string,
+	quantity: string,
+	price_usd?: string | null,
+	held_quantity: string,
+	average_cost?: string | null,
+};
+
+export type CostBasisPointDto_Serialize = {
+	seq: number,
+	occurred_at: string,
+	event_type: string,
+	quantity: string,
+	price_usd: string | null,
+	held_quantity: string,
+	average_cost: string | null,
 };
 
 export type CoverageStatusDto = "ok" | "invalid_symbol" | "no_prices" | "stale" | "gaps";
@@ -558,6 +603,36 @@ export type MonthlyReturnDto_Serialize = {
 	benchmark: string | null,
 };
 
+export type NewsArticleDto = NewsArticleDto_Serialize | NewsArticleDto_Deserialize;
+
+export type NewsArticleDto_Deserialize = {
+	source: string,
+	title: string,
+	link: string,
+	published_at: string,
+	summary?: string | null,
+};
+
+export type NewsArticleDto_Serialize = {
+	source: string,
+	title: string,
+	link: string,
+	published_at: string,
+	summary: string | null,
+};
+
+export type NewsDigestDto = NewsDigestDto_Serialize | NewsDigestDto_Deserialize;
+
+export type NewsDigestDto_Deserialize = {
+	articles: NewsArticleDto_Deserialize[],
+	failed_sources: string[],
+};
+
+export type NewsDigestDto_Serialize = {
+	articles: NewsArticleDto_Serialize[],
+	failed_sources: string[],
+};
+
 export type PerformanceHistoryDto = PerformanceHistoryDto_Serialize | PerformanceHistoryDto_Deserialize;
 
 export type PerformanceHistoryDto_Deserialize = {
@@ -681,6 +756,11 @@ export type PreviewDto_Serialize = {
 };
 
 export type PriceFailureDto = "rate_limited" | "network" | "status" | "malformed" | "rejected" | "store" | "other";
+
+export type PricePointDto = {
+	at: string,
+	close: string,
+};
 
 export type PriceRouteDto = "binance" | "coingecko";
 
