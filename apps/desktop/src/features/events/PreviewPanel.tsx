@@ -13,7 +13,13 @@ function held(summary: PreviewDto["before"], asset: string) {
   return summary.positions.find((position) => position.asset === asset);
 }
 
-export function PreviewPanel({ preview }: { preview: PreviewDto }) {
+export function PreviewPanel({
+  preview,
+  className = "rounded-xl bg-card px-4 pt-3 pb-1 text-card-foreground ring-1 ring-foreground/10",
+}: {
+  preview: PreviewDto;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const { before, after, delta } = preview;
   const amountRow = (
@@ -83,10 +89,7 @@ export function PreviewPanel({ preview }: { preview: PreviewDto }) {
   ];
 
   return (
-    <TableRegion
-      caption={t("events.preview.caption")}
-      className="rounded-xl bg-card px-4 pt-3 pb-1 text-card-foreground ring-1 ring-foreground/10"
-    >
+    <TableRegion caption={t("events.preview.caption")} className={className}>
       <thead>
         <tr>
           <th scope="col">{t("events.preview.item")}</th>
