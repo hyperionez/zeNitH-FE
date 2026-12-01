@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatDay, formatIndex } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import {
   ChartLegend,
   ChartTooltip,
@@ -69,7 +69,7 @@ export function BacktestChart({
   partialDays: number;
 }) {
   const { t } = useTranslation();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const data = rows.map((row) => ({
     row,
     day: row.day,

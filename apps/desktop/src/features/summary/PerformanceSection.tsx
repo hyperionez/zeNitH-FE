@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { errorMessageKey } from "@/app/errors";
 import { Skeleton } from "@/components/Skeleton";
 import { formatDay, formatSignedPercent } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import {
   ChartLegend,
   ChartTooltip,
@@ -71,7 +71,7 @@ function DailyReturnChart({
   period: PeriodPerformanceDto;
 }) {
   const { t } = useTranslation();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const title = t("summary.performance.chartTitle");
   const startDay = period.start.slice(0, 10);
   const rows = overview.daily.filter(

@@ -12,7 +12,7 @@ import { useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
 import { ChartTooltip, DataDetails, tooltipRow } from "@/components/charts";
 import { formatDateTime, formatDay, formatPrice } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import type { AssetChartDto } from "./api";
 import { chartRows, tradeMarkers, type ChartRow } from "./chart";
 
@@ -94,7 +94,7 @@ export function AssetPriceChart({
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const rows = chartRows(chart);
   const markers = hidden ? [] : tradeMarkers(chart);
   const last = rows.at(-1);

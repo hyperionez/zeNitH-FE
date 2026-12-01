@@ -5,7 +5,7 @@ import { useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
 import { TableRegion } from "@/components/TableRegion";
 import { formatPercent } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import {
   assetWeights,
   cashAsset,
@@ -29,7 +29,7 @@ type GroupBy = "asset" | "category";
 export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
   const { t } = useTranslation();
   const id = useId();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const hidden = useAmountsHidden();
   const [groupBy, setGroupBy] = useState<GroupBy>("asset");
   const slices = rankSlices(

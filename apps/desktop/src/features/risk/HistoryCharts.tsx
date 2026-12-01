@@ -17,7 +17,7 @@ import {
   tooltipRow,
 } from "@/components/charts";
 import { formatDay } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import type { PerformanceHistoryDto } from "./api";
 import { percent, signedPercent } from "./figures";
 
@@ -47,7 +47,7 @@ export function DaySeriesChart({
   signed: boolean;
 }) {
   const { t } = useTranslation();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const format = (value: number) =>
     signed ? signedPercent(String(value)) : percent(String(value));
   return (
@@ -137,7 +137,7 @@ export function ReturnHistogram({
   history: PerformanceHistoryDto;
 }) {
   const { t } = useTranslation();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const title = t("risk.history.histogramTitle");
   const bins = history.bins.map((bin, index) => ({
     index,

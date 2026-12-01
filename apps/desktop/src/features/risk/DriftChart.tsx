@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatPercent, formatSignedPercent } from "@/lib/format";
-import { useMotionAllowed } from "@/lib/motion";
+import { useChartEntryMotion } from "@/lib/motion";
 import {
   ChartLegend,
   ChartTooltip,
@@ -31,7 +31,7 @@ function percentOrDash(weight: string | null) {
 export function DriftChart({ drift }: { drift: AllocationDriftDto[] }) {
   const { t } = useTranslation();
   const id = useId();
-  const motion = useMotionAllowed();
+  const motion = useChartEntryMotion();
   const rows = drift
     .filter((entry) => entry.target_weight !== null)
     .map((entry) => ({
