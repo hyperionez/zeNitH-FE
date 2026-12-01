@@ -81,7 +81,7 @@ pub struct MarketServices {
     source: Option<MarketPriceSource>,
     ticker: LiveTicker<BinanceTicker>,
     refresh: SingleFlight<MarketRefreshDto, CommandError>,
-    settings_write: Mutex<()>,
+    pub(crate) settings_write: Mutex<()>,
 }
 
 impl MarketServices {
@@ -189,7 +189,7 @@ pub async fn market_settings(
     ))
 }
 
-async fn change_settings(
+pub(crate) async fn change_settings(
     store: &impl SettingsStore,
     write_lock: &Mutex<()>,
     change: impl FnOnce(&mut Settings),
