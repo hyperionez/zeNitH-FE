@@ -13,6 +13,7 @@ import {
   connectionSettingsQueryOptions,
   useSaveConnectionSettings,
 } from "./api";
+import { BackupSection } from "./BackupSection";
 import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
 import { RiskFreeRateForm } from "./RiskFreeRateForm";
 import { ThemeToggle } from "./ThemeToggle";
@@ -179,6 +180,13 @@ export function SettingsPage() {
         description="settings.sections.analysis.description"
       >
         <RiskFreeRateForm />
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-backup`}
+        title="settings.sections.backup.title"
+        description="settings.sections.backup.description"
+      >
+        <BackupSection />
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-privacy`}
