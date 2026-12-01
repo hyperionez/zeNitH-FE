@@ -38,6 +38,12 @@ export const commands = {
 	getAssetChart: (asset: string, period: AssetChartPeriod, options?: InvokeOptions) => __TAURI_INVOKE<AssetChartDto_Serialize>("get_asset_chart", { asset, period }, options),
 	getNews: (options?: InvokeOptions) => __TAURI_INVOKE<NewsDigestDto_Serialize>("get_news", undefined, options),
 	openNewsArticle: (link: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_news_article", { link }, options),
+	ensureScheduledBackup: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatusDto_Serialize>("ensure_scheduled_backup", undefined, options),
+	runBackupNow: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatusDto_Serialize>("run_backup_now", undefined, options),
+	setBackupPassphrase: (passphrase: string, options?: InvokeOptions) => __TAURI_INVOKE<BackupStatusDto_Serialize>("set_backup_passphrase", { passphrase }, options),
+	chooseBackupFolder: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatusDto_Serialize>("choose_backup_folder", undefined, options),
+	chooseBackupFile: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("choose_backup_file", undefined, options),
+	verifyBackupFile: (passphrase: string | null, options?: InvokeOptions) => __TAURI_INVOKE<BackupCheckDto_Serialize>("verify_backup_file", { passphrase }, options),
 };
 
 /* Types */
@@ -217,6 +223,56 @@ export type BacktestPointDto_Serialize = {
 
 export type BacktestWindowInput = "days90" | "days365";
 
+export type BackupAttention = "not_configured" | "failed" | "overdue";
+
+export type BackupCheckDto = BackupCheckDto_Serialize | BackupCheckDto_Deserialize;
+
+export type BackupCheckDto_Deserialize = {
+	file_name: string,
+	created_at: string,
+	event_count: number,
+	head_seq?: number | null,
+	head_hash?: string | null,
+};
+
+export type BackupCheckDto_Serialize = {
+	file_name: string,
+	created_at: string,
+	event_count: number,
+	head_seq: number | null,
+	head_hash: string | null,
+};
+
+export type BackupProblemDto = BackupProblemDto_Serialize | BackupProblemDto_Deserialize;
+
+export type BackupProblemDto_Deserialize = {
+	at: string,
+	error: CommandError_Deserialize,
+};
+
+export type BackupProblemDto_Serialize = {
+	at: string,
+	error: CommandError_Serialize,
+};
+
+export type BackupStatusDto = BackupStatusDto_Serialize | BackupStatusDto_Deserialize;
+
+export type BackupStatusDto_Deserialize = {
+	folder?: string | null,
+	has_passphrase: boolean,
+	last_backup_at?: string | null,
+	problem?: BackupProblemDto_Deserialize | null,
+	attention?: BackupAttention | null,
+};
+
+export type BackupStatusDto_Serialize = {
+	folder: string | null,
+	has_passphrase: boolean,
+	last_backup_at: string | null,
+	problem: BackupProblemDto_Serialize | null,
+	attention: BackupAttention | null,
+};
+
 export type BenchmarkMetricsDto = BenchmarkMetricsDto_Serialize | BenchmarkMetricsDto_Deserialize;
 
 export type BenchmarkMetricsDto_Deserialize = {
@@ -273,7 +329,7 @@ export type CoinCandidateDto = {
 
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,

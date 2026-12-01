@@ -13,7 +13,23 @@ const messageKeys = {
   schema_outdated: "errors.kind.schemaOutdated",
   price_source: "errors.kind.priceSource",
   news_source: "errors.kind.newsSource",
+  backup: "errors.kind.backup",
 } as const satisfies Record<CommandErrorKind, string>;
+
+const backupMessageKeys = {
+  "backup folder is not set": "errors.backup.folderNotSet",
+  "backup passphrase is not set": "errors.backup.passphraseNotSet",
+  "no backup file is chosen": "errors.backup.fileNotChosen",
+  "backup folder is not available": "errors.backup.folderUnavailable",
+  "wrong passphrase or damaged file": "errors.backup.wrongPassphrase",
+  "passphrase is too short": "errors.backup.passphraseTooShort",
+  "passphrase is too long": "errors.backup.passphraseTooLong",
+  "file is not a supported backup": "errors.backup.notBackup",
+  "backup file is damaged": "errors.backup.damaged",
+  "backup history check failed": "errors.backup.historyBroken",
+} as const;
+
+export const wrongPassphraseMessage = "wrong passphrase or damaged file";
 
 export function errorKind(error: unknown): CommandErrorKind | null {
   if (typeof error !== "object" || error === null || !("kind" in error)) {
@@ -45,6 +61,14 @@ export function errorMessageKey(error: unknown) {
     (error as { message?: unknown }).message === remoteNotAllowedMessage
   ) {
     return "errors.remoteNotAllowed";
+  }
+  const message = (error as { message?: unknown }).message;
+  if (
+    (kind === "backup" || kind === "tampered") &&
+    typeof message === "string" &&
+    Object.hasOwn(backupMessageKeys, message)
+  ) {
+    return backupMessageKeys[message as keyof typeof backupMessageKeys];
   }
   return messageKeys[kind];
 }

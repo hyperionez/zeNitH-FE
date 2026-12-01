@@ -111,4 +111,22 @@ export const commands = {
   openNewsArticle: vi.fn<Commands["openNewsArticle"]>(() =>
     Promise.resolve(null),
   ),
+  ensureScheduledBackup: vi.fn<Commands["ensureScheduledBackup"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  runBackupNow: vi.fn<Commands["runBackupNow"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  setBackupPassphrase: vi.fn<Commands["setBackupPassphrase"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  chooseBackupFolder: vi.fn<Commands["chooseBackupFolder"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  chooseBackupFile: vi.fn<Commands["chooseBackupFile"]>(() =>
+    Promise.resolve(null),
+  ),
+  verifyBackupFile: vi.fn<Commands["verifyBackupFile"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;
