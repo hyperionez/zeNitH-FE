@@ -1,4 +1,5 @@
 use adapter_secrets::SecretError;
+use backup::BackupError;
 use ledger_app::{AppError, DraftRejection, PriceFailureKind};
 use ledger_core::LedgerError;
 use serde::Serialize;
@@ -19,6 +20,7 @@ pub enum CommandErrorKind {
     SchemaOutdated,
     PriceSource,
     NewsSource,
+    Backup,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -130,6 +132,26 @@ impl From<AppError> for CommandError {
                 Self::new(Kind::InvalidSettings, "market settings are not valid")
             }
             AppError::NewsSource(_) => Self::new(Kind::NewsSource, "news source failed"),
+        }
+    }
+}
+
+impl From<BackupError> for CommandError {
+    fn from(error: BackupError) -> Self {
+        use CommandErrorKind as Kind;
+        match error {
+            BackupError::BadMagic | BackupError::UnsupportedVersion(_) => {
+                Self::new(Kind::Backup, "file is not a supported backup")
+            }
+            BackupError::Decrypt => Self::new(Kind::Backup, "wrong passphrase or damaged file"),
+            BackupError::PassphraseTooShort => Self::new(Kind::Backup, "passphrase is too short"),
+            BackupError::ParamsOutOfBounds | BackupError::TooLarge | BackupError::Malformed(_) => {
+                Self::new(Kind::Backup, "backup file is damaged")
+            }
+            BackupError::ChainBroken(_) => Self::new(Kind::Tampered, "backup history check failed"),
+            BackupError::Source(_) => Self::new(Kind::DbUnavailable, "database request failed"),
+            BackupError::Randomness(_) => Self::new(Kind::Internal, "random source failed"),
+            BackupError::Io(_) => Self::new(Kind::Backup, "backup folder is not available"),
         }
     }
 }
