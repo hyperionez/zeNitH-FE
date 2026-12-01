@@ -14,6 +14,7 @@ use sqlx::postgres::PgPoolOptions;
 use tauri::{State, async_runtime::RwLock};
 
 use crate::{
+    backups::BackupServices,
     dto::{
         self, EventDraftInput, EventDto, EventFilterInput, EventPageDto, HealthDto, PreviewDto,
         SummaryDto, VerificationDto,
@@ -94,11 +95,12 @@ pub fn apply_connection_settings(
 
 pub struct AppState {
     config_dir: PathBuf,
-    credentials: CredentialStore,
+    pub(crate) credentials: CredentialStore,
     store: RwLock<Option<PostgresLedgerStore>>,
     last_verification: VerificationCache,
     pub(crate) market: MarketServices,
     pub(crate) news: NewsServices,
+    pub(crate) backup: BackupServices,
 }
 
 impl AppState {
@@ -110,6 +112,7 @@ impl AppState {
             last_verification: RwLock::new(None),
             market: MarketServices::public(),
             news: NewsServices::public(),
+            backup: BackupServices::new(),
         }
     }
 

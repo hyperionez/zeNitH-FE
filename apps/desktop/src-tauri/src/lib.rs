@@ -3,6 +3,7 @@ use std::error::Error;
 use tauri::{Manager, Wry};
 use tauri_specta::{Builder, collect_commands};
 
+mod backups;
 mod commands;
 mod dto;
 mod error;
@@ -55,6 +56,12 @@ fn specta_builder() -> Builder<Wry> {
         market::asset::get_asset_chart,
         news::get_news,
         news::open_news_article,
+        backups::ensure_scheduled_backup,
+        backups::run_backup_now,
+        backups::set_backup_passphrase,
+        backups::choose_backup_folder,
+        backups::choose_backup_file,
+        backups::verify_backup_file,
     ])
 }
 
@@ -66,6 +73,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
