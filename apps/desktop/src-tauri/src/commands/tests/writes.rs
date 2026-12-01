@@ -455,3 +455,23 @@ fn invalid_asset_or_note_stores_nothing() {
         assert_eq!(event_count(&store).await, 3);
     });
 }
+
+#[test]
+fn trade_amount_uses_the_ledger_rule_and_rejects_non_positive_input() {
+    for (quantity, price, amount) in [
+        ("2.500000000000000001", "48.9", Some("122.25")),
+        (" 0.004321 ", "51234.7", Some("221.3851387")),
+        ("0.00000001", "0.5", Some("0")),
+        ("0", "48.9", None),
+        ("-1", "48.9", None),
+        ("1,5", "48.9", None),
+        ("", "48.9", None),
+        ("1", "", None),
+    ] {
+        assert_eq!(
+            trade_amount_text(quantity, price).as_deref(),
+            amount,
+            "{quantity} x {price}"
+        );
+    }
+}

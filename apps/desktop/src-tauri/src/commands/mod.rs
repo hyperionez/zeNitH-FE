@@ -323,6 +323,19 @@ pub async fn verify_ledger(state: State<'_, AppState>) -> Result<VerificationDto
     Ok(result)
 }
 
+pub fn trade_amount_text(quantity: &str, price: &str) -> Option<String> {
+    let positive = |text: &str| {
+        dto::plain_decimal(text.trim()).filter(|value| value.is_sign_positive() && !value.is_zero())
+    };
+    ledger_core::trade_amount(positive(quantity)?, positive(price)?).map(dto::decimal_text)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn trade_amount(quantity: String, price: String) -> Option<String> {
+    trade_amount_text(&quantity, &price)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn preview_event(
