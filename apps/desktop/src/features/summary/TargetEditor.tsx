@@ -461,7 +461,7 @@ export function TargetEditor({
       </Button>
       <dialog
         ref={dialogRef}
-        closedby="closerequest"
+        closedby="any"
         aria-labelledby={`${id}-title`}
         onCancel={(event) => {
           if (!isOwnEvent(event)) {
