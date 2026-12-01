@@ -166,7 +166,7 @@ function ReverseEventDialog({
       </div>
       <dialog
         ref={dialogRef}
-        closedby="closerequest"
+        closedby="any"
         aria-labelledby={titleId}
         onCancel={(cancelEvent) => {
           if (dirty && !armed) {
