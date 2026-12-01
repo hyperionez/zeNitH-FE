@@ -19,6 +19,7 @@
 }
 
 @theme inline {
+  --color-hover-tint: var(--hover-tint);
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
   --font-wordmark: "Lexend Variable", sans-serif;
@@ -85,6 +86,10 @@
     in oklab,
     var(--brand-cyan),
     var(--brand-ink) 50%
+  );
+  --hover-tint: light-dark(
+    color-mix(in oklab, var(--brand-paper), var(--brand-cyan) 28%),
+    color-mix(in oklab, var(--brand-graphite), var(--brand-cyan) 26%)
   );
   --background: light-dark(var(--brand-paper), var(--brand-ink));
   --foreground: light-dark(var(--brand-ink), var(--brand-paper));
@@ -190,6 +195,17 @@
     @apply font-sans;
     overflow: hidden;
   }
+  * {
+    scrollbar-width: none;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled) {
+    cursor: pointer;
+  }
 
   th {
     text-align: start;
@@ -211,6 +227,76 @@
 }
 
 @layer components {
+  .record-card {
+    border-radius: var(--radius-xl);
+    background-color: var(--card);
+    padding: 1.5rem;
+    box-shadow: 0 0 0 1px
+      color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+
+  .record-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  @media (width >= 64rem) {
+    .record-dialog {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .record-layout {
+      flex-direction: row;
+      align-items: center;
+      gap: 0;
+    }
+
+    .record-form-card {
+      position: relative;
+      z-index: 1;
+      width: 28rem;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .record-preview-slot {
+      --preview-width: min(40rem, calc(100vw - 34rem));
+      width: calc(var(--preview-width) + 1rem);
+      flex: none;
+      overflow: clip;
+    }
+
+    .record-preview-card {
+      width: var(--preview-width);
+      margin-inline-start: 1rem;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .record-preview-slot {
+        transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+        @starting-style {
+          width: 0;
+        }
+      }
+
+      .record-preview-card {
+        transition:
+          translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+          opacity 0.3s ease-out;
+        @starting-style {
+          translate: -100% 0;
+          opacity: 0;
+        }
+      }
+    }
+  }
+
   .brand-lockup {
     display: inline-flex;
     align-items: center;
