@@ -13,6 +13,7 @@ export const commands = {
 	listEvents: (filter: EventFilterInput_Deserialize, page: number, size: number, options?: InvokeOptions) => __TAURI_INVOKE<EventPageDto_Serialize>("list_events", { filter, page, size }, options),
 	getEvent: (seq: number, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("get_event", { seq }, options),
 	verifyLedger: (options?: InvokeOptions) => __TAURI_INVOKE<VerificationDto_Serialize>("verify_ledger", undefined, options),
+	tradeAmount: (quantity: string, price: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("trade_amount", { quantity, price }, options),
 	previewEvent: (draft: EventDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreviewDto_Serialize>("preview_event", { draft }, options),
 	recordEvent: (draft: EventDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EventDto_Serialize>("record_event", { draft }, options),
 	previewReversal: (seq: number, note: string, options?: InvokeOptions) => __TAURI_INVOKE<PreviewDto_Serialize>("preview_reversal", { seq, note }, options),

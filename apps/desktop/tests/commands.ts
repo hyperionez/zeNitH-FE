@@ -38,6 +38,7 @@ export const commands = {
   verifyLedger: vi.fn<Commands["verifyLedger"]>(() =>
     Promise.reject(notConfigured),
   ),
+  tradeAmount: vi.fn<Commands["tradeAmount"]>(() => Promise.resolve(null)),
   previewEvent: vi.fn<Commands["previewEvent"]>(() =>
     Promise.reject(notConfigured),
   ),
