@@ -33,8 +33,13 @@ export function eventQueryOptions(seq: number) {
   });
 }
 
-export const { previewEvent, recordEvent, previewReversal, reverseEvent } =
-  commands;
+export const {
+  tradeAmount,
+  previewEvent,
+  recordEvent,
+  previewReversal,
+  reverseEvent,
+} = commands;
 
 const ledgerQueryKeys = [
   ["events"],
