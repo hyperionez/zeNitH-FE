@@ -2,6 +2,9 @@ import { queryOptions, useMutation } from "@tanstack/react-query";
 import { commands } from "@/bindings";
 
 export type {
+  BackupAttention,
+  BackupCheckDto_Serialize as BackupCheckDto,
+  BackupStatusDto_Serialize as BackupStatusDto,
   CommandErrorKind,
   HealthDto_Serialize as HealthDto,
   HealthStatus,
@@ -23,6 +26,15 @@ export const newsQueryOptions = queryOptions({
   staleTime: 15 * 60_000,
   refetchInterval: 15 * 60_000,
   refetchIntervalInBackground: false,
+});
+
+export const backupStatusQueryOptions = queryOptions({
+  queryKey: ["backup-status"],
+  queryFn: () => commands.ensureScheduledBackup(),
+  staleTime: 60_000,
+  refetchInterval: 60 * 60_000,
+  refetchIntervalInBackground: true,
+  refetchOnWindowFocus: false,
 });
 
 export function useOpenNewsArticle(onFailed: (error: unknown) => void) {
