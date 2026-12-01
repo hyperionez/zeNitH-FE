@@ -19,6 +19,7 @@ import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
 import { announce } from "@/app/notifications";
 import { toggleAmountsHidden } from "@/app/privacy";
+import { BackupAttentionLink } from "@/components/BackupAttentionLink";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { Toaster } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
@@ -151,7 +152,10 @@ function RootLayout() {
             >
               {title}
             </h1>
-            <NotificationPanel />
+            <div className="flex items-center gap-3">
+              <BackupAttentionLink />
+              <NotificationPanel />
+            </div>
           </div>
           <Outlet />
         </div>
