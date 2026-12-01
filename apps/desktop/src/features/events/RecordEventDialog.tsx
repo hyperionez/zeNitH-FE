@@ -2,16 +2,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/app/notifications";
-import { dialogClass, isOwnEvent } from "@/components/dialog";
+import { isOwnEvent } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { ledgerErrorMessage } from "./draft";
 import type { EventDraftInput, PreviewDto } from "./record-types";
 import { RecordEventForm } from "./RecordEventForm";
 
 export function RecordEventDialog({
+  onTradeAmount,
   onPreview,
   onRecord,
 }: {
+  onTradeAmount: (quantity: string, price: string) => Promise<string | null>;
   onPreview: (draft: EventDraftInput) => Promise<PreviewDto>;
   onRecord: (draft: EventDraftInput) => Promise<unknown>;
 }) {
@@ -44,7 +46,7 @@ export function RecordEventDialog({
       </div>
       <dialog
         ref={dialogRef}
-        closedby="closerequest"
+        closedby="any"
         aria-labelledby={titleId}
         onCancel={(cancelEvent) => {
           if (!isOwnEvent(cancelEvent)) {
@@ -68,26 +70,55 @@ export function RecordEventDialog({
           setArmed(false);
           setRecording(false);
         }}
-        className={`${dialogClass} (100%-2rem))]`}
+        className="record-dialog m-auto max-w-[calc(100%-2rem)] bg-transparent p-0 text-card-foreground backdrop:bg-black/50"
       >
-        <div className="mb-4 flex items-start justify-between gap-2">
-          <h2 id={titleId} className="text-base font-medium">
-            {t("events.record.open")}
-          </h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("events.record.close")}
-            disabled={recording}
-            onClick={() => dialogRef.current?.requestClose()}
-          >
-            <X />
-          </Button>
-        </div>
         <RecordEventForm
           key={generation}
           labelledBy={titleId}
+          onTradeAmount={onTradeAmount}
+          header={
+            <div className="relative mb-5 px-10">
+              <h2
+                id={titleId}
+                className="text-center font-heading text-xl font-semibold tracking-tight"
+              >
+                {t("events.record.open")}
+              </h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t("events.record.close")}
+                disabled={recording}
+                onClick={() => dialogRef.current?.requestClose()}
+                className="absolute end-0 top-0"
+              >
+                <X />
+              </Button>
+            </div>
+          }
+          footer={
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              <p
+                id={unsavedId}
+                className={armed ? "text-destructive" : "invisible"}
+              >
+                {t("events.reverse.unsaved")}
+              </p>
+              {armed ? (
+                <Button
+                  ref={discardRef}
+                  type="button"
+                  variant="destructive"
+                  aria-describedby={unsavedId}
+                  disabled={recording}
+                  onClick={() => dialogRef.current?.close()}
+                >
+                  {t("events.reverse.discard")}
+                </Button>
+              ) : null}
+            </div>
+          }
           onPreview={onPreview}
           onRecord={async (draft) => {
             const started = currentGeneration.current;
@@ -117,26 +148,6 @@ export function RecordEventDialog({
             }
           }}
         />
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <p
-            id={unsavedId}
-            className={armed ? "text-destructive" : "invisible"}
-          >
-            {t("events.reverse.unsaved")}
-          </p>
-          {armed ? (
-            <Button
-              ref={discardRef}
-              type="button"
-              variant="destructive"
-              aria-describedby={unsavedId}
-              disabled={recording}
-              onClick={() => dialogRef.current?.close()}
-            >
-              {t("events.reverse.discard")}
-            </Button>
-          ) : null}
-        </div>
       </dialog>
     </>
   );

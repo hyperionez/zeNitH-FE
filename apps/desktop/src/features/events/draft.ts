@@ -47,9 +47,10 @@ export function fieldsOf(type: EventType) {
   };
 }
 
-export const quantityPattern = String.raw`(?=.*[1-9])\d+(\.\d{1,18})?`;
-export const usdPattern = String.raw`(?=.*[1-9])\d+(\.\d{1,8})?`;
-export const feePattern = String.raw`\d+(\.\d{1,8})?`;
+export const quantityPattern = String.raw`\s*(?=.*[1-9])\d+(\.\d{1,18})?\s*`;
+export const usdPattern = String.raw`\s*(?=.*[1-9])\d+(\.\d{1,8})?\s*`;
+export const feePattern = String.raw`\s*\d+(\.\d{1,8})?\s*`;
+
 export const assetPattern = String.raw`\s*[A-Za-z0-9]{1,20}\s*`;
 
 export function toLocalInput(date: Date) {
@@ -96,7 +97,7 @@ export function readDraft(form: HTMLFormElement): EventDraftInput {
     asset: fields.position ? text("asset").toUpperCase() : null,
     quantity: fields.position ? text("quantity") : null,
     price_usd: fields.position ? text("price_usd") : null,
-    amount_usd: text("amount_usd"),
+    amount_usd: fields.position ? "" : text("amount_usd"),
     fee_usd: fields.fee ? text("fee_usd") : "0",
     note: note === "" ? null : note,
     occurred_at: toUtc(text("occurred_at")),

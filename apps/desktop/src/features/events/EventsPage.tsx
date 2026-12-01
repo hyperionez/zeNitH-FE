@@ -9,6 +9,7 @@ import {
   eventsQueryOptions,
   invalidateLedger,
   previewEvent,
+  tradeAmount,
   recordEvent,
 } from "./api";
 import { EventsTable } from "./EventsTable";
@@ -50,7 +51,11 @@ export function EventsView({
 }: EventsViewProps) {
   return (
     <div className="flex flex-col gap-4">
-      <RecordEventDialog onPreview={previewEvent} onRecord={onRecord} />
+      <RecordEventDialog
+        onTradeAmount={tradeAmount}
+        onPreview={previewEvent}
+        onRecord={onRecord}
+      />
       <FilterBar filters={search} onApply={onFiltersChange} />
       <QueryState
         data={data}

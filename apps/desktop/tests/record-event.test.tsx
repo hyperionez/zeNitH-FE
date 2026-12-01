@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setAmountsHidden } from "@/app/privacy";
 import { ledgerErrorMessage } from "@/features/events/draft";
 import { PreviewPanel } from "@/features/events/PreviewPanel";
+import { previewDelay } from "@/features/events/RecordEventForm";
 import { RecordEventDialog } from "@/features/events/RecordEventDialog";
 import { RecordEventForm } from "@/features/events/RecordEventForm";
 import type {
@@ -80,19 +81,34 @@ const preview: PreviewDto = {
 
 const quantity = "2.500000000000000001";
 
+function fakeTradeAmount() {
+  return vi.fn((typedQuantity: string, price: string) =>
+    Promise.resolve(
+      typedQuantity === quantity && price === "48.9" ? "122.25" : "1",
+    ),
+  );
+}
+
 function setup(overrides: Partial<Parameters<typeof RecordEventForm>[0]> = {}) {
+  const onTradeAmount = fakeTradeAmount();
   const onPreview = vi.fn(() => Promise.resolve(preview));
   const onRecord = vi.fn(() => Promise.resolve());
   render(
     <RecordEventForm
       labelledBy="record-title"
+      onTradeAmount={onTradeAmount}
       onPreview={onPreview}
       onRecord={onRecord}
       {...overrides}
     />,
   );
-  return { onPreview, onRecord, user: userEvent.setup() };
+  return { onTradeAmount, onPreview, onRecord, user: userEvent.setup() };
 }
+
+const settled = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, previewDelay + 100);
+  });
 
 const field = (name: RegExp) => screen.getByLabelText(name);
 
@@ -108,14 +124,12 @@ async function fillBuy(user: UserEvent) {
   await user.type(field(/^Aset/), "AAA");
   await user.type(field(/^Kuantitas/), quantity);
   await user.type(field(/^Harga/), "48.9");
-  await user.type(field(/^Jumlah/), "122.25");
   await user.clear(field(/^Biaya/));
   await user.type(field(/^Biaya/), "0.1");
 }
 
 async function previewBuy(user: UserEvent) {
   await fillBuy(user);
-  await user.click(screen.getByRole("button", { name: "Pratinjau" }));
   await waitFor(() => {
     expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
   });
@@ -203,19 +217,20 @@ describe("RecordEventForm", () => {
     const { user, onPreview } = setup();
     await chooseType(user, "DEPOSIT");
     await user.type(field(/^Jumlah/), "1000");
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
-    expect(onPreview).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event_type: "DEPOSIT",
-        asset: null,
-        quantity: null,
-        price_usd: null,
-        amount_usd: "1000",
-        fee_usd: "0",
-        note: null,
-      }),
-    );
+    await waitFor(() => {
+      expect(onPreview).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event_type: "DEPOSIT",
+          asset: null,
+          quantity: null,
+          price_usd: null,
+          amount_usd: "1000",
+          fee_usd: "0",
+          note: null,
+        }),
+      );
+    });
   });
 
   it("accepts dot decimals within the scale and passes them through unchanged", async () => {
@@ -241,9 +256,10 @@ describe("RecordEventForm", () => {
     fireEvent.input(quantityInput, { target: { value: "" } });
     fireEvent.input(price, { target: { value: "" } });
     await fillBuy(user);
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
-    expect(onPreview).toHaveBeenCalledWith(buyDraft);
+    await waitFor(() => {
+      expect(onPreview).toHaveBeenLastCalledWith(buyDraft);
+    });
   });
 
   it("converts the local occurred time to UTC", async () => {
@@ -252,10 +268,9 @@ describe("RecordEventForm", () => {
     expect(occurred).toHaveAttribute("type", "datetime-local");
     expect(occurred.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-    await fillBuy(user);
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+    await previewBuy(user);
 
-    const [[draft]] = onPreview.mock.calls as unknown as [[EventDraftInput]];
+    const [draft] = onPreview.mock.lastCall as unknown as [EventDraftInput];
     expect(new Date(2026, 2, 15).getTimezoneOffset()).toBe(-420);
     expect(draft.occurred_at).toBe("2026-03-15T05:30:00.000Z");
   });
@@ -279,10 +294,12 @@ describe("RecordEventForm", () => {
       }
 
       await previewBuy(user);
+      const calls = onPreview.mock.calls.length;
       fireEvent.input(occurred, { target: { value: "2009-01-03T06:59" } });
-      await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+      fireEvent.blur(occurred);
+      await settled();
 
-      expect(onPreview).toHaveBeenCalledOnce();
+      expect(onPreview).toHaveBeenCalledTimes(calls);
       expect(occurred).toHaveAttribute("aria-invalid", "true");
       expect(
         screen.getByText(
@@ -322,7 +339,6 @@ describe("RecordEventForm", () => {
     ["asset", (user: UserEvent) => user.type(field(/^Aset/), "B")],
     ["quantity", (user: UserEvent) => user.type(field(/^Kuantitas/), "1")],
     ["price", (user: UserEvent) => user.type(field(/^Harga/), "1")],
-    ["amount", (user: UserEvent) => user.type(field(/^Jumlah/), "1")],
     ["fee", (user: UserEvent) => user.type(field(/^Biaya/), "1")],
     [
       "source",
@@ -403,11 +419,13 @@ describe("RecordEventForm", () => {
     const { user } = setup({ onRecord });
     await fillBuy(user);
 
-    for (const text of [
-      "Kas tidak cukup: saldo kas akan menjadi negatif.",
-      "Database tidak dapat dihubungi.",
+    for (const [text, edit] of [
+      ["Kas tidak cukup: saldo kas akan menjadi negatif.", ""],
+      ["Database tidak dapat dihubungi.", "x"],
     ]) {
-      await user.click(screen.getByRole("button", { name: "Pratinjau" }));
+      if (edit !== "") {
+        await user.type(field(/^Catatan/), edit);
+      }
       await waitFor(() => {
         expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
       });
@@ -456,7 +474,6 @@ describe("RecordEventForm", () => {
 
     await fillBuy(user);
     expect(save).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
     await waitFor(() => {
       expect(save).toBeEnabled();
@@ -492,7 +509,6 @@ describe("RecordEventForm", () => {
     });
     await chooseType(user, "WITHDRAW");
     await user.type(field(/^Jumlah/), "999");
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Kas tidak cukup: saldo kas akan menjadi negatif.",
@@ -514,17 +530,94 @@ describe("RecordEventForm", () => {
     });
     await chooseType(user, "DEPOSIT");
     await user.type(field(/^Jumlah/), "1");
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "ledger-migrate",
     );
   });
 
+  it("shows the trade amount computed in Rust and masks it while hidden", async () => {
+    const { user, onTradeAmount } = setup();
+    const amount = field(/^Jumlah/);
+    expect(amount.tagName).toBe("OUTPUT");
+    expect(amount).toHaveAccessibleDescription(
+      "Dihitung otomatis: kuantitas × harga, dibulatkan ke 8 desimal.",
+    );
+    expect(amount).toHaveTextContent("—");
+
+    await user.type(field(/^Kuantitas/), ` ${quantity} `);
+    await user.type(field(/^Harga/), "48.9");
+
+    await waitFor(() => {
+      expect(amount).toHaveTextContent("122.25 USD");
+    });
+    expect(onTradeAmount).toHaveBeenLastCalledWith(quantity, "48.9");
+
+    act(() => {
+      setAmountsHidden(true);
+    });
+    expect(amount).not.toHaveTextContent("122.25");
+    expect(amount).toHaveTextContent("••••");
+  });
+
+  it("explains an amount that Rust cannot compute instead of previewing", async () => {
+    const { user, onPreview } = setup({
+      onTradeAmount: () => Promise.resolve(null),
+    });
+    await fillBuy(user);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Jumlah tidak bisa dihitung dari kuantitas dan harga ini.",
+    );
+    expect(onPreview).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+  });
+
+  it("does not flag a number while it is still being typed", async () => {
+    const { user } = setup();
+    const quantityInput = field(/^Kuantitas/);
+    await user.type(quantityInput, "0.004321");
+    await user.tab();
+    expect(quantityInput).toHaveAttribute("aria-invalid", "false");
+
+    await user.clear(quantityInput);
+    await user.type(quantityInput, "0.00");
+    expect(quantityInput).toHaveAttribute("aria-invalid", "false");
+
+    await user.tab();
+    expect(quantityInput).toHaveAttribute("aria-invalid", "true");
+
+    await user.type(quantityInput, "5");
+    expect(quantityInput).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("previews on its own after the last change and shows a skeleton meanwhile", async () => {
+    const onPreview = vi.fn(() => new Promise<PreviewDto>(() => undefined));
+    const { user } = setup({ onPreview });
+    expect(screen.queryByText("Memuat pratinjau…")).toBeNull();
+
+    await fillBuy(user);
+
+    expect(screen.getByText("Memuat pratinjau…")).toBeInTheDocument();
+    expect(
+      screen.getByText("Memuat pratinjau…").closest("section"),
+    ).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => {
+      expect(onPreview).toHaveBeenLastCalledWith(buyDraft);
+    });
+
+    await user.clear(field(/^Harga/));
+    expect(screen.queryByText("Memuat pratinjau…")).toBeNull();
+    expect(
+      screen.getByText(
+        "Lengkapi kolom wajib dengan format yang benar untuk melihat dampaknya.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("confirms before recording the exact previewed draft", async () => {
     const { user, onRecord } = setup();
     await fillBuy(user);
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
     const save = screen.getByRole("button", { name: "Simpan" });
     await waitFor(() => {
       expect(save).toBeEnabled();
@@ -559,6 +652,7 @@ function setupDialog(
   const onRecord = vi.fn(() => Promise.resolve());
   render(
     <RecordEventDialog
+      onTradeAmount={fakeTradeAmount()}
       onPreview={onPreview}
       onRecord={onRecord}
       {...overrides}
@@ -587,7 +681,7 @@ describe("RecordEventDialog", () => {
 
     expect(dialog).toHaveAttribute("open");
     expect(dialog).toHaveAttribute("data-test-modal");
-    expect(dialog).toHaveAttribute("closedby", "closerequest");
+    expect(dialog).toHaveAttribute("closedby", "any");
     expect(dialog).not.toHaveAttribute("role");
     expect(dialog).not.toHaveAttribute("aria-modal");
     expect(
@@ -618,7 +712,7 @@ describe("RecordEventDialog", () => {
     const message = within(dialog).getByText(/Isian belum disimpan/);
     expect(message).toHaveClass("invisible");
 
-    await user.type(field(/^Jumlah/), "12");
+    await user.type(field(/^Catatan/), "12");
     await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
 
     expect(dialog).toHaveAttribute("open");
@@ -631,7 +725,7 @@ describe("RecordEventDialog", () => {
     expect(dialog).not.toHaveAttribute("open");
 
     await openRecordDialog(user);
-    expect(field(/^Jumlah/)).toHaveValue("");
+    expect(field(/^Catatan/)).toHaveValue("");
     await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
     expect(dialog).not.toHaveAttribute("open");
   });
@@ -726,9 +820,10 @@ function expectCleanBuyForm(dialog: HTMLElement) {
   expect(buy).toHaveProperty("selected", true);
   expect(buy).toHaveProperty("defaultSelected", true);
   expect(select.selectedOptions).toHaveLength(1);
-  for (const label of [/^Aset/, /^Kuantitas/, /^Harga/, /^Jumlah/]) {
+  for (const label of [/^Aset/, /^Kuantitas/, /^Harga/]) {
     expect(field(label)).toHaveValue("");
   }
+  expect(field(/^Jumlah/)).toHaveTextContent("—");
   expect(field(/^Biaya/)).toHaveValue("0");
   expect(
     within(dialog).queryByRole("region", { name: "Dampak pratinjau" }),
@@ -828,7 +923,6 @@ describe("RecordEventDialog lifecycle", () => {
     const { dialog } = await openRecordDialog(user);
     await chooseType(user, "DEPOSIT");
     await user.type(field(/^Jumlah/), "1000");
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
     });
@@ -909,7 +1003,6 @@ describe("RecordEventDialog lifecycle", () => {
     await fillBuy(user);
     await user.type(field(/^Catatan/), "rebalance");
     await user.selectOptions(field(/^Sumber/), "bybit");
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Simpan" })).toBeEnabled();
     });
@@ -926,17 +1019,18 @@ describe("RecordEventDialog lifecycle", () => {
     expect(field(/^Aset/)).toHaveValue("AAA");
     expect(field(/^Kuantitas/)).toHaveValue(quantity);
     expect(field(/^Harga/)).toHaveValue("48.9");
-    expect(field(/^Jumlah/)).toHaveValue("122.25");
+    expect(field(/^Jumlah/)).toHaveTextContent("122.25 USD");
     expect(field(/^Biaya/)).toHaveValue("0.1");
     expect(field(/^Catatan/)).toHaveValue("rebalance");
     expect(field(/^Sumber/)).toHaveValue("bybit");
     expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Pratinjau" }));
-    expect(onPreview).toHaveBeenCalledTimes(2);
-    expect(onPreview).toHaveBeenLastCalledWith(
-      expect.objectContaining({ event_type: "SELL", note: "rebalance" }),
-    );
+    await user.type(field(/^Catatan/), "!");
+    await waitFor(() => {
+      expect(onPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ event_type: "SELL", note: "rebalance!" }),
+      );
+    });
   });
 
   it("guards a dirty form against Escape and lets a clean one close", async () => {
@@ -947,13 +1041,13 @@ describe("RecordEventDialog lifecycle", () => {
     expect(dialog).not.toHaveAttribute("open");
 
     await openRecordDialog(user);
-    await user.type(field(/^Jumlah/), "5");
-    await user.clear(field(/^Jumlah/));
+    await user.type(field(/^Catatan/), "5");
+    await user.clear(field(/^Catatan/));
     await user.keyboard("{Escape}");
     expect(dialog).not.toHaveAttribute("open");
 
     await openRecordDialog(user);
-    await user.type(field(/^Jumlah/), "5");
+    await user.type(field(/^Catatan/), "5");
     await user.keyboard("{Escape}");
     expect(dialog).toHaveAttribute("open");
     expect(unsavedMessage(dialog)).not.toHaveClass("invisible");
@@ -961,7 +1055,7 @@ describe("RecordEventDialog lifecycle", () => {
       screen.getByRole("button", { name: "Buang perubahan" }),
     ).toHaveFocus();
 
-    await user.type(field(/^Jumlah/), "0");
+    await user.type(field(/^Catatan/), "0");
     expect(unsavedMessage(dialog)).toHaveClass("invisible");
     expect(
       screen.queryByRole("button", { name: "Buang perubahan" }),

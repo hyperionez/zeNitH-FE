@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
-export const inputClass =
-  "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm user-invalid:border-2 user-invalid:border-destructive aria-invalid:border-2 aria-invalid:border-destructive";
+export const fieldClass =
+  "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm aria-invalid:border-2 aria-invalid:border-destructive";
+
+export const inputClass = `${fieldClass} user-invalid:border-2 user-invalid:border-destructive`;
 
 const supportsUserInvalid =
   "supports" in CSS && CSS.supports("selector(:user-invalid)");
@@ -32,17 +34,21 @@ export function useFieldErrors(describe: (name: string) => string) {
     );
   }
 
-  function sync(control: Control, announce: boolean, forced?: boolean) {
+  function sync(
+    control: Control,
+    announce: boolean,
+    forced?: boolean,
+    clearOnly = false,
+  ) {
     flagBlank(control);
     const name = control.name;
-    const next =
-      forced ??
-      (supportsUserInvalid
-        ? control.matches(":user-invalid")
-        : edited.current.has(name) &&
-          blurred.current.has(name) &&
-          !control.validity.valid);
     const previous = invalid[name] ?? false;
+    const failing = supportsUserInvalid
+      ? control.matches(":user-invalid")
+      : edited.current.has(name) &&
+        blurred.current.has(name) &&
+        !control.validity.valid;
+    const next = forced ?? (clearOnly ? previous && failing : failing);
     setInvalid((current) => ({ ...current, [name]: next }));
     if (next === previous) {
       return;
@@ -64,7 +70,7 @@ export function useFieldErrors(describe: (name: string) => string) {
       "aria-invalid": invalid[name] ?? false,
       onInput: (event: { currentTarget: Control }) => {
         edited.current.add(name);
-        sync(event.currentTarget, false);
+        sync(event.currentTarget, false, undefined, true);
       },
       onBlur: (event: { currentTarget: Control }) => {
         blurred.current.add(name);

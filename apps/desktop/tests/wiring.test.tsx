@@ -14,6 +14,7 @@ import type { CommandErrorKind } from "@/app/api";
 import { clearAll, useNotifications } from "@/app/notifications";
 import { createQueryClient } from "@/app/router";
 import { highlightDuration } from "@/features/events/EventsPage";
+import { previewDelay } from "@/features/events/RecordEventForm";
 import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
 import { commands } from "./commands";
@@ -295,8 +296,6 @@ async function previewBuy(user: ReturnType<typeof userEvent.setup>) {
   await user.type(dialog.getByLabelText(/^Asset/), " aaa ");
   await user.type(dialog.getByLabelText(/^Quantity/), "2");
   await user.type(dialog.getByLabelText(/^Price/), "10");
-  await user.type(dialog.getByLabelText(/^Amount/), "20");
-  await user.click(dialog.getByRole("button", { name: "Preview" }));
 }
 
 async function openEventsWithSeven(queryClient = createQueryClient()) {
@@ -314,6 +313,7 @@ async function openEventsWithSeven(queryClient = createQueryClient()) {
       size: 25,
     });
   commands.previewEvent.mockResolvedValue(preview);
+  commands.tradeAmount.mockResolvedValue("20");
   renderAppAt("/events", queryClient);
   expect(await screen.findByRole("link", { name: "#7" })).toBeVisible();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -328,7 +328,6 @@ function fillBuy(dialog: HTMLElement) {
     [/^Asset/, " aaa "],
     [/^Quantity/, "2"],
     [/^Price/, "10"],
-    [/^Amount/, "20"],
   ] as const) {
     fireEvent.input(form.getByLabelText(label), { target: { value } });
   }
@@ -370,7 +369,7 @@ async function recordBuy() {
   fireEvent.click(screen.getByRole("button", { name: "Record event" }));
   const dialog = screen.getByRole("dialog", { name: "Record event" });
   fillBuy(dialog);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Preview" }));
+  await elapse(previewDelay);
   await flushUntil(() => enabledButton(dialog, "Save") !== null);
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   await flushUntil(
@@ -535,6 +534,7 @@ describe("record and reverse routes", () => {
         size: 25,
       });
       commands.previewEvent.mockResolvedValue(preview);
+      commands.tradeAmount.mockResolvedValue("20");
       commands.recordEvent.mockRejectedValue(failure);
       renderAppAt("/events", queryClient);
       const user = userEvent.setup();
@@ -584,6 +584,7 @@ describe("record and reverse routes", () => {
           size: 25,
         });
       commands.previewEvent.mockResolvedValue(preview);
+      commands.tradeAmount.mockResolvedValue("20");
       commands.recordEvent.mockReturnValue(
         new Promise((resolve, reject) => {
           settle = { resolve, reject };
@@ -602,7 +603,6 @@ describe("record and reverse routes", () => {
         name: "Record event",
       });
       fillBuy(dialog);
-      fireEvent.click(within(dialog).getByRole("button", { name: "Preview" }));
       const save = await within(dialog).findByRole("button", { name: "Save" });
       await waitFor(() => {
         expect(save).toBeEnabled();
@@ -738,6 +738,7 @@ describe("record and reverse routes", () => {
   });
 
   it("translates a typed rejection reason", async () => {
+    commands.tradeAmount.mockResolvedValue("20");
     commands.previewEvent.mockRejectedValue({
       kind: "rejected",
       message: "event violates ledger rules",
