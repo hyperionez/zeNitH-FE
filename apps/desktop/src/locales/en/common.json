@@ -58,10 +58,23 @@
       "rejected": "The ledger rejected this event.",
       "schemaOutdated": "The database schema is out of date. Run ledger-migrate, then try again.",
       "priceSource": "The price source could not be reached or returned invalid data.",
-      "newsSource": "No news source could be reached. Try again later."
+      "newsSource": "No news source could be reached. Try again later.",
+      "backup": "Backup failed."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
-    "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it."
+    "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it.",
+    "backup": {
+      "folderNotSet": "No backup folder is chosen yet.",
+      "passphraseNotSet": "The backup passphrase is not set yet.",
+      "fileNotChosen": "No backup file is chosen yet.",
+      "folderUnavailable": "The backup folder or file cannot be accessed.",
+      "wrongPassphrase": "Wrong passphrase or damaged file.",
+      "passphraseTooShort": "The passphrase needs at least 12 characters.",
+      "passphraseTooLong": "The passphrase can be at most 256 characters.",
+      "notBackup": "This file is not a supported zeNitH backup.",
+      "damaged": "The backup file is damaged.",
+      "historyBroken": "The history in the backup file failed verification: the hash chain does not match."
+    }
   },
   "settings": {
     "theme": {
@@ -122,6 +135,10 @@
       "analysis": {
         "title": "Analysis",
         "description": "Assumptions used by the risk metrics."
+      },
+      "backup": {
+        "title": "Backup",
+        "description": "An encrypted copy of every event and setting, saved to a folder you choose. Prices are left out because they can be fetched again."
       }
     },
     "riskFree": {
@@ -130,6 +147,59 @@
       "save": "Save",
       "saved": "Risk-free rate saved",
       "invalid": "Enter a percentage between −100 and 100 with at most 6 decimals."
+    },
+    "backup": {
+      "attention": {
+        "not_configured": "Backup is not active yet. Choose a folder, then set a passphrase.",
+        "failed": "The last backup failed.",
+        "overdue": "No backup in the last 48 hours."
+      },
+      "folder": "Folder",
+      "folderUnset": "Not chosen",
+      "passphrase": "Passphrase",
+      "passphraseStored": "Stored in Windows Credential Manager",
+      "passphraseUnset": "Not set",
+      "last": "Last backup",
+      "never": "Never",
+      "schedule": "A backup runs automatically when the last one is older than 24 hours, checked when the app opens and every hour. The 30 newest files are kept. Choose a folder synced to the cloud (OneDrive/Google Drive) so a copy lives off this laptop.",
+      "chooseFolder": "Choose folder",
+      "changeFolder": "Change folder",
+      "folderFirst": "Choose a folder before setting the passphrase.",
+      "folderFailed": "This folder cannot be used",
+      "setPassphrase": "Set passphrase",
+      "changePassphrase": "Change passphrase",
+      "newPassphrase": "New passphrase",
+      "passphraseHint": "At least 12 characters. Easiest: four or more random words.",
+      "passphraseLoss": "Without this passphrase the backups cannot be opened. There is no way to recover it.",
+      "passphraseOldFiles": "Older backup files keep using the old passphrase.",
+      "showPassphrase": "Show passphrase",
+      "strength": {
+        "tooShort_one": "Too short ({{count}} character)",
+        "tooShort_other": "Too short ({{count}} characters)",
+        "fair_one": "Fair ({{count}} character)",
+        "fair_other": "Fair ({{count}} characters)",
+        "strong_one": "Strong ({{count}} character)",
+        "strong_other": "Strong ({{count}} characters)"
+      },
+      "storedOutside": "I have stored this passphrase off this laptop (a password manager or paper).",
+      "savePassphrase": "Save and back up",
+      "passphraseSaved": "Passphrase saved and first backup created",
+      "cancel": "Cancel",
+      "runNow": "Back up now",
+      "running": "Backing up…",
+      "done": "Backup created",
+      "runFailed": "Backup failed",
+      "check": "Check a backup file",
+      "checkFailed": "The backup file could not be chosen",
+      "checkTitle": "Check a backup file",
+      "checking": "Checking…",
+      "checkPassed": "The backup opens and its hash chain is intact.",
+      "createdAt": "Created",
+      "eventCount": "Events",
+      "head": "Head",
+      "otherPassphrase": "Try another passphrase",
+      "tryPassphrase": "Try",
+      "close": "Close"
     }
   },
   "pagination": {
@@ -721,5 +791,12 @@
     "empty": "No news yet.",
     "openFailed": "The article could not be opened.",
     "updated": "Updated {{time}}, reloaded every 15 minutes"
+  },
+  "backup": {
+    "attention": {
+      "not_configured": "Backup not set up",
+      "failed": "Backup failed",
+      "overdue": "Backup overdue"
+    }
   }
 }

@@ -58,10 +58,23 @@
       "rejected": "Ledger menolak event ini.",
       "schemaOutdated": "Skema database belum diperbarui. Jalankan ledger-migrate, lalu coba lagi.",
       "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah.",
-      "newsSource": "Tidak ada sumber berita yang bisa dihubungi. Coba lagi nanti."
+      "newsSource": "Tidak ada sumber berita yang bisa dihubungi. Coba lagi nanti.",
+      "backup": "Backup gagal."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
-    "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya."
+    "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya.",
+    "backup": {
+      "folderNotSet": "Folder backup belum dipilih.",
+      "passphraseNotSet": "Passphrase backup belum disetel.",
+      "fileNotChosen": "Belum ada file backup yang dipilih.",
+      "folderUnavailable": "Folder atau file backup tidak bisa diakses.",
+      "wrongPassphrase": "Passphrase salah atau file rusak.",
+      "passphraseTooShort": "Passphrase minimal 12 karakter.",
+      "passphraseTooLong": "Passphrase maksimal 256 karakter.",
+      "notBackup": "File ini bukan backup zeNitH yang didukung.",
+      "damaged": "File backup rusak.",
+      "historyBroken": "Riwayat di file backup gagal diverifikasi: rantai hash tidak cocok."
+    }
   },
   "settings": {
     "theme": {
@@ -122,6 +135,10 @@
       "analysis": {
         "title": "Analisis",
         "description": "Asumsi yang dipakai metrik risiko."
+      },
+      "backup": {
+        "title": "Backup",
+        "description": "Salinan terenkripsi semua event dan pengaturan, disimpan di folder pilihanmu. Harga tidak ikut karena bisa diambil ulang."
       }
     },
     "riskFree": {
@@ -130,6 +147,56 @@
       "save": "Simpan",
       "saved": "Risk-free rate disimpan",
       "invalid": "Masukkan persen antara −100 dan 100 dengan maksimal 6 desimal."
+    },
+    "backup": {
+      "attention": {
+        "not_configured": "Backup belum aktif. Pilih folder lalu setel passphrase.",
+        "failed": "Backup terakhir gagal.",
+        "overdue": "Belum ada backup dalam 48 jam terakhir."
+      },
+      "folder": "Folder",
+      "folderUnset": "Belum dipilih",
+      "passphrase": "Passphrase",
+      "passphraseStored": "Tersimpan di Windows Credential Manager",
+      "passphraseUnset": "Belum disetel",
+      "last": "Backup terakhir",
+      "never": "Belum pernah",
+      "schedule": "Backup berjalan otomatis bila yang terakhir lebih dari 24 jam, dicek saat app dibuka dan tiap jam. 30 file terbaru disimpan. Pilih folder yang disinkronkan ke cloud (OneDrive/Google Drive) agar ada salinan di luar laptop.",
+      "chooseFolder": "Pilih folder",
+      "changeFolder": "Ganti folder",
+      "folderFirst": "Pilih folder dulu sebelum menyetel passphrase.",
+      "folderFailed": "Folder tidak bisa dipakai",
+      "setPassphrase": "Setel passphrase",
+      "changePassphrase": "Ganti passphrase",
+      "newPassphrase": "Passphrase baru",
+      "passphraseHint": "Minimal 12 karakter. Paling mudah: empat kata acak atau lebih.",
+      "passphraseLoss": "Tanpa passphrase ini, backup tidak bisa dibuka. Tidak ada cara memulihkannya.",
+      "passphraseOldFiles": "File backup lama tetap memakai passphrase lama.",
+      "showPassphrase": "Tampilkan passphrase",
+      "strength": {
+        "tooShort_other": "Terlalu pendek ({{count}} karakter)",
+        "fair_other": "Cukup ({{count}} karakter)",
+        "strong_other": "Kuat ({{count}} karakter)"
+      },
+      "storedOutside": "Aku sudah menyimpan passphrase ini di luar laptop (password manager atau kertas).",
+      "savePassphrase": "Simpan dan buat backup",
+      "passphraseSaved": "Passphrase disimpan dan backup pertama dibuat",
+      "cancel": "Batal",
+      "runNow": "Backup sekarang",
+      "running": "Membuat backup…",
+      "done": "Backup dibuat",
+      "runFailed": "Backup gagal",
+      "check": "Cek file backup",
+      "checkFailed": "File backup tidak bisa dipilih",
+      "checkTitle": "Cek file backup",
+      "checking": "Memeriksa…",
+      "checkPassed": "Backup bisa dibuka dan rantai hash-nya utuh.",
+      "createdAt": "Dibuat",
+      "eventCount": "Jumlah event",
+      "head": "Head",
+      "otherPassphrase": "Coba passphrase lain",
+      "tryPassphrase": "Coba",
+      "close": "Tutup"
     }
   },
   "pagination": {
@@ -702,5 +769,12 @@
     "empty": "Belum ada berita.",
     "openFailed": "Artikel tidak bisa dibuka.",
     "updated": "Diperbarui {{time}}, dimuat ulang tiap 15 menit"
+  },
+  "backup": {
+    "attention": {
+      "not_configured": "Backup belum disetel",
+      "failed": "Backup gagal",
+      "overdue": "Backup terlambat"
+    }
   }
 }
