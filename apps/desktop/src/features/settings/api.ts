@@ -4,7 +4,8 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { HealthDto } from "@/app/types";
+import { backupStatusQueryOptions } from "@/app/api";
+import type { BackupStatusDto, HealthDto } from "@/app/types";
 import { commands, type ConnectionSettingsInput } from "@/bindings";
 
 export type {
@@ -45,6 +46,69 @@ export function useSaveConnectionSettings({
       mutate(input);
     },
   };
+}
+
+function useStoreBackupStatus() {
+  const queryClient = useQueryClient();
+  return (status: BackupStatusDto) => {
+    queryClient.setQueryData(backupStatusQueryOptions.queryKey, status);
+  };
+}
+
+export function useRunBackupNow() {
+  const store = useStoreBackupStatus();
+  return useMutation({
+    mutationFn: () => commands.runBackupNow(),
+    onSuccess: store,
+  });
+}
+
+export function useChooseBackupFolder() {
+  const store = useStoreBackupStatus();
+  return useMutation({
+    mutationFn: () => commands.chooseBackupFolder(),
+    onSuccess: store,
+  });
+}
+
+function useSecretMutation<T>(
+  send: (secret: string | null) => Promise<T>,
+  onSuccess?: (result: T) => void,
+) {
+  const secret = useRef<string | null>(null);
+  const { mutate, ...mutation } = useMutation({
+    mutationFn: () => {
+      const sent = secret.current;
+      secret.current = null;
+      return send(sent);
+    },
+    onSuccess,
+  });
+  return {
+    ...mutation,
+    submit: (value: string | null, options?: { onSuccess?: () => void }) => {
+      secret.current = value;
+      mutate(undefined, options);
+    },
+  };
+}
+
+export function useSetBackupPassphrase() {
+  const store = useStoreBackupStatus();
+  return useSecretMutation(
+    (passphrase) => commands.setBackupPassphrase(passphrase ?? ""),
+    store,
+  );
+}
+
+export function useChooseBackupFile() {
+  return useMutation({ mutationFn: () => commands.chooseBackupFile() });
+}
+
+export function useVerifyBackupFile() {
+  return useSecretMutation((passphrase) =>
+    commands.verifyBackupFile(passphrase),
+  );
 }
 
 export const marketSettingsQueryOptions = queryOptions({
