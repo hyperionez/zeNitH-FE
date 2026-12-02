@@ -1,4 +1,8 @@
-import { queryOptions, useMutation } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useIsMutating,
+  useMutation,
+} from "@tanstack/react-query";
 import { commands } from "@/bindings";
 
 export type {
@@ -6,6 +10,7 @@ export type {
   BackupCheckDto_Serialize as BackupCheckDto,
   BackupStatusDto_Serialize as BackupStatusDto,
   CommandErrorKind,
+  DemoStatusDto,
   HealthDto_Serialize as HealthDto,
   HealthStatus,
   HoldingDto_Serialize as HoldingDto,
@@ -26,6 +31,17 @@ export const newsQueryOptions = queryOptions({
   staleTime: 15 * 60_000,
   refetchInterval: 15 * 60_000,
   refetchIntervalInBackground: false,
+});
+
+export const demoModeMutationKey = ["demo-mode"] as const;
+
+export function useDemoSwitching() {
+  return useIsMutating({ mutationKey: demoModeMutationKey }) > 0;
+}
+
+export const demoStatusQueryOptions = queryOptions({
+  queryKey: ["demo-status"],
+  queryFn: () => commands.getDemoStatus(),
 });
 
 export const backupStatusQueryOptions = queryOptions({

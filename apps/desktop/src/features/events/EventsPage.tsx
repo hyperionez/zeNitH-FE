@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDemoSwitching } from "@/app/api";
 import { notify } from "@/app/notifications";
 import { TableSkeleton } from "@/components/Skeleton";
 import { QueryState } from "@/components/StateCards";
@@ -35,6 +36,7 @@ export interface EventsViewProps {
   onPageChange: (next: { page: number; size: PageSize }) => void;
   onRecord: (draft: EventDraftInput) => Promise<unknown>;
   highlightSeq?: number | null;
+  blocked?: boolean;
 }
 
 export function EventsView({
@@ -48,6 +50,7 @@ export function EventsView({
   onPageChange,
   onRecord,
   highlightSeq = null,
+  blocked = false,
 }: EventsViewProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -55,6 +58,7 @@ export function EventsView({
         onTradeAmount={tradeAmount}
         onPreview={previewEvent}
         onRecord={onRecord}
+        blocked={blocked}
       />
       <FilterBar filters={search} onApply={onFiltersChange} />
       <QueryState
@@ -88,6 +92,7 @@ export function EventsPage() {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const [highlightSeq, setHighlightSeq] = useState<number | null>(null);
+  const blocked = useDemoSwitching();
 
   useEffect(() => {
     if (highlightSeq === null) {
@@ -103,6 +108,7 @@ export function EventsPage() {
 
   return (
     <EventsView
+      blocked={blocked}
       search={search}
       data={events.data}
       isPending={events.isPending}

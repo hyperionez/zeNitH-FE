@@ -2,11 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { backupStatusQueryOptions } from "@/app/api";
+import { backupStatusQueryOptions, demoStatusQueryOptions } from "@/app/api";
 
 export function BackupAttentionLink() {
   const { t } = useTranslation();
-  const { data } = useQuery(backupStatusQueryOptions);
+  const demo = useQuery(demoStatusQueryOptions);
+  const { data } = useQuery({
+    ...backupStatusQueryOptions,
+    enabled: demo.data?.enabled === false,
+  });
   const attention = data?.attention;
   if (attention === undefined || attention === null) {
     return null;

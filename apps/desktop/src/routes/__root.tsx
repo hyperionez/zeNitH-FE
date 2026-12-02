@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { announce } from "@/app/notifications";
 import { toggleAmountsHidden } from "@/app/privacy";
 import { BackupAttentionLink } from "@/components/BackupAttentionLink";
+import { DemoBadge } from "@/components/DemoBadge";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { Toaster } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
@@ -153,6 +154,7 @@ function RootLayout() {
               {title}
             </h1>
             <div className="flex items-center gap-3">
+              <DemoBadge />
               <BackupAttentionLink />
               <NotificationPanel />
             </div>

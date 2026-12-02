@@ -12,10 +12,12 @@ export function RecordEventDialog({
   onTradeAmount,
   onPreview,
   onRecord,
+  blocked = false,
 }: {
   onTradeAmount: (quantity: string, price: string) => Promise<string | null>;
   onPreview: (draft: EventDraftInput) => Promise<PreviewDto>;
   onRecord: (draft: EventDraftInput) => Promise<unknown>;
+  blocked?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -39,7 +41,11 @@ export function RecordEventDialog({
   return (
     <>
       <div className="flex justify-end">
-        <Button type="button" onClick={() => dialogRef.current?.showModal()}>
+        <Button
+          type="button"
+          disabled={blocked}
+          onClick={() => dialogRef.current?.showModal()}
+        >
           <Plus />
           {t("events.record.open")}
         </Button>

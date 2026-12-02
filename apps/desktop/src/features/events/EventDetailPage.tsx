@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useDemoSwitching } from "@/app/api";
 import { errorKind } from "@/app/errors";
 import { FormSkeleton } from "@/components/Skeleton";
 import { NotFoundCard, QueryState } from "@/components/StateCards";
@@ -21,6 +22,7 @@ export function EventDetailView({
   error,
   failureReason,
   failureCount,
+  blocked = false,
   ...handlers
 }: {
   event?: EventDto;
@@ -28,6 +30,7 @@ export function EventDetailView({
   error: unknown;
   failureReason?: unknown;
   failureCount?: number;
+  blocked?: boolean;
 } & ReverseHandlers) {
   const { t } = useTranslation();
   return (
@@ -54,7 +57,7 @@ export function EventDetailView({
               <div className="w-full">
                 <EventDetail event={data} />
               </div>
-              <ReverseEvent event={data} {...handlers} />
+              <ReverseEvent event={data} blocked={blocked} {...handlers} />
             </div>
           )}
         </QueryState>
@@ -70,11 +73,13 @@ export function EventDetailPage() {
   const event = useQuery(eventQueryOptions(seq));
   const navigate = detailRoute.useNavigate();
   const queryClient = useQueryClient();
+  const blocked = useDemoSwitching();
   if (errorKind(event.error) === "not_found") {
     return <NotFoundCard />;
   }
   return (
     <EventDetailView
+      blocked={blocked}
       event={event.data}
       isPending={event.isPending}
       error={event.error}
