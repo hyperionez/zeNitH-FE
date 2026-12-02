@@ -215,6 +215,32 @@ fn single_flight_coalesces_overlapping_runs() {
 }
 
 #[test]
+fn a_forgotten_success_is_not_reused_for_the_next_database() {
+    let flight = Flight::new();
+    let runs = AtomicU32::new(0);
+    block_on(async {
+        let first = flight
+            .run(Instant::now(), REFRESH_REUSE_FOR, async {
+                counted(&runs, Ok(()))
+            })
+            .await;
+        let reused = flight
+            .run(Instant::now(), REFRESH_REUSE_FOR, async {
+                counted(&runs, Ok(()))
+            })
+            .await;
+        flight.forget().await;
+        let fresh = flight
+            .run(Instant::now(), REFRESH_REUSE_FOR, async {
+                counted(&runs, Ok(()))
+            })
+            .await;
+        assert_eq!((first, reused, fresh), (Ok(1), Ok(1), Ok(2)));
+    });
+    assert_eq!(runs.load(Ordering::SeqCst), 2);
+}
+
+#[test]
 fn overlapping_waiters_share_an_error_but_a_later_call_runs_again() {
     let flight = Flight::new();
     let runs = AtomicU32::new(0);

@@ -14,6 +14,7 @@ const messageKeys = {
   price_source: "errors.kind.priceSource",
   news_source: "errors.kind.newsSource",
   backup: "errors.kind.backup",
+  demo_mode: "errors.kind.demoMode",
 } as const satisfies Record<CommandErrorKind, string>;
 
 const backupMessageKeys = {

@@ -5,6 +5,7 @@ use tauri_specta::{Builder, collect_commands};
 
 mod backups;
 mod commands;
+mod demo;
 mod dto;
 mod error;
 mod live;
@@ -63,6 +64,9 @@ fn specta_builder() -> Builder<Wry> {
         backups::choose_backup_folder,
         backups::choose_backup_file,
         backups::verify_backup_file,
+        demo::get_demo_status,
+        demo::set_demo_mode,
+        demo::reset_demo_data,
     ])
 }
 

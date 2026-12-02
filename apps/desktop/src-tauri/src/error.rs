@@ -21,6 +21,7 @@ pub enum CommandErrorKind {
     PriceSource,
     NewsSource,
     Backup,
+    DemoMode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]

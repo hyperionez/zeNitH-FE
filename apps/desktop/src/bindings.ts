@@ -45,6 +45,9 @@ export const commands = {
 	chooseBackupFolder: (options?: InvokeOptions) => __TAURI_INVOKE<BackupStatusDto_Serialize>("choose_backup_folder", undefined, options),
 	chooseBackupFile: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("choose_backup_file", undefined, options),
 	verifyBackupFile: (passphrase: string | null, options?: InvokeOptions) => __TAURI_INVOKE<BackupCheckDto_Serialize>("verify_backup_file", { passphrase }, options),
+	getDemoStatus: (options?: InvokeOptions) => __TAURI_INVOKE<DemoStatusDto>("get_demo_status", undefined, options),
+	setDemoMode: (enabled: boolean, password: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("set_demo_mode", { enabled, password }, options),
+	resetDemoData: (options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("reset_demo_data", undefined, options),
 };
 
 /* Types */
@@ -330,7 +333,7 @@ export type CoinCandidateDto = {
 
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup" | "demo_mode";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
@@ -421,6 +424,11 @@ export type DailyPerformanceDto_Serialize = {
 	value: string | null,
 	daily_return: string | null,
 	partial: boolean,
+};
+
+export type DemoStatusDto = {
+	enabled: boolean,
+	has_password: boolean,
 };
 
 export type DrawdownPointDto = DrawdownPointDto_Serialize | DrawdownPointDto_Deserialize;

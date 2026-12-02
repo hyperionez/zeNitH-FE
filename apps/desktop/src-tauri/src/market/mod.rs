@@ -68,6 +68,10 @@ impl<T: Clone, E: Clone> SingleFlight<T, E> {
         result
     }
 
+    pub async fn forget(&self) {
+        *self.last.lock().await = None;
+    }
+
     pub async fn last_success(&self) -> Option<T> {
         self.last
             .lock()
@@ -96,6 +100,10 @@ impl MarketServices {
             refresh: SingleFlight::new(),
             settings_write: Mutex::new(()),
         }
+    }
+
+    pub(crate) async fn forget_refresh(&self) {
+        self.refresh.forget().await;
     }
 
     fn source(&self) -> Result<&MarketPriceSource, CommandError> {

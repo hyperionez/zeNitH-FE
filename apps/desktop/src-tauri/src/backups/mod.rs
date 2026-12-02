@@ -17,6 +17,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::{
     commands::AppState,
+    demo,
     dto::{hash_hex, timestamp_text},
     error::{CommandError, CommandErrorKind},
     market::{SingleFlight, change_settings},
@@ -340,7 +341,7 @@ pub fn check_file(path: &Path, passphrase: &SecretString) -> Result<BackupCheckD
 }
 
 async fn status_now(state: &AppState) -> Result<BackupStatusDto, CommandError> {
-    let store = state.store().await?;
+    let store = state.real_store().await?;
     backup_status(
         &store,
         &state.credentials,
@@ -355,7 +356,8 @@ async fn status_now(state: &AppState) -> Result<BackupStatusDto, CommandError> {
 pub async fn ensure_scheduled_backup(
     state: State<'_, AppState>,
 ) -> Result<BackupStatusDto, CommandError> {
-    let store = state.store().await?;
+    demo::ensure_not_demo(state.config_dir())?;
+    let store = state.real_store().await?;
     ensure_backup(
         &store,
         &store,
@@ -369,7 +371,8 @@ pub async fn ensure_scheduled_backup(
 #[tauri::command]
 #[specta::specta]
 pub async fn run_backup_now(state: State<'_, AppState>) -> Result<BackupStatusDto, CommandError> {
-    let store = state.store().await?;
+    demo::ensure_not_demo(state.config_dir())?;
+    let store = state.real_store().await?;
     backup_on_demand(
         &store,
         &store,
@@ -386,8 +389,9 @@ pub async fn set_backup_passphrase(
     state: State<'_, AppState>,
     passphrase: String,
 ) -> Result<BackupStatusDto, CommandError> {
+    demo::ensure_not_demo(state.config_dir())?;
     let passphrase = SecretString::from(passphrase);
-    let store = state.store().await?;
+    let store = state.real_store().await?;
     let status = replace_passphrase(
         &store,
         &store,
@@ -406,6 +410,7 @@ pub async fn choose_backup_folder(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<BackupStatusDto, CommandError> {
+    demo::ensure_not_demo(state.config_dir())?;
     let dialog = app.dialog().file();
     let picked = spawn_blocking(move || dialog.blocking_pick_folder())
         .await
@@ -414,7 +419,7 @@ pub async fn choose_backup_folder(
         let folder = picked
             .into_path()
             .map_err(|_| backup_error(FOLDER_UNAVAILABLE))?;
-        let store = state.store().await?;
+        let store = state.real_store().await?;
         assign_folder(&store, &state.market.settings_write, &folder).await?;
         state.backup.clear_problem().await;
     }
@@ -427,11 +432,12 @@ pub async fn choose_backup_file(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<String>, CommandError> {
+    demo::ensure_not_demo(state.config_dir())?;
     let mut dialog = app
         .dialog()
         .file()
         .add_filter("zeNitH backup", &[BACKUP_EXTENSION]);
-    if let Ok(store) = state.store().await
+    if let Ok(store) = state.real_store().await
         && let Ok(settings) = ledger_app::load_settings(&store).await
         && let Some(folder) = settings.backup_target
     {
@@ -460,6 +466,7 @@ pub async fn verify_backup_file(
     state: State<'_, AppState>,
     passphrase: Option<String>,
 ) -> Result<BackupCheckDto, CommandError> {
+    demo::ensure_not_demo(state.config_dir())?;
     let _one_at_a_time = state.backup.verifying.lock().await;
     let path = state
         .backup

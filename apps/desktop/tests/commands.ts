@@ -130,4 +130,13 @@ export const commands = {
   verifyBackupFile: vi.fn<Commands["verifyBackupFile"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getDemoStatus: vi.fn<Commands["getDemoStatus"]>(() =>
+    Promise.resolve({ enabled: false, has_password: false }),
+  ),
+  setDemoMode: vi.fn<Commands["setDemoMode"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  resetDemoData: vi.fn<Commands["resetDemoData"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;

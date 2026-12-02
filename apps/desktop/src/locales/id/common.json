@@ -59,7 +59,8 @@
       "schemaOutdated": "Skema database belum diperbarui. Jalankan ledger-migrate, lalu coba lagi.",
       "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah.",
       "newsSource": "Tidak ada sumber berita yang bisa dihubungi. Coba lagi nanti.",
-      "backup": "Backup gagal."
+      "backup": "Backup gagal.",
+      "demoMode": "Tidak tersedia selama mode demo aktif."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya.",
@@ -139,6 +140,10 @@
       "backup": {
         "title": "Backup",
         "description": "Salinan terenkripsi semua event dan pengaturan, disimpan di folder pilihanmu. Harga tidak ikut karena bisa diambil ulang."
+      },
+      "demo": {
+        "title": "Mode demo",
+        "description": "Ledger contoh berangka karangan di database terpisah, untuk demo dan tangkapan layar. Data aslimu tidak tersentuh."
       }
     },
     "riskFree": {
@@ -197,6 +202,27 @@
       "otherPassphrase": "Coba passphrase lain",
       "tryPassphrase": "Coba",
       "close": "Tutup"
+    },
+    "demo": {
+      "toggle": "Mode demo",
+      "hint": "Saat aktif, semua halaman membaca database ledger_demo. Mencatat dan membalik event boleh; data asli tidak tersentuh.",
+      "pending": "Menghubungkan ke ledger demo. Saat pertama kali, ledger contoh dimuat dan bisa butuh beberapa detik.",
+      "resetPending": "Memuat ulang ledger contoh…",
+      "password": "Password database demo",
+      "passwordHint": "Password role ledger_demo_owner yang kamu buat saat menjalankan infra/demo.sql.",
+      "enable": "Aktifkan mode demo",
+      "reset": "Reset data demo",
+      "resetTitle": "Reset data demo?",
+      "resetBody": "Semua event yang dicatat selama mode demo dihapus dan ledger contoh dimuat ulang. Ledger asli tidak tersentuh.",
+      "resetConfirm": "Reset",
+      "resetDone": "Data demo dimuat ulang",
+      "enabled": "Mode demo aktif",
+      "disabled": "Kembali ke data asli",
+      "failed": "Mode demo gagal diubah.",
+      "loadError": "Status mode demo tidak bisa dimuat.",
+      "backupUnavailable": "Backup tidak tersedia selama mode demo. Matikan mode demo untuk mengatur dan menjalankan backup.",
+      "turnOff": "Matikan mode demo",
+      "connectionUnavailable": "Koneksi ke data asli tidak bisa diubah selama mode demo aktif. Matikan mode demo dulu."
     }
   },
   "pagination": {
@@ -778,5 +804,9 @@
       "failed": "Backup gagal",
       "overdue": "Backup terlambat"
     }
+  },
+  "demo": {
+    "badge": "Demo",
+    "badgeLabel": "Mode demo aktif, buka Pengaturan"
   }
 }

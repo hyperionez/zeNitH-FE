@@ -10,11 +10,12 @@ use ledger_app::{
     AppError, Clock, LedgerReader, LedgerStore, OsSaltSource, SaltSource, SystemClock,
 };
 use serde::Serialize;
-use sqlx::postgres::PgPoolOptions;
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use tauri::{State, async_runtime::RwLock};
 
 use crate::{
     backups::BackupServices,
+    demo,
     dto::{
         self, EventDraftInput, EventDto, EventFilterInput, EventPageDto, HealthDto, PreviewDto,
         SummaryDto, VerificationDto,
@@ -41,8 +42,16 @@ pub struct ConnectionSettingsDto {
 
 type VerificationCache = RwLock<Option<VerificationDto>>;
 
-fn has_text(password: &SecretString) -> bool {
+pub(crate) fn has_text(password: &SecretString) -> bool {
     !password.expose_secret().is_empty()
+}
+
+pub(crate) async fn open_pool(options: PgConnectOptions) -> Result<PgPool, CommandError> {
+    PgPoolOptions::new()
+        .acquire_timeout(ACQUIRE_TIMEOUT)
+        .connect_with(options)
+        .await
+        .map_err(|error| settings::connection_failure(&error))
 }
 
 pub trait Credentials {
@@ -93,10 +102,16 @@ pub fn apply_connection_settings(
     Ok(())
 }
 
+#[derive(Clone)]
+struct ActiveStore {
+    store: PostgresLedgerStore,
+    demo: bool,
+}
+
 pub struct AppState {
     config_dir: PathBuf,
     pub(crate) credentials: CredentialStore,
-    store: RwLock<Option<PostgresLedgerStore>>,
+    store: RwLock<Option<ActiveStore>>,
     last_verification: VerificationCache,
     pub(crate) market: MarketServices,
     pub(crate) news: NewsServices,
@@ -116,8 +131,12 @@ impl AppState {
         }
     }
 
-    async fn connect(&self) -> Result<PostgresLedgerStore, CommandError> {
+    async fn connect(&self) -> Result<ActiveStore, CommandError> {
         let settings = settings::load(&self.config_dir)?;
+        if demo::enabled(&self.config_dir)? {
+            let store = demo::connect(&settings, &self.credentials).await?;
+            return Ok(ActiveStore { store, demo: true });
+        }
         let password = self.credentials.read_password()?.ok_or_else(|| {
             CommandError::new(
                 CommandErrorKind::NotConfigured,
@@ -125,30 +144,58 @@ impl AppState {
             )
         })?;
         let options = settings::connect_options(&settings, &password)?;
-        let pool = PgPoolOptions::new()
-            .acquire_timeout(ACQUIRE_TIMEOUT)
-            .connect_with(options)
-            .await
-            .map_err(|error| settings::connection_failure(&error))?;
-        let store = PostgresLedgerStore::from_pool(pool);
+        let store = PostgresLedgerStore::from_pool(open_pool(options).await?);
         store.ensure_schema_current().await?;
-        Ok(store)
+        Ok(ActiveStore { store, demo: false })
+    }
+
+    pub(crate) fn config_dir(&self) -> &Path {
+        &self.config_dir
+    }
+
+    pub(crate) async fn reset_connection(&self) {
+        *self.store.write().await = None;
+        *self.last_verification.write().await = None;
+        self.market.forget_refresh().await;
+    }
+
+    async fn active_store(&self) -> Result<ActiveStore, CommandError> {
+        if let Some(active) = self.store.read().await.as_ref() {
+            return Ok(active.clone());
+        }
+        let mut slot = self.store.write().await;
+        if let Some(active) = slot.as_ref() {
+            return Ok(active.clone());
+        }
+        let active = self.connect().await?;
+        *slot = Some(active.clone());
+        Ok(active)
     }
 
     pub(crate) async fn store(&self) -> Result<PostgresLedgerStore, CommandError> {
-        if let Some(store) = self.store.read().await.as_ref() {
-            return Ok(store.clone());
-        }
-        let mut slot = self.store.write().await;
-        if let Some(store) = slot.as_ref() {
-            return Ok(store.clone());
-        }
-        let store = self.connect().await?;
-        *slot = Some(store.clone());
-        Ok(store)
+        Ok(self.active_store().await?.store)
     }
 
-    async fn probe(&self) -> Result<HealthDto, CommandError> {
+    pub(crate) async fn demo_store(&self) -> Result<PostgresLedgerStore, CommandError> {
+        let active = self.active_store().await?;
+        if !active.demo {
+            return Err(CommandError::new(
+                CommandErrorKind::InvalidSettings,
+                "demo mode is off",
+            ));
+        }
+        Ok(active.store)
+    }
+
+    pub(crate) async fn real_store(&self) -> Result<PostgresLedgerStore, CommandError> {
+        let active = self.active_store().await?;
+        if active.demo {
+            return Err(demo::demo_mode_error());
+        }
+        Ok(active.store)
+    }
+
+    pub(crate) async fn probe(&self) -> Result<HealthDto, CommandError> {
         let result = match self.store().await {
             Ok(store) => ledger_app::health(&store).await.map_err(CommandError::from),
             Err(error) => Err(error),
@@ -280,6 +327,7 @@ pub async fn save_connection_settings(
     settings: ConnectionSettingsInput,
     password: Option<String>,
 ) -> Result<HealthDto, CommandError> {
+    demo::ensure_not_demo(&state.config_dir)?;
     let password = password.map(SecretString::from);
     apply_connection_settings(&state.config_dir, &state.credentials, &settings, password)?;
     *state.store.write().await = None;
