@@ -108,12 +108,20 @@ fn write_synced(mut file: File, bytes: &[u8]) -> io::Result<()> {
 }
 
 pub fn save(config_dir: &Path, settings: &ConnectionSettingsInput) -> Result<(), CommandError> {
-    let write_failed = |_| internal("config file cannot be written");
     let bytes =
         serde_json::to_vec_pretty(settings).map_err(|_| internal("config cannot be encoded"))?;
+    write_config_file(config_dir, CONFIG_FILE, &bytes)
+}
+
+pub fn write_config_file(
+    config_dir: &Path,
+    file_name: &str,
+    bytes: &[u8],
+) -> Result<(), CommandError> {
+    let write_failed = |_| internal("config file cannot be written");
     fs::create_dir_all(config_dir).map_err(write_failed)?;
     let temp_path = config_dir.join(format!(
-        "{CONFIG_FILE}.{}.{}.tmp",
+        "{file_name}.{}.{}.tmp",
         process::id(),
         TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
@@ -122,8 +130,8 @@ pub fn save(config_dir: &Path, settings: &ConnectionSettingsInput) -> Result<(),
         .create_new(true)
         .open(&temp_path)
         .map_err(write_failed)?;
-    let result = write_synced(file, &bytes)
-        .and_then(|()| fs::rename(&temp_path, config_dir.join(CONFIG_FILE)));
+    let result =
+        write_synced(file, bytes).and_then(|()| fs::rename(&temp_path, config_dir.join(file_name)));
     if result.is_err() {
         let _ = fs::remove_file(&temp_path);
     }
