@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { backupStatusQueryOptions } from "@/app/api";
+import { backupStatusQueryOptions, demoModeMutationKey } from "@/app/api";
 import type { BackupStatusDto, HealthDto } from "@/app/types";
 import { commands, type ConnectionSettingsInput } from "@/bindings";
 
@@ -109,6 +109,67 @@ export function useVerifyBackupFile() {
   return useSecretMutation((passphrase) =>
     commands.verifyBackupFile(passphrase),
   );
+}
+
+function useReloadEverything() {
+  const queryClient = useQueryClient();
+  return async () => {
+    await queryClient.resetQueries();
+    void commands
+      .refreshMarket()
+      .catch(() => null)
+      .finally(() => queryClient.invalidateQueries());
+  };
+}
+
+export function useSetDemoMode({
+  onDone,
+  onFailed,
+}: {
+  onDone: (enabled: boolean) => void;
+  onFailed: (error: unknown) => void;
+}) {
+  const reload = useReloadEverything();
+  const password = useRef<string | null>(null);
+  const { mutate, ...mutation } = useMutation({
+    mutationKey: [...demoModeMutationKey, "switch"],
+    mutationFn: (enabled: boolean) => {
+      const secret = password.current;
+      password.current = null;
+      return commands.setDemoMode(enabled, secret);
+    },
+    onSuccess: async (_health, enabled) => {
+      await reload();
+      onDone(enabled);
+    },
+    onError: onFailed,
+  });
+  return {
+    ...mutation,
+    switchTo: (enabled: boolean, secret: string | null) => {
+      password.current = secret;
+      mutate(enabled);
+    },
+  };
+}
+
+export function useResetDemoData({
+  onDone,
+  onFailed,
+}: {
+  onDone: () => void;
+  onFailed: (error: unknown) => void;
+}) {
+  const reload = useReloadEverything();
+  return useMutation({
+    mutationKey: [...demoModeMutationKey, "reset"],
+    mutationFn: () => commands.resetDemoData(),
+    onSuccess: async () => {
+      await reload();
+      onDone();
+    },
+    onError: onFailed,
+  });
 }
 
 export const marketSettingsQueryOptions = queryOptions({

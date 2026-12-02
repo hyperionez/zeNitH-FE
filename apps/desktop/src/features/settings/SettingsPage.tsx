@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ParseKeysWithoutVariables } from "i18next";
-import { appVersionQueryOptions } from "@/app/api";
+import {
+  appVersionQueryOptions,
+  demoStatusQueryOptions,
+  useDemoSwitching,
+} from "@/app/api";
 import { errorMessageKey } from "@/app/errors";
 import { notify } from "@/app/notifications";
 import { setAmountsHidden, useAmountsHidden } from "@/app/privacy";
@@ -15,6 +19,7 @@ import {
 } from "./api";
 import { BackupSection } from "./BackupSection";
 import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
+import { DemoSection } from "./DemoSection";
 import { RiskFreeRateForm } from "./RiskFreeRateForm";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -87,6 +92,8 @@ export function SettingsPage() {
   const id = useId();
   const appVersion = useQuery(appVersionQueryOptions);
   const settings = useQuery(connectionSettingsQueryOptions);
+  const demo = useQuery(demoStatusQueryOptions);
+  const demoSwitching = useDemoSwitching();
   const connection = useSaveConnectionSettings({
     onSaved: (health) => {
       notify({
@@ -127,12 +134,16 @@ export function SettingsPage() {
               {t(errorMessageKey(settings.error))}
             </p>
           ) : null}
-          {settings.isPending ? (
+          {settings.isPending || demo.isPending ? (
             <PendingState skeleton={<FormSkeleton fields={5} />} />
+          ) : demo.data?.enabled === true ? (
+            <p className="text-sm text-muted-foreground">
+              {t("settings.demo.connectionUnavailable")}
+            </p>
           ) : (
             <ConnectionForm
               settings={settings.data}
-              pending={connection.isPending}
+              pending={connection.isPending || demoSwitching}
               health={connection.data}
               error={connection.error}
               labelledBy={connectionTitleId}
@@ -140,6 +151,13 @@ export function SettingsPage() {
             />
           )}
         </div>
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-demo`}
+        title="settings.sections.demo.title"
+        description="settings.sections.demo.description"
+      >
+        <DemoSection />
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-appearance`}
@@ -186,7 +204,15 @@ export function SettingsPage() {
         title="settings.sections.backup.title"
         description="settings.sections.backup.description"
       >
-        <BackupSection />
+        {demo.isPending ? (
+          <PendingState skeleton={<FormSkeleton fields={2} />} />
+        ) : demo.data?.enabled === true ? (
+          <p className="text-sm text-muted-foreground">
+            {t("settings.demo.backupUnavailable")}
+          </p>
+        ) : (
+          <BackupSection />
+        )}
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-privacy`}
