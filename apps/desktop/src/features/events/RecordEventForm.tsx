@@ -5,7 +5,7 @@ import { useAmountsHidden } from "@/app/privacy";
 import { markAutofocus } from "@/components/dialog";
 import { TableSkeleton } from "@/components/Skeleton";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   assetPattern,
   earliestOccurredAt,

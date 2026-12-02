@@ -3,7 +3,7 @@ import { CircleAlert, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { dialogClass } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   eventSources,
   ledgerErrorMessage,
@@ -47,19 +47,28 @@ function readReversal(form: HTMLFormElement): ReversalInput {
 
 export function ReverseEvent({
   event,
+  blocked = false,
   ...handlers
-}: { event: EventDto } & ReverseHandlers) {
+}: { event: EventDto; blocked?: boolean } & ReverseHandlers) {
   if (event.event_type === "REVERSAL" || event.reversed_by !== null) {
     return null;
   }
-  return <ReverseEventDialog key={event.seq} seq={event.seq} {...handlers} />;
+  return (
+    <ReverseEventDialog
+      key={event.seq}
+      seq={event.seq}
+      blocked={blocked}
+      {...handlers}
+    />
+  );
 }
 
 function ReverseEventDialog({
   seq,
+  blocked,
   onPreview,
   onReverse,
-}: { seq: number } & ReverseHandlers) {
+}: { seq: number; blocked: boolean } & ReverseHandlers) {
   const { t } = useTranslation();
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -158,6 +167,7 @@ function ReverseEventDialog({
         <Button
           type="button"
           variant="destructive"
+          disabled={blocked}
           onClick={() => dialogRef.current?.showModal()}
         >
           <Undo2 />
