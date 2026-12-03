@@ -277,6 +277,42 @@ fn successful_writes_clear_the_cached_verification() {
 }
 
 #[test]
+fn writes_refused_for_tampering_clear_the_cached_verification() {
+    block_on(async {
+        let store = sample_store().await;
+        let checked = verification(&store, at("2026-02-02T00:00:00Z"))
+            .await
+            .unwrap();
+        let mut forged: StoredEvent = store.load_all().await.unwrap().pop().unwrap();
+        forged.event.seq = 4;
+        store.append_with(move |_| Ok(forged)).await.unwrap();
+        let cache = RwLock::new(Some(checked.clone()));
+
+        let deposit = input("DEPOSIT", None, None, None, "10");
+        let error = record(&store, &FixedClock, &FixedSalt, &cache, deposit)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Tampered);
+        assert_eq!(*cache.read().await, None);
+
+        *cache.write().await = Some(checked);
+        let error = reverse(
+            &store,
+            &FixedClock,
+            &FixedSalt,
+            &cache,
+            2,
+            "made-up".into(),
+            "manual".into(),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::Tampered);
+        assert_eq!(*cache.read().await, None);
+    });
+}
+
+#[test]
 fn password_never_appears_in_debug_output() {
     let credentials = FakeCredentials::holding("made-up-secret");
     let read = credentials.read_password().unwrap();
