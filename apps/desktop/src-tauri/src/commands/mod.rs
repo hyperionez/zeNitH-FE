@@ -7,7 +7,8 @@ use adapter_postgres::PostgresLedgerStore;
 use adapter_secrets::{CredentialStore, ExposeSecret, SecretString};
 use chrono::{DateTime, Utc};
 use ledger_app::{
-    AppError, Clock, LedgerReader, LedgerStore, OsSaltSource, SaltSource, SystemClock,
+    AppError, CachedLedgerStore, Clock, LedgerReader, LedgerStore, OsSaltSource, SaltSource,
+    SystemClock,
 };
 use serde::Serialize;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -18,7 +19,7 @@ use crate::{
     demo,
     dto::{
         self, EventDraftInput, EventDto, EventFilterInput, EventPageDto, HealthDto, PreviewDto,
-        SummaryDto, VerificationDto,
+        SummaryDto, VerificationDto, VerificationStatus,
     },
     error::{CommandError, CommandErrorKind},
     market::MarketServices,
@@ -104,7 +105,7 @@ pub fn apply_connection_settings(
 
 #[derive(Clone)]
 struct ActiveStore {
-    store: PostgresLedgerStore,
+    store: CachedLedgerStore<PostgresLedgerStore>,
     demo: bool,
 }
 
@@ -135,7 +136,10 @@ impl AppState {
         let settings = settings::load(&self.config_dir)?;
         if demo::enabled(&self.config_dir)? {
             let store = demo::connect(&settings, &self.credentials).await?;
-            return Ok(ActiveStore { store, demo: true });
+            return Ok(ActiveStore {
+                store: CachedLedgerStore::new(store),
+                demo: true,
+            });
         }
         let password = self.credentials.read_password()?.ok_or_else(|| {
             CommandError::new(
@@ -146,7 +150,10 @@ impl AppState {
         let options = settings::connect_options(&settings, &password)?;
         let store = PostgresLedgerStore::from_pool(open_pool(options).await?);
         store.ensure_schema_current().await?;
-        Ok(ActiveStore { store, demo: false })
+        Ok(ActiveStore {
+            store: CachedLedgerStore::new(store),
+            demo: false,
+        })
     }
 
     pub(crate) fn config_dir(&self) -> &Path {
@@ -172,7 +179,9 @@ impl AppState {
         Ok(active)
     }
 
-    pub(crate) async fn store(&self) -> Result<PostgresLedgerStore, CommandError> {
+    pub(crate) async fn store(
+        &self,
+    ) -> Result<CachedLedgerStore<PostgresLedgerStore>, CommandError> {
         Ok(self.active_store().await?.store)
     }
 
@@ -184,7 +193,7 @@ impl AppState {
                 "demo mode is off",
             ));
         }
-        Ok(active.store)
+        Ok(active.store.inner().clone())
     }
 
     pub(crate) async fn real_store(&self) -> Result<PostgresLedgerStore, CommandError> {
@@ -192,7 +201,7 @@ impl AppState {
         if active.demo {
             return Err(demo::demo_mode_error());
         }
-        Ok(active.store)
+        Ok(active.store.inner().clone())
     }
 
     pub(crate) async fn probe(&self) -> Result<HealthDto, CommandError> {
@@ -237,17 +246,51 @@ async fn with_new_seq<T>(
 ) -> Result<T, CommandError> {
     match result {
         Err(error @ AppError::Rejected(_)) => {
-            let new_seq = store.load_all().await.ok().and_then(|events| {
-                u64::try_from(events.len())
-                    .ok()
-                    .and_then(|count| count.checked_add(1))
-            });
+            let new_seq = store
+                .head()
+                .await
+                .ok()
+                .and_then(|head| head.map_or(Some(1), |head| head.seq.checked_add(1)));
             Err(CommandError {
                 new_seq,
                 ..CommandError::from(error)
             })
         }
         other => other.map_err(CommandError::from),
+    }
+}
+
+pub async fn verify_through_cache<S: LedgerStore>(
+    store: &CachedLedgerStore<S>,
+    verified: &VerificationCache,
+    checked_at: DateTime<Utc>,
+) -> Result<VerificationDto, CommandError> {
+    let result = verification(store, checked_at).await?;
+    if result.status == VerificationStatus::Tampered {
+        store.clear().await;
+    }
+    *verified.write().await = Some(result.clone());
+    Ok(result)
+}
+
+async fn forget_cache_after_tampering<S: LedgerStore, T>(
+    store: &CachedLedgerStore<S>,
+    verified: &VerificationCache,
+    result: Result<T, CommandError>,
+) -> Result<T, CommandError> {
+    if matches!(&result, Err(error) if error.kind == CommandErrorKind::Tampered) {
+        store.clear().await;
+        *verified.write().await = None;
+    }
+    result
+}
+
+async fn forget_verification_after_write<T>(
+    written: &Result<T, AppError>,
+    verified: &VerificationCache,
+) {
+    if matches!(written, Ok(_) | Err(AppError::Tampered { .. })) {
+        *verified.write().await = None;
     }
 }
 
@@ -270,8 +313,8 @@ pub async fn record(
 ) -> Result<EventDto, CommandError> {
     let draft = dto::event_draft(draft, clock.now())?;
     let recorded = ledger_app::record_event(store, clock, salt_source, draft).await;
+    forget_verification_after_write(&recorded, verified).await;
     let stored = with_new_seq(store, recorded).await?;
-    *verified.write().await = None;
     Ok(dto::stored_event_dto(stored))
 }
 
@@ -299,8 +342,8 @@ pub async fn reverse(
     let source = dto::parse_source(source)?;
     let reversed =
         ledger_app::reverse_event(store, clock, salt_source, seq, note, clock.now(), source).await;
+    forget_verification_after_write(&reversed, verified).await;
     let stored = with_new_seq(store, reversed).await?;
-    *verified.write().await = None;
     Ok(dto::stored_event_dto(stored))
 }
 
@@ -330,7 +373,7 @@ pub async fn save_connection_settings(
     demo::ensure_not_demo(&state.config_dir)?;
     let password = password.map(SecretString::from);
     apply_connection_settings(&state.config_dir, &state.credentials, &settings, password)?;
-    *state.store.write().await = None;
+    state.reset_connection().await;
     state.probe().await
 }
 
@@ -366,9 +409,8 @@ pub async fn get_event(state: State<'_, AppState>, seq: u32) -> Result<EventDto,
 #[tauri::command]
 #[specta::specta]
 pub async fn verify_ledger(state: State<'_, AppState>) -> Result<VerificationDto, CommandError> {
-    let result = verification(&state.store().await?, Utc::now()).await?;
-    *state.last_verification.write().await = Some(result.clone());
-    Ok(result)
+    let store = state.store().await?;
+    verify_through_cache(&store, &state.last_verification, Utc::now()).await
 }
 
 pub fn trade_amount_text(quantity: &str, price: &str) -> Option<String> {
@@ -390,7 +432,9 @@ pub async fn preview_event(
     state: State<'_, AppState>,
     draft: EventDraftInput,
 ) -> Result<PreviewDto, CommandError> {
-    preview(&state.store().await?, &SystemClock, draft).await
+    let store = state.store().await?;
+    let previewed = preview(&store, &SystemClock, draft).await;
+    forget_cache_after_tampering(&store, &state.last_verification, previewed).await
 }
 
 #[tauri::command]
@@ -417,7 +461,9 @@ pub async fn preview_reversal(
     seq: u32,
     note: String,
 ) -> Result<PreviewDto, CommandError> {
-    reversal_preview(&state.store().await?, &SystemClock, u64::from(seq), note).await
+    let store = state.store().await?;
+    let previewed = reversal_preview(&store, &SystemClock, u64::from(seq), note).await;
+    forget_cache_after_tampering(&store, &state.last_verification, previewed).await
 }
 
 #[tauri::command]
