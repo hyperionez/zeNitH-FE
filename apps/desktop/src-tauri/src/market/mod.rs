@@ -172,10 +172,10 @@ pub async fn refresh_market_data(
 ) -> Result<MarketRefreshDto, CommandError> {
     let loaded = ledger_app::load_settings(settings).await?;
     let assets: BTreeSet<String> = ledger
-        .load_all()
+        .events()
         .await?
-        .into_iter()
-        .filter_map(|stored| stored.event.asset)
+        .iter()
+        .filter_map(|event| event.asset.clone())
         .chain(loaded.target_allocation.keys().cloned())
         .chain([loaded.benchmark_asset.clone()])
         .collect();
