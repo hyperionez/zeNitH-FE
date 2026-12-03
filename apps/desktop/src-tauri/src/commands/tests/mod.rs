@@ -17,6 +17,7 @@ use crate::{
     error::RejectionReason,
 };
 
+mod cache;
 mod connection;
 mod writes;
 
