@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use tauri::{Manager, Wry};
+use tauri::{AppHandle, Manager, Runtime, Wry};
 use tauri_specta::{Builder, collect_commands};
 
 mod backups;
@@ -70,6 +70,14 @@ fn specta_builder() -> Builder<Wry> {
     ])
 }
 
+fn focus_main_window<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 pub fn run() -> Result<(), Box<dyn Error>> {
     let builder = specta_builder();
 
@@ -77,6 +85,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     builder.export(specta_typescript::Typescript::default(), BINDINGS_PATH)?;
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            focus_main_window(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
@@ -97,5 +108,37 @@ mod tests {
     fn typescript_bindings_export() -> Result<(), Box<dyn Error>> {
         specta_builder().export(specta_typescript::Typescript::default(), BINDINGS_PATH)?;
         Ok(())
+    }
+
+    #[test]
+    fn a_second_launch_is_stopped_before_any_other_plugin_starts() {
+        let source = include_str!("lib.rs");
+        let start = source
+            .find("pub fn run()")
+            .unwrap_or_else(|| panic!("run not found"));
+        let run_lines: Vec<&str> = source[start..]
+            .lines()
+            .take_while(|line| line.trim_end() != "}")
+            .map(str::trim)
+            .collect();
+        let plugin_lines: Vec<usize> = run_lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.starts_with(".plugin("))
+            .map(|(index, _)| index)
+            .collect();
+
+        assert!(plugin_lines.len() > 1, "{run_lines:?}");
+        let first = plugin_lines[0];
+        assert_eq!(
+            run_lines.get(first..first + 3),
+            Some(
+                &[
+                    ".plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {",
+                    "focus_main_window(app);",
+                    "}))",
+                ][..]
+            )
+        );
     }
 }
