@@ -34,6 +34,7 @@ adapter-news = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.7"
 backup = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.7" }
 ledger-import = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.7" }
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
 
 [dev-dependencies]
 ledger-hash = { git = "https://github.com/hyperionez/zeNitH-BE", tag = "v0.8.7" }
@@ -44,7 +45,7 @@ expect_used = "deny"
 
 [profile.release]
 codegen-units = 1
-lto = true
+lto = "thin"
 opt-level = 3
 panic = "abort"
 strip = true
