@@ -1,12 +1,18 @@
 export type {
+  AiSettingsDto,
   BackupAttention,
   BackupCheckDto,
   BackupStatusDto,
+  EventDraftInput,
   HealthDto,
   HealthStatus,
   HoldingDto,
+  LedgerCommandError,
+  LlmTelemetryDto,
   NewsArticleDto,
   NewsDigestDto,
   PositionDto,
+  PreviewDto,
+  RejectionReason,
   ValuationDto,
 } from "./api";
