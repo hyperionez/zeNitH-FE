@@ -1,13 +1,14 @@
 import { useId, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { dialogClass, markAutofocus } from "@/components/dialog";
+import { dialogClass, isOwnEvent, markAutofocus } from "@/components/dialog";
 
 export function ConfirmDialog({
   ref,
   title,
   body,
   confirmLabel,
+  cancelLabel,
   busy,
   onConfirm,
 }: {
@@ -15,6 +16,7 @@ export function ConfirmDialog({
   title: string;
   body: string;
   confirmLabel: string;
+  cancelLabel?: string;
   busy: boolean;
   onConfirm: () => void;
 }) {
@@ -27,6 +29,9 @@ export function ConfirmDialog({
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-body`}
       onClose={(event) => {
+        if (!isOwnEvent(event)) {
+          return;
+        }
         const dialog = event.currentTarget;
         const confirmed = dialog.returnValue === "confirm";
         dialog.returnValue = "";
@@ -49,7 +54,7 @@ export function ConfirmDialog({
           value="cancel"
           variant="outline"
         >
-          {t("events.confirm.cancel")}
+          {cancelLabel ?? t("events.confirm.cancel")}
         </Button>
         <Button type="submit" value="confirm" disabled={busy}>
           {confirmLabel}
