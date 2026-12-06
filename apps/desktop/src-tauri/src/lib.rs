@@ -3,6 +3,7 @@ use std::error::Error;
 use tauri::{AppHandle, Manager, Runtime, Wry};
 use tauri_specta::{Builder, collect_commands};
 
+mod ai;
 mod backups;
 mod commands;
 mod demo;
@@ -11,6 +12,7 @@ mod error;
 mod live;
 mod market;
 mod news;
+mod proposals;
 mod settings;
 
 #[cfg(debug_assertions)]
@@ -67,6 +69,24 @@ fn specta_builder() -> Builder<Wry> {
         demo::get_demo_status,
         demo::set_demo_mode,
         demo::reset_demo_data,
+        ai::get_ai_settings,
+        ai::save_ai_settings,
+        ai::delete_ai_api_key,
+        ai::ask_assistant,
+        ai::classify_other_categories,
+        ai::get_llm_telemetry,
+        ai::clear_llm_cache,
+        ai::get_mcp_launch_info,
+        proposals::count_pending_proposal_batches,
+        proposals::list_proposals,
+        proposals::get_proposal_batch,
+        proposals::preview_proposal_batch,
+        proposals::update_proposal_draft,
+        proposals::approve_proposal_batch,
+        proposals::reject_proposal_batch,
+        proposals::choose_import_file,
+        proposals::import_csv_file,
+        proposals::import_screenshot_file,
     ])
 }
 

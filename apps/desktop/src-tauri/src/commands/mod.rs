@@ -7,14 +7,15 @@ use adapter_postgres::PostgresLedgerStore;
 use adapter_secrets::{CredentialStore, ExposeSecret, SecretString};
 use chrono::{DateTime, Utc};
 use ledger_app::{
-    AppError, CachedLedgerStore, Clock, LedgerReader, LedgerStore, OsSaltSource, SaltSource,
-    SystemClock,
+    AppError, CachedLedgerStore, Clock, DatabaseClass, LedgerReader, LedgerStore, OsSaltSource,
+    SaltSource, SystemClock,
 };
 use serde::Serialize;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use tauri::{State, async_runtime::RwLock};
 
 use crate::{
+    ai::{self, AiServices},
     backups::BackupServices,
     demo,
     dto::{
@@ -24,6 +25,7 @@ use crate::{
     error::{CommandError, CommandErrorKind},
     market::MarketServices,
     news::NewsServices,
+    proposals::ImportServices,
     settings::{self, ConnectionSettingsInput},
 };
 
@@ -107,6 +109,7 @@ pub fn apply_connection_settings(
 struct ActiveStore {
     store: CachedLedgerStore<PostgresLedgerStore>,
     demo: bool,
+    database_class: DatabaseClass,
 }
 
 pub struct AppState {
@@ -117,6 +120,8 @@ pub struct AppState {
     pub(crate) market: MarketServices,
     pub(crate) news: NewsServices,
     pub(crate) backup: BackupServices,
+    pub(crate) ai: AiServices,
+    pub(crate) imports: ImportServices,
 }
 
 impl AppState {
@@ -129,6 +134,8 @@ impl AppState {
             market: MarketServices::public(),
             news: NewsServices::public(),
             backup: BackupServices::new(),
+            ai: AiServices::new(),
+            imports: ImportServices::new(),
         }
     }
 
@@ -136,9 +143,11 @@ impl AppState {
         let settings = settings::load(&self.config_dir)?;
         if demo::enabled(&self.config_dir)? {
             let store = demo::connect(&settings, &self.credentials).await?;
+            let verified = demo::is_demo_database(&store).await;
             return Ok(ActiveStore {
                 store: CachedLedgerStore::new(store),
                 demo: true,
+                database_class: ai::database_class(true, verified),
             });
         }
         let password = self.credentials.read_password()?.ok_or_else(|| {
@@ -153,6 +162,7 @@ impl AppState {
         Ok(ActiveStore {
             store: CachedLedgerStore::new(store),
             demo: false,
+            database_class: ai::database_class(false, false),
         })
     }
 
@@ -183,6 +193,31 @@ impl AppState {
         &self,
     ) -> Result<CachedLedgerStore<PostgresLedgerStore>, CommandError> {
         Ok(self.active_store().await?.store)
+    }
+
+    pub(crate) async fn classified_store(
+        &self,
+    ) -> Result<(CachedLedgerStore<PostgresLedgerStore>, DatabaseClass), CommandError> {
+        let active = self.active_store().await?;
+        Ok((active.store, active.database_class))
+    }
+
+    pub(crate) async fn active_database_class(&self) -> DatabaseClass {
+        self.active_store()
+            .await
+            .map_or(DatabaseClass::Real, |active| active.database_class)
+    }
+
+    pub(crate) async fn forget_after_tampering<S: LedgerStore, T>(
+        &self,
+        store: &CachedLedgerStore<S>,
+        result: Result<T, CommandError>,
+    ) -> Result<T, CommandError> {
+        forget_cache_after_tampering(store, &self.last_verification, result).await
+    }
+
+    pub(crate) async fn forget_verification_after<T>(&self, written: &Result<T, AppError>) {
+        forget_verification_after_write(written, &self.last_verification).await;
     }
 
     pub(crate) async fn demo_store(&self) -> Result<PostgresLedgerStore, CommandError> {

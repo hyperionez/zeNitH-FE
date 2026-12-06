@@ -1,6 +1,8 @@
+use std::time::Duration;
+
 use adapter_secrets::SecretError;
 use backup::BackupError;
-use ledger_app::{AppError, DraftRejection, PriceFailureKind};
+use ledger_app::{AppError, DraftRejection, LlmClientError, LlmErrorKind, PriceFailureKind};
 use ledger_core::LedgerError;
 use serde::Serialize;
 use specta_typescript::Number;
@@ -22,6 +24,13 @@ pub enum CommandErrorKind {
     NewsSource,
     Backup,
     DemoMode,
+    AiNotConfigured,
+    LlmAuth,
+    PrivacyBlocked,
+    LlmRateLimited,
+    LlmQuotaExhausted,
+    LlmUnavailable,
+    ProposalConflict,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -47,6 +56,7 @@ pub struct CommandError {
     pub seq: Option<u64>,
     #[specta(type = Option<Number>)]
     pub new_seq: Option<u64>,
+    pub retry_after_seconds: Option<u32>,
 }
 
 impl CommandError {
@@ -57,7 +67,15 @@ impl CommandError {
             reason: None,
             seq: None,
             new_seq: None,
+            retry_after_seconds: None,
         }
+    }
+
+    pub fn ai_not_configured() -> Self {
+        Self::new(
+            CommandErrorKind::AiNotConfigured,
+            "Gemini API key is not configured",
+        )
     }
 
     pub fn rejected(message: &str, reason: RejectionReason, seq: Option<u64>) -> Self {
@@ -95,6 +113,54 @@ fn rule_reason(error: &LedgerError) -> (RejectionReason, u64) {
     }
 }
 
+fn whole_seconds(duration: Duration) -> u32 {
+    let seconds = duration
+        .as_secs()
+        .saturating_add(u64::from(duration.subsec_nanos() > 0));
+    u32::try_from(seconds).unwrap_or(u32::MAX)
+}
+
+fn llm_failure(error: &LlmClientError) -> CommandError {
+    use CommandErrorKind as Kind;
+    match error.kind {
+        LlmErrorKind::RateLimited => CommandError {
+            retry_after_seconds: error.retry_after.map(whole_seconds),
+            ..CommandError::new(
+                Kind::LlmRateLimited,
+                "AI provider is rate limiting requests; try again shortly",
+            )
+        },
+        LlmErrorKind::QuotaExhausted => CommandError::new(
+            Kind::LlmQuotaExhausted,
+            "AI provider daily quota is exhausted",
+        ),
+        LlmErrorKind::Auth => {
+            CommandError::new(Kind::LlmAuth, "AI provider rejected the saved API key")
+        }
+        LlmErrorKind::SafetyBlocked
+        | LlmErrorKind::ContextTooLarge
+        | LlmErrorKind::Malformed
+        | LlmErrorKind::Network
+        | LlmErrorKind::Status(_) => {
+            CommandError::new(Kind::LlmUnavailable, "AI provider request failed")
+        }
+    }
+}
+
+pub fn draft_rejection(rejection: DraftRejection) -> CommandError {
+    match rejection {
+        DraftRejection::Rule(error) => {
+            let (reason, seq) = rule_reason(&error);
+            CommandError::rejected("event violates ledger rules", reason, Some(seq))
+        }
+        DraftRejection::Format(_) => CommandError::rejected(
+            "event cannot be encoded",
+            RejectionReason::InvalidFormat,
+            None,
+        ),
+    }
+}
+
 impl From<AppError> for CommandError {
     fn from(error: AppError) -> Self {
         use CommandErrorKind as Kind;
@@ -113,15 +179,9 @@ impl From<AppError> for CommandError {
             AppError::NotFound { seq } => {
                 Self::new(Kind::NotFound, format!("event #{seq} not found"))
             }
-            AppError::Rejected(DraftRejection::Rule(error)) => {
-                let (reason, seq) = rule_reason(&error);
-                Self::rejected("event violates ledger rules", reason, Some(seq))
+            AppError::Rejected(rejection) | AppError::ProposalRejected { rejection, .. } => {
+                draft_rejection(rejection)
             }
-            AppError::Rejected(DraftRejection::Format(_)) => Self::rejected(
-                "event cannot be encoded",
-                RejectionReason::InvalidFormat,
-                None,
-            ),
             AppError::SchemaOutdated { .. } => Self::new(
                 Kind::SchemaOutdated,
                 "database schema is outdated; run ledger-migrate",
@@ -133,6 +193,18 @@ impl From<AppError> for CommandError {
                 Self::new(Kind::InvalidSettings, "market settings are not valid")
             }
             AppError::NewsSource(_) => Self::new(Kind::NewsSource, "news source failed"),
+            AppError::PrivacyBlocked(_) => Self::new(
+                Kind::PrivacyBlocked,
+                "AI free tier cannot be used with the real ledger database",
+            ),
+            AppError::Llm(error) => llm_failure(&error),
+            AppError::ProposalNotFound { .. } => {
+                Self::new(Kind::NotFound, "proposal batch not found")
+            }
+            AppError::ProposalConflict { .. } => {
+                Self::new(Kind::ProposalConflict, "proposal batch was already decided")
+            }
+            AppError::Import(_) => Self::new(Kind::InvalidQuery, "import file was rejected"),
         }
     }
 }
@@ -169,9 +241,15 @@ impl From<SecretError> for CommandError {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use ledger_app::{
+        ImportErrorCode, ImportFailure, LlmClientError, LlmErrorKind, PrivacyBlockReason,
+    };
     use ledger_core::EventType;
     use ledger_hash::HashError;
     use rust_decimal::Decimal;
+    use uuid::Uuid;
 
     use super::*;
 
@@ -279,8 +357,130 @@ mod tests {
             .unwrap();
         assert_eq!(
             json,
-            r#"{"kind":"db_unavailable","message":"x","reason":null,"seq":null,"new_seq":null}"#
+            r#"{"kind":"db_unavailable","message":"x","reason":null,"seq":null,"new_seq":null,"retry_after_seconds":null}"#
         );
+    }
+
+    #[test]
+    fn every_new_kind_serializes_as_snake_case() {
+        let kinds = [
+            (CommandErrorKind::AiNotConfigured, "ai_not_configured"),
+            (CommandErrorKind::LlmAuth, "llm_auth"),
+            (CommandErrorKind::PrivacyBlocked, "privacy_blocked"),
+            (CommandErrorKind::LlmRateLimited, "llm_rate_limited"),
+            (CommandErrorKind::LlmQuotaExhausted, "llm_quota_exhausted"),
+            (CommandErrorKind::LlmUnavailable, "llm_unavailable"),
+            (CommandErrorKind::ProposalConflict, "proposal_conflict"),
+        ];
+        for (kind, name) in kinds {
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+    }
+
+    fn llm_error(kind: LlmErrorKind, retry_after: Option<Duration>) -> AppError {
+        AppError::Llm(LlmClientError {
+            kind,
+            retry_after,
+            detail: "x-goog-api-key hunter2 1234.56".into(),
+        })
+    }
+
+    #[test]
+    fn every_llm_error_kind_maps_without_leaking_detail() {
+        let cases = [
+            (LlmErrorKind::RateLimited, CommandErrorKind::LlmRateLimited),
+            (
+                LlmErrorKind::QuotaExhausted,
+                CommandErrorKind::LlmQuotaExhausted,
+            ),
+            (LlmErrorKind::Auth, CommandErrorKind::LlmAuth),
+            (
+                LlmErrorKind::SafetyBlocked,
+                CommandErrorKind::LlmUnavailable,
+            ),
+            (
+                LlmErrorKind::ContextTooLarge,
+                CommandErrorKind::LlmUnavailable,
+            ),
+            (LlmErrorKind::Malformed, CommandErrorKind::LlmUnavailable),
+            (LlmErrorKind::Network, CommandErrorKind::LlmUnavailable),
+            (LlmErrorKind::Status(503), CommandErrorKind::LlmUnavailable),
+        ];
+        for (llm_kind, expected) in cases {
+            let mapped = CommandError::from(llm_error(llm_kind, None));
+            assert_eq!(mapped.kind, expected);
+            assert_eq!(mapped.retry_after_seconds, None);
+            assert!(!mapped.message.contains("goog"), "{mapped:?}");
+            assert_no_values(&mapped);
+        }
+    }
+
+    #[test]
+    fn rate_limit_carries_retry_after_rounded_up_to_whole_seconds() {
+        let cases = [
+            (Some(Duration::from_millis(1)), Some(1)),
+            (Some(Duration::from_secs(12)), Some(12)),
+            (Some(Duration::from_millis(12_001)), Some(13)),
+            (None, None),
+        ];
+        for (retry_after, expected) in cases {
+            let mapped = CommandError::from(llm_error(LlmErrorKind::RateLimited, retry_after));
+            assert_eq!(mapped.kind, CommandErrorKind::LlmRateLimited);
+            assert_eq!(mapped.retry_after_seconds, expected);
+        }
+        let quota = CommandError::from(llm_error(
+            LlmErrorKind::QuotaExhausted,
+            Some(Duration::from_secs(300)),
+        ));
+        assert_eq!(quota.retry_after_seconds, None);
+    }
+
+    #[test]
+    fn ai_and_proposal_errors_map_to_their_kinds() {
+        let id = Uuid::nil();
+        let cases = [
+            (
+                AppError::PrivacyBlocked(PrivacyBlockReason::FreeTierOnRealDatabase),
+                CommandErrorKind::PrivacyBlocked,
+            ),
+            (
+                AppError::ProposalConflict { id },
+                CommandErrorKind::ProposalConflict,
+            ),
+            (
+                AppError::ProposalNotFound { id },
+                CommandErrorKind::NotFound,
+            ),
+            (
+                AppError::Import(ImportFailure::new(ImportErrorCode::CsvEmpty)),
+                CommandErrorKind::InvalidQuery,
+            ),
+        ];
+        for (error, expected) in cases {
+            let mapped = CommandError::from(error);
+            assert_eq!(mapped.kind, expected);
+            assert!(!mapped.message.contains("00000000"), "{mapped:?}");
+            assert_no_values(&mapped);
+        }
+    }
+
+    #[test]
+    fn a_rejected_proposal_item_maps_like_a_rejected_event() {
+        for (rule, reason, seq) in every_ledger_error() {
+            let mapped = CommandError::from(AppError::ProposalRejected {
+                batch_ord: 3,
+                rejection: DraftRejection::Rule(rule),
+            });
+            assert_eq!(mapped.kind, CommandErrorKind::Rejected);
+            assert_eq!(mapped.reason, Some(reason));
+            assert_eq!(mapped.seq, Some(seq));
+            assert_no_values(&mapped);
+        }
+        let format = CommandError::from(AppError::ProposalRejected {
+            batch_ord: 0,
+            rejection: DraftRejection::Format(HashError::EmptyBatch),
+        });
+        assert_eq!(format.reason, Some(RejectionReason::InvalidFormat));
     }
 
     fn every_ledger_error() -> Vec<(LedgerError, RejectionReason, u64)> {
@@ -442,7 +642,7 @@ mod tests {
             assert_eq!(
                 serde_json::to_string(&error).unwrap(),
                 format!(
-                    r#"{{"kind":"rejected","message":"x","reason":"{name}","seq":4,"new_seq":null}}"#
+                    r#"{{"kind":"rejected","message":"x","reason":"{name}","seq":4,"new_seq":null,"retry_after_seconds":null}}"#
                 )
             );
         }

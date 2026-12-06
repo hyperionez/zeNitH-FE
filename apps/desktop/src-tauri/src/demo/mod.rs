@@ -122,6 +122,10 @@ pub async fn connect(
     Ok(store)
 }
 
+pub async fn is_demo_database(store: &PostgresLedgerStore) -> bool {
+    store.ensure_demo_target(DEMO_DATABASE).await.is_ok()
+}
+
 pub struct DemoSwitch {
     was_enabled: bool,
     previous_password: Option<Option<SecretString>>,

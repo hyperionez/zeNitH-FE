@@ -265,6 +265,7 @@ fn resetting_the_connection_drops_the_cached_store_and_the_verification() {
             *state.store.write().await = Some(ActiveStore {
                 store: unconnected_store(),
                 demo,
+                database_class: crate::ai::database_class(demo, demo),
             });
             let verified = verification(&sample_store().await, at("2026-02-02T00:00:00Z"))
                 .await
@@ -320,4 +321,29 @@ fn every_change_of_database_resets_the_whole_connection_before_probing() {
         assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{name}");
     }
     assert!(!commands.contains("*state.store.write().await = None"));
+}
+
+#[test]
+fn the_database_class_comes_from_the_active_store_and_is_real_when_unconnected() {
+    use ledger_app::DatabaseClass;
+    block_on(async {
+        let dir = config_dir_with("class-unconnected", None);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("config.json"), b"{not json").unwrap();
+        let state = AppState::new(dir);
+        assert_eq!(state.active_database_class().await, DatabaseClass::Real);
+        for (demo, verified, expected) in [
+            (true, true, DatabaseClass::Demo),
+            (true, false, DatabaseClass::Real),
+            (false, false, DatabaseClass::Real),
+        ] {
+            *state.store.write().await = Some(ActiveStore {
+                store: unconnected_store(),
+                demo,
+                database_class: crate::ai::database_class(demo, verified),
+            });
+            assert_eq!(state.active_database_class().await, expected);
+            assert_eq!(state.classified_store().await.unwrap().1, expected);
+        }
+    });
 }
