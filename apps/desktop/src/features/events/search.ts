@@ -1,9 +1,8 @@
 import { notFound, type SearchSchemaInput } from "@tanstack/react-router";
+import { pageSizes, type PageSize } from "@/components/events/page-sizes";
 import { eventTypes, type EventFilterInput, type EventType } from "./types";
 
-export const pageSizes = [10, 25, 50, 100] as const;
-
-export type PageSize = (typeof pageSizes)[number];
+export { pageSizes, type PageSize };
 
 export interface EventSearch {
   types: EventType[];
