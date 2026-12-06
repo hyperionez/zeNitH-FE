@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssetsRouteImport } from './routes/assets'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as ProposalsRouteImport } from './routes/proposals'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
@@ -20,6 +22,8 @@ import { Route as AssetsIndexRouteImport } from './routes/assets.index'
 import { Route as AssetsSymbolRouteImport } from './routes/assets.$symbol'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsSeqRouteImport } from './routes/events.$seq'
+import { Route as ProposalsIndexRouteImport } from './routes/proposals.index'
+import { Route as ProposalsBatchIdRouteImport } from './routes/proposals.$batchId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,6 +35,11 @@ const AssetsRoute = AssetsRouteImport.update({
   path: '/assets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
@@ -39,6 +48,11 @@ const EventsRoute = EventsRouteImport.update({
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProposalsRoute = ProposalsRouteImport.update({
+  id: '/proposals',
+  path: '/proposals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RiskRoute = RiskRouteImport.update({
@@ -76,90 +90,124 @@ const EventsSeqRoute = EventsSeqRouteImport.update({
   path: '/$seq',
   getParentRoute: () => EventsRoute,
 } as any)
+const ProposalsIndexRoute = ProposalsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProposalsRoute,
+} as any)
+const ProposalsBatchIdRoute = ProposalsBatchIdRouteImport.update({
+  id: '/$batchId',
+  path: '/$batchId',
+  getParentRoute: () => ProposalsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assets': typeof AssetsRouteWithChildren
+  '/assistant': typeof AssistantRoute
   '/events': typeof EventsRouteWithChildren
   '/news': typeof NewsRoute
+  '/proposals': typeof ProposalsRouteWithChildren
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/proposals/$batchId': typeof ProposalsBatchIdRoute
   '/assets/': typeof AssetsIndexRoute
   '/events/': typeof EventsIndexRoute
+  '/proposals/': typeof ProposalsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/assistant': typeof AssistantRoute
   '/news': typeof NewsRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/proposals/$batchId': typeof ProposalsBatchIdRoute
   '/assets': typeof AssetsIndexRoute
   '/events': typeof EventsIndexRoute
+  '/proposals': typeof ProposalsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/assets': typeof AssetsRouteWithChildren
+  '/assistant': typeof AssistantRoute
   '/events': typeof EventsRouteWithChildren
   '/news': typeof NewsRoute
+  '/proposals': typeof ProposalsRouteWithChildren
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
+  '/proposals/$batchId': typeof ProposalsBatchIdRoute
   '/assets/': typeof AssetsIndexRoute
   '/events/': typeof EventsIndexRoute
+  '/proposals/': typeof ProposalsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/assets'
+    | '/assistant'
     | '/events'
     | '/news'
+    | '/proposals'
     | '/risk'
     | '/settings'
     | '/summary'
     | '/assets/$symbol'
     | '/events/$seq'
+    | '/proposals/$batchId'
     | '/assets/'
     | '/events/'
+    | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/assistant'
     | '/news'
     | '/risk'
     | '/settings'
     | '/summary'
     | '/assets/$symbol'
     | '/events/$seq'
+    | '/proposals/$batchId'
     | '/assets'
     | '/events'
+    | '/proposals'
   id:
     | '__root__'
     | '/'
     | '/assets'
+    | '/assistant'
     | '/events'
     | '/news'
+    | '/proposals'
     | '/risk'
     | '/settings'
     | '/summary'
     | '/assets/$symbol'
     | '/events/$seq'
+    | '/proposals/$batchId'
     | '/assets/'
     | '/events/'
+    | '/proposals/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssetsRoute: typeof AssetsRouteWithChildren
+  AssistantRoute: typeof AssistantRoute
   EventsRoute: typeof EventsRouteWithChildren
   NewsRoute: typeof NewsRoute
+  ProposalsRoute: typeof ProposalsRouteWithChildren
   RiskRoute: typeof RiskRoute
   SettingsRoute: typeof SettingsRoute
   SummaryRoute: typeof SummaryRoute
@@ -181,6 +229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/events': {
       id: '/events'
       path: '/events'
@@ -193,6 +248,13 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/news'
       preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/proposals': {
+      id: '/proposals'
+      path: '/proposals'
+      fullPath: '/proposals'
+      preLoaderRoute: typeof ProposalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/risk': {
@@ -244,6 +306,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsSeqRouteImport
       parentRoute: typeof EventsRoute
     }
+    '/proposals/': {
+      id: '/proposals/'
+      path: '/'
+      fullPath: '/proposals/'
+      preLoaderRoute: typeof ProposalsIndexRouteImport
+      parentRoute: typeof ProposalsRoute
+    }
+    '/proposals/$batchId': {
+      id: '/proposals/$batchId'
+      path: '/$batchId'
+      fullPath: '/proposals/$batchId'
+      preLoaderRoute: typeof ProposalsBatchIdRouteImport
+      parentRoute: typeof ProposalsRoute
+    }
   }
 }
 
@@ -273,11 +349,27 @@ const EventsRouteChildren: EventsRouteChildren = {
 const EventsRouteWithChildren =
   EventsRoute._addFileChildren(EventsRouteChildren)
 
+interface ProposalsRouteChildren {
+  ProposalsBatchIdRoute: typeof ProposalsBatchIdRoute
+  ProposalsIndexRoute: typeof ProposalsIndexRoute
+}
+
+const ProposalsRouteChildren: ProposalsRouteChildren = {
+  ProposalsBatchIdRoute: ProposalsBatchIdRoute,
+  ProposalsIndexRoute: ProposalsIndexRoute,
+}
+
+const ProposalsRouteWithChildren = ProposalsRoute._addFileChildren(
+  ProposalsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssetsRoute: AssetsRouteWithChildren,
+  AssistantRoute: AssistantRoute,
   EventsRoute: EventsRouteWithChildren,
   NewsRoute: NewsRoute,
+  ProposalsRoute: ProposalsRouteWithChildren,
   RiskRoute: RiskRoute,
   SettingsRoute: SettingsRoute,
   SummaryRoute: SummaryRoute,
