@@ -10,15 +10,15 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import i18next, { type TFunction } from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setAmountsHidden } from "@/app/privacy";
-import { ledgerErrorMessage } from "@/features/events/draft";
-import { PreviewPanel } from "@/features/events/PreviewPanel";
-import { previewDelay } from "@/features/events/RecordEventForm";
-import { RecordEventDialog } from "@/features/events/RecordEventDialog";
-import { RecordEventForm } from "@/features/events/RecordEventForm";
+import { ledgerErrorMessage } from "@/components/events/draft";
+import { PreviewPanel } from "@/components/events/PreviewPanel";
+import { previewDelay } from "@/components/events/RecordEventForm";
+import { RecordEventDialog } from "@/components/events/RecordEventDialog";
+import { RecordEventForm } from "@/components/events/RecordEventForm";
 import type {
   EventDraftInput,
   PreviewDto,
-} from "@/features/events/record-types";
+} from "@/components/events/record-types";
 import { ReverseEvent } from "@/features/events/ReverseEvent";
 import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
