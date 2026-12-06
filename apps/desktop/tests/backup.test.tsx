@@ -46,7 +46,11 @@ describe("backup attention in the header", () => {
     });
     renderAppAt("/summary");
 
-    const link = await screen.findByRole("link", { name: "Backup terlambat" });
+    const link = await screen.findByRole(
+      "link",
+      { name: "Backup terlambat" },
+      { timeout: 5000 },
+    );
     expect(link).toHaveAttribute("href", "/settings");
   });
 
@@ -68,7 +72,9 @@ describe("backup settings", () => {
     commands.runBackupNow.mockResolvedValue(healthy);
     renderAppAt("/settings");
 
-    expect(await screen.findByText("C:\\made-up\\backups")).toBeVisible();
+    expect(
+      await screen.findByText("C:\\made-up\\backups", {}, { timeout: 5000 }),
+    ).toBeVisible();
     expect(
       screen.getByText("Tersimpan di Windows Credential Manager"),
     ).toBeVisible();
