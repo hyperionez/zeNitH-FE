@@ -6,7 +6,7 @@ import { Amount } from "@/components/Amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { EventTypeBadge } from "./EventTypeBadge";
+import { EventTypeBadge } from "@/components/events/EventTypeBadge";
 import type { EventDto } from "./types";
 
 const linkClass = "text-link underline underline-offset-4";
