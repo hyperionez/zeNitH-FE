@@ -60,6 +60,7 @@ jobs:
       - run: cargo deny --locked --offline check
       - run: cargo audit
       - run: mkdir -p ../dist
+      - run: mkdir -p binaries && touch "binaries/ledger-mcp-$(rustc -vV | sed -n 's/^host: //p')"
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked --offline -- -D warnings
       - run: cargo test --locked --offline
