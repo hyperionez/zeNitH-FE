@@ -15,6 +15,13 @@ const messageKeys = {
   news_source: "errors.kind.newsSource",
   backup: "errors.kind.backup",
   demo_mode: "errors.kind.demoMode",
+  ai_not_configured: "errors.kind.aiNotConfigured",
+  llm_auth: "errors.kind.llmAuth",
+  privacy_blocked: "errors.kind.privacyBlocked",
+  llm_rate_limited: "errors.kind.llmRateLimited",
+  llm_quota_exhausted: "errors.kind.llmQuotaExhausted",
+  llm_unavailable: "errors.kind.llmUnavailable",
+  proposal_conflict: "errors.kind.proposalConflict",
 } as const satisfies Record<CommandErrorKind, string>;
 
 const backupMessageKeys = {

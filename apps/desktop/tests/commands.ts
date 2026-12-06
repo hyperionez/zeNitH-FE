@@ -139,4 +139,70 @@ export const commands = {
   resetDemoData: vi.fn<Commands["resetDemoData"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getAiSettings: vi.fn<Commands["getAiSettings"]>(() =>
+    Promise.resolve({
+      provider: "gemini",
+      model: "test-model",
+      fast_model: "test-fast-model",
+      default_model: "test-default-model",
+      default_fast_model: "test-default-fast-model",
+      billing_tier: "free",
+      has_api_key: false,
+      rpm_saver: false,
+      database_class: "demo",
+      allowed_on_active_db: true,
+      privacy_block_reason: null,
+    }),
+  ),
+  saveAiSettings: vi.fn<Commands["saveAiSettings"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  deleteAiApiKey: vi.fn<Commands["deleteAiApiKey"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  askAssistant: vi.fn<Commands["askAssistant"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  classifyOtherCategories: vi.fn<Commands["classifyOtherCategories"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getLlmTelemetry: vi.fn<Commands["getLlmTelemetry"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  clearLlmCache: vi.fn<Commands["clearLlmCache"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getMcpLaunchInfo: vi.fn<Commands["getMcpLaunchInfo"]>(() =>
+    Promise.resolve({ executable_path: null }),
+  ),
+  countPendingProposalBatches: vi.fn<Commands["countPendingProposalBatches"]>(
+    () => Promise.resolve(0),
+  ),
+  listProposals: vi.fn<Commands["listProposals"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getProposalBatch: vi.fn<Commands["getProposalBatch"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  previewProposalBatch: vi.fn<Commands["previewProposalBatch"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  updateProposalDraft: vi.fn<Commands["updateProposalDraft"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  approveProposalBatch: vi.fn<Commands["approveProposalBatch"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  rejectProposalBatch: vi.fn<Commands["rejectProposalBatch"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  chooseImportFile: vi.fn<Commands["chooseImportFile"]>(() =>
+    Promise.resolve(null),
+  ),
+  importCsvFile: vi.fn<Commands["importCsvFile"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  importScreenshotFile: vi.fn<Commands["importScreenshotFile"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;

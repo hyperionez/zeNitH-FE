@@ -48,9 +48,57 @@ export const commands = {
 	getDemoStatus: (options?: InvokeOptions) => __TAURI_INVOKE<DemoStatusDto>("get_demo_status", undefined, options),
 	setDemoMode: (enabled: boolean, password: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("set_demo_mode", { enabled, password }, options),
 	resetDemoData: (options?: InvokeOptions) => __TAURI_INVOKE<HealthDto_Serialize>("reset_demo_data", undefined, options),
+	getAiSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AiSettingsDto_Serialize>("get_ai_settings", undefined, options),
+	saveAiSettings: (input: SaveAiSettingsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AiSettingsDto_Serialize>("save_ai_settings", { input }, options),
+	deleteAiApiKey: (options?: InvokeOptions) => __TAURI_INVOKE<AiSettingsDto_Serialize>("delete_ai_api_key", undefined, options),
+	askAssistant: (input: AskAssistantInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AssistantReplyDto_Serialize>("ask_assistant", { input }, options),
+	classifyOtherCategories: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryFallbackDto>("classify_other_categories", undefined, options),
+	getLlmTelemetry: (days: number, options?: InvokeOptions) => __TAURI_INVOKE<LlmTelemetryDto_Serialize>("get_llm_telemetry", { days }, options),
+	clearLlmCache: (options?: InvokeOptions) => __TAURI_INVOKE<number>("clear_llm_cache", undefined, options),
+	getMcpLaunchInfo: (options?: InvokeOptions) => __TAURI_INVOKE<McpLaunchInfoDto_Serialize>("get_mcp_launch_info", undefined, options),
+	countPendingProposalBatches: (options?: InvokeOptions) => __TAURI_INVOKE<number>("count_pending_proposal_batches", undefined, options),
+	listProposals: (input: ListProposalsInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ProposalBatchPageDto_Serialize>("list_proposals", { input }, options),
+	getProposalBatch: (batchId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProposalBatchDto_Serialize>("get_proposal_batch", { batchId }, options),
+	previewProposalBatch: (batchId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProposalBatchPreviewDto_Serialize>("preview_proposal_batch", { batchId }, options),
+	updateProposalDraft: (input: UpdateProposalDraftInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ProposalItemDto_Serialize>("update_proposal_draft", { input }, options),
+	approveProposalBatch: (batchId: string, options?: InvokeOptions) => __TAURI_INVOKE<ApproveProposalBatchDto>("approve_proposal_batch", { batchId }, options),
+	rejectProposalBatch: (batchId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("reject_proposal_batch", { batchId }, options),
+	chooseImportFile: (kind: ImportFileKindDto, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("choose_import_file", { kind }, options),
+	importCsvFile: (input: ImportCsvInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ImportOutcomeDto_Serialize>("import_csv_file", { input }, options),
+	importScreenshotFile: (input: ImportScreenshotInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ImportOutcomeDto_Serialize>("import_screenshot_file", { input }, options),
 };
 
 /* Types */
+export type AiSettingsDto = AiSettingsDto_Serialize | AiSettingsDto_Deserialize;
+
+export type AiSettingsDto_Deserialize = {
+	provider: string,
+	model: string,
+	fast_model: string,
+	default_model: string,
+	default_fast_model: string,
+	billing_tier: LlmBillingTierDto,
+	has_api_key: boolean,
+	rpm_saver: boolean,
+	database_class: DatabaseClassDto,
+	allowed_on_active_db: boolean,
+	privacy_block_reason?: PrivacyBlockReasonDto | null,
+};
+
+export type AiSettingsDto_Serialize = {
+	provider: string,
+	model: string,
+	fast_model: string,
+	default_model: string,
+	default_fast_model: string,
+	billing_tier: LlmBillingTierDto,
+	has_api_key: boolean,
+	rpm_saver: boolean,
+	database_class: DatabaseClassDto,
+	allowed_on_active_db: boolean,
+	privacy_block_reason: PrivacyBlockReasonDto | null,
+};
+
 export type AllocationDriftDto = AllocationDriftDto_Serialize | AllocationDriftDto_Deserialize;
 
 export type AllocationDriftDto_Deserialize = {
@@ -65,6 +113,29 @@ export type AllocationDriftDto_Serialize = {
 	current_weight: string | null,
 	target_weight: string | null,
 	drift: string | null,
+};
+
+export type ApproveProposalBatchDto = {
+	batch_id: string,
+	resulting_seqs: number[],
+	head_seq: number,
+	head_chain_hash: string,
+};
+
+export type AskAssistantInput = AskAssistantInput_Serialize | AskAssistantInput_Deserialize;
+
+export type AskAssistantInput_Deserialize = {
+	question: string,
+	quick_prompt?: QuickPromptIdDto | null,
+	locale: AssistantLocaleDto,
+	conversation_history?: ChatTurnDto[] | null,
+};
+
+export type AskAssistantInput_Serialize = {
+	question: string,
+	quick_prompt: QuickPromptIdDto | null,
+	locale: AssistantLocaleDto,
+	conversation_history: ChatTurnDto[] | null,
 };
 
 export type AssetAttributionDto = AssetAttributionDto_Serialize | AssetAttributionDto_Deserialize;
@@ -199,6 +270,34 @@ export type AssetShockDto_Serialize = {
 	method: ShockMethodDto,
 };
 
+export type AssistantLocaleDto = "id" | "en";
+
+export type AssistantReplyDto = AssistantReplyDto_Serialize | AssistantReplyDto_Deserialize;
+
+export type AssistantReplyDto_Deserialize = {
+	answer_markdown: string,
+	from_cache: boolean,
+	intent?: string | null,
+	tool_sources: ToolSourceDto_Deserialize[],
+	created_proposal_batch_id?: string | null,
+	model: string,
+	input_tokens: number,
+	output_tokens: number,
+	latency_ms: number,
+};
+
+export type AssistantReplyDto_Serialize = {
+	answer_markdown: string,
+	from_cache: boolean,
+	intent: string | null,
+	tool_sources: ToolSourceDto_Serialize[],
+	created_proposal_batch_id: string | null,
+	model: string,
+	input_tokens: number,
+	output_tokens: number,
+	latency_ms: number,
+};
+
 export type BacktestDto = BacktestDto_Serialize | BacktestDto_Deserialize;
 
 export type BacktestDto_Deserialize = {
@@ -307,6 +406,11 @@ export type CarriedPriceDto = {
 	age_days: number,
 };
 
+export type CategoryFallbackDto = {
+	classified: ClassifiedAssetCategoryDto[],
+	still_other: string[],
+};
+
 export type CategoryOutcomeDto = CategoryOutcomeDto_Serialize | CategoryOutcomeDto_Deserialize;
 
 export type CategoryOutcomeDto_Deserialize = { status: "categorized"; category: string } | { status: "no_coin_id" } | { status: "failed"; failure: PriceFailureDto; http_status?: number | null } | { status: "deferred" };
@@ -325,6 +429,18 @@ export type CategoryRefreshDto_Serialize = {
 	outcome: CategoryOutcomeDto_Serialize,
 };
 
+export type ChatRoleDto = "user" | "assistant";
+
+export type ChatTurnDto = {
+	role: ChatRoleDto,
+	text: string,
+};
+
+export type ClassifiedAssetCategoryDto = {
+	asset: string,
+	category: string,
+};
+
 export type CoinCandidateDto = {
 	id: string,
 	symbol: string,
@@ -333,7 +449,7 @@ export type CoinCandidateDto = {
 
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup" | "demo_mode";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup" | "demo_mode" | "ai_not_configured" | "llm_auth" | "privacy_blocked" | "llm_rate_limited" | "llm_quota_exhausted" | "llm_unavailable" | "proposal_conflict";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
@@ -341,6 +457,7 @@ export type CommandError_Deserialize = {
 	reason?: RejectionReason | null,
 	seq?: number | null,
 	new_seq?: number | null,
+	retry_after_seconds?: number | null,
 };
 
 export type CommandError_Serialize = {
@@ -349,6 +466,7 @@ export type CommandError_Serialize = {
 	reason: RejectionReason | null,
 	seq: number | null,
 	new_seq: number | null,
+	retry_after_seconds: number | null,
 };
 
 export type ConnectionSettingsDto = {
@@ -410,6 +528,8 @@ export type CostBasisPointDto_Serialize = {
 
 export type CoverageStatusDto = "ok" | "invalid_symbol" | "no_prices" | "stale" | "gaps";
 
+export type CsvPresetDto = "auto" | "zenith" | "bybit" | "binance";
+
 export type DailyPerformanceDto = DailyPerformanceDto_Serialize | DailyPerformanceDto_Deserialize;
 
 export type DailyPerformanceDto_Deserialize = {
@@ -425,6 +545,8 @@ export type DailyPerformanceDto_Serialize = {
 	daily_return: string | null,
 	partial: boolean,
 };
+
+export type DatabaseClassDto = "demo" | "real";
 
 export type DemoStatusDto = {
 	enabled: boolean,
@@ -629,6 +751,100 @@ export type HoldingDto_Serialize = {
 	category: string | null,
 };
 
+export type ImportCsvInput = ImportCsvInput_Serialize | ImportCsvInput_Deserialize;
+
+export type ImportCsvInput_Deserialize = {
+	preset?: CsvPresetDto | null,
+	allow_llm_mapping: boolean,
+	not_personal_data_confirmed?: boolean | null,
+};
+
+export type ImportCsvInput_Serialize = {
+	preset: CsvPresetDto | null,
+	allow_llm_mapping: boolean,
+	not_personal_data_confirmed: boolean | null,
+};
+
+export type ImportErrorCodeDto = "csv_too_large" | "csv_too_many_rows" | "csv_not_utf8" | "csv_unknown_format" | "csv_empty" | "csv_row_validation_failed" | "image_unsupported" | "image_too_large" | "image_no_transactions";
+
+export type ImportFileKindDto = "csv" | "screenshot";
+
+export type ImportOutcomeDto = ImportOutcomeDto_Serialize | ImportOutcomeDto_Deserialize;
+
+export type ImportOutcomeDto_Deserialize = { outcome: "imported"; batch: ProposalBatchDto_Deserialize } | { outcome: "rejected"; code: ImportErrorCodeDto; row_errors: ImportRowErrorDto_Deserialize[] };
+
+export type ImportOutcomeDto_Serialize = { outcome: "imported"; batch: ProposalBatchDto_Serialize } | { outcome: "rejected"; code: ImportErrorCodeDto; row_errors: ImportRowErrorDto_Serialize[] };
+
+export type ImportRowErrorCodeDto = "invalid_date" | "invalid_type" | "invalid_symbol" | "invalid_number" | "negative_value" | "amount_mismatch" | "note_too_long" | "missing_required_field" | "invalid_event";
+
+export type ImportRowErrorDto = ImportRowErrorDto_Serialize | ImportRowErrorDto_Deserialize;
+
+export type ImportRowErrorDto_Deserialize = {
+	row: number,
+	column?: string | null,
+	code: ImportRowErrorCodeDto,
+};
+
+export type ImportRowErrorDto_Serialize = {
+	row: number,
+	column: string | null,
+	code: ImportRowErrorCodeDto,
+};
+
+export type ImportScreenshotInput = ImportScreenshotInput_Serialize | ImportScreenshotInput_Deserialize;
+
+export type ImportScreenshotInput_Deserialize = {
+	not_personal_data_confirmed?: boolean | null,
+};
+
+export type ImportScreenshotInput_Serialize = {
+	not_personal_data_confirmed: boolean | null,
+};
+
+export type ListProposalsInput = ListProposalsInput_Serialize | ListProposalsInput_Deserialize;
+
+export type ListProposalsInput_Deserialize = {
+	status?: ProposalStatusDto | null,
+	limit?: number | null,
+	before_sort_at?: string | null,
+	before_batch_id?: string | null,
+};
+
+export type ListProposalsInput_Serialize = {
+	status: ProposalStatusDto | null,
+	limit: number | null,
+	before_sort_at: string | null,
+	before_batch_id: string | null,
+};
+
+export type LlmBillingTierDto = "free" | "paid";
+
+export type LlmTelemetryDto = LlmTelemetryDto_Serialize | LlmTelemetryDto_Deserialize;
+
+export type LlmTelemetryDto_Deserialize = {
+	days: number,
+	total_calls: number,
+	cache_hits: number,
+	cache_hit_rate?: string | null,
+	rate_limited_calls: number,
+	error_calls: number,
+	total_input_tokens: number,
+	total_output_tokens: number,
+	avg_latency_ms?: number | null,
+};
+
+export type LlmTelemetryDto_Serialize = {
+	days: number,
+	total_calls: number,
+	cache_hits: number,
+	cache_hit_rate: string | null,
+	rate_limited_calls: number,
+	error_calls: number,
+	total_input_tokens: number,
+	total_output_tokens: number,
+	avg_latency_ms: number | null,
+};
+
 export type MarketRefreshDto = MarketRefreshDto_Serialize | MarketRefreshDto_Deserialize;
 
 export type MarketRefreshDto_Deserialize = {
@@ -648,6 +864,16 @@ export type MarketSettingsDto = {
 	target_allocation: { [key in string]: string },
 	coin_ids: { [key in string]: string },
 	risk_free_rate_percent: string,
+};
+
+export type McpLaunchInfoDto = McpLaunchInfoDto_Serialize | McpLaunchInfoDto_Deserialize;
+
+export type McpLaunchInfoDto_Deserialize = {
+	executable_path?: string | null,
+};
+
+export type McpLaunchInfoDto_Serialize = {
+	executable_path: string | null,
 };
 
 export type MonthlyReturnDto = MonthlyReturnDto_Serialize | MonthlyReturnDto_Deserialize;
@@ -829,6 +1055,151 @@ export type PricePointDto = {
 
 export type PriceRouteDto = "binance" | "coingecko";
 
+export type PrivacyBlockReasonDto = "free_tier_on_real_database";
+
+export type ProposalBatchCursorDto = {
+	sort_at: string,
+	batch_id: string,
+};
+
+export type ProposalBatchDto = ProposalBatchDto_Serialize | ProposalBatchDto_Deserialize;
+
+export type ProposalBatchDto_Deserialize = {
+	batch_id: string,
+	source: ProposalSourceDto,
+	status: ProposalStatusDto,
+	created_at: string,
+	updated_at: string,
+	decided_at?: string | null,
+	rationale: string,
+	item_count: number,
+	warning_count: number,
+	items: ProposalItemDto_Deserialize[],
+};
+
+export type ProposalBatchDto_Serialize = {
+	batch_id: string,
+	source: ProposalSourceDto,
+	status: ProposalStatusDto,
+	created_at: string,
+	updated_at: string,
+	decided_at: string | null,
+	rationale: string,
+	item_count: number,
+	warning_count: number,
+	items: ProposalItemDto_Serialize[],
+};
+
+export type ProposalBatchPageDto = ProposalBatchPageDto_Serialize | ProposalBatchPageDto_Deserialize;
+
+export type ProposalBatchPageDto_Deserialize = {
+	batches: ProposalBatchDto_Deserialize[],
+	next_cursor?: ProposalBatchCursorDto | null,
+};
+
+export type ProposalBatchPageDto_Serialize = {
+	batches: ProposalBatchDto_Serialize[],
+	next_cursor: ProposalBatchCursorDto | null,
+};
+
+export type ProposalBatchPreviewDto = ProposalBatchPreviewDto_Serialize | ProposalBatchPreviewDto_Deserialize;
+
+export type ProposalBatchPreviewDto_Deserialize = {
+	batch_id: string,
+	valid: boolean,
+	before: SummaryDto_Deserialize,
+	after?: SummaryDto_Deserialize | null,
+	delta?: SummaryDeltaDto | null,
+	item_errors: ProposalItemErrorDto_Deserialize[],
+};
+
+export type ProposalBatchPreviewDto_Serialize = {
+	batch_id: string,
+	valid: boolean,
+	before: SummaryDto_Serialize,
+	after: SummaryDto_Serialize | null,
+	delta: SummaryDeltaDto | null,
+	item_errors: ProposalItemErrorDto_Serialize[],
+};
+
+export type ProposalItemDto = ProposalItemDto_Serialize | ProposalItemDto_Deserialize;
+
+export type ProposalItemDto_Deserialize = {
+	id: string,
+	batch_ord: number,
+	status: ProposalStatusDto,
+	event_type: string,
+	asset?: string | null,
+	quantity?: string | null,
+	price_usd?: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note?: string | null,
+	reverses_seq?: number | null,
+	occurred_at: string,
+	warnings: ProposalWarningDto_Deserialize[],
+	resulting_seq?: number | null,
+	updated_at: string,
+};
+
+export type ProposalItemDto_Serialize = {
+	id: string,
+	batch_ord: number,
+	status: ProposalStatusDto,
+	event_type: string,
+	asset: string | null,
+	quantity: string | null,
+	price_usd: string | null,
+	amount_usd: string,
+	fee_usd: string,
+	note: string | null,
+	reverses_seq: number | null,
+	occurred_at: string,
+	warnings: ProposalWarningDto_Serialize[],
+	resulting_seq: number | null,
+	updated_at: string,
+};
+
+export type ProposalItemErrorDto = ProposalItemErrorDto_Serialize | ProposalItemErrorDto_Deserialize;
+
+export type ProposalItemErrorDto_Deserialize = {
+	batch_ord: number,
+	proposal_id: string,
+	reason?: RejectionReason | null,
+	seq?: number | null,
+};
+
+export type ProposalItemErrorDto_Serialize = {
+	batch_ord: number,
+	proposal_id: string,
+	reason: RejectionReason | null,
+	seq: number | null,
+};
+
+export type ProposalSourceDto = "proposal:assistant" | "proposal:mcp" | "import:csv" | "import:screenshot";
+
+export type ProposalStatusDto = "pending" | "approved" | "rejected";
+
+export type ProposalWarningCodeDto = "amount_recomputed" | "fee_in_asset" | "low_confidence" | "ambiguity";
+
+export type ProposalWarningDto = ProposalWarningDto_Serialize | ProposalWarningDto_Deserialize;
+
+export type ProposalWarningDto_Deserialize = {
+	code: ProposalWarningCodeDto,
+	asset?: string | null,
+	amounts?: WarningAmountsDto | null,
+	text?: string | null,
+};
+
+export type ProposalWarningDto_Serialize = {
+	code: ProposalWarningCodeDto,
+	asset: string | null,
+	amounts: WarningAmountsDto | null,
+	text: string | null,
+};
+
+export type QuickPromptIdDto = "portfolio_summary" | "risk_90d" | "allocation_drift" | "rebalance_to_target" | "events_this_month" | "data_quality";
+
 export type RebalanceLegDto = RebalanceLegDto_Serialize | RebalanceLegDto_Deserialize;
 
 export type RebalanceLegDto_Deserialize = {
@@ -985,6 +1356,26 @@ export type RollingPointDto_Serialize = {
 	sharpe_ratio: string | null,
 };
 
+export type SaveAiSettingsInput = SaveAiSettingsInput_Serialize | SaveAiSettingsInput_Deserialize;
+
+export type SaveAiSettingsInput_Deserialize = {
+	model?: string | null,
+	fast_model?: string | null,
+	billing_tier?: LlmBillingTierDto | null,
+	paid_tier_confirmed?: boolean | null,
+	rpm_saver?: boolean | null,
+	api_key?: string | null,
+};
+
+export type SaveAiSettingsInput_Serialize = {
+	model: string | null,
+	fast_model: string | null,
+	billing_tier: LlmBillingTierDto | null,
+	paid_tier_confirmed: boolean | null,
+	rpm_saver: boolean | null,
+	api_key: string | null,
+};
+
 export type ShockMethodDto = "benchmark" | "beta" | "assumed_beta_one" | "fixed" | "historical" | "beta_proxy" | "stable";
 
 export type SourceCloseDto = {
@@ -1065,7 +1456,49 @@ export type SummaryDto_Serialize = {
 	head_chain_hash: string | null,
 };
 
+export type ToolSourceDto = ToolSourceDto_Serialize | ToolSourceDto_Deserialize;
+
+export type ToolSourceDto_Deserialize = {
+	tool_name: string,
+	arguments_summary: string,
+	head_seq?: number | null,
+};
+
+export type ToolSourceDto_Serialize = {
+	tool_name: string,
+	arguments_summary: string,
+	head_seq: number | null,
+};
+
 export type UndefinedReasonDto = "no_history" | "first_day" | "zero_prior_value" | "prior_day_undefined" | "missing_price" | "replay_failed" | "arithmetic_overflow" | "gap" | "empty_portfolio" | "not_computable";
+
+export type UpdateProposalDraftInput = UpdateProposalDraftInput_Serialize | UpdateProposalDraftInput_Deserialize;
+
+export type UpdateProposalDraftInput_Deserialize = {
+	id: string,
+	event_type: string,
+	asset?: string | null,
+	quantity?: string | null,
+	price_usd?: string | null,
+	amount_usd?: string | null,
+	fee_usd?: string | null,
+	note?: string | null,
+	reverses_seq?: number | null,
+	occurred_at: string,
+};
+
+export type UpdateProposalDraftInput_Serialize = {
+	id: string,
+	event_type: string,
+	asset: string | null,
+	quantity: string | null,
+	price_usd: string | null,
+	amount_usd: string | null,
+	fee_usd: string | null,
+	note: string | null,
+	reverses_seq: number | null,
+	occurred_at: string,
+};
 
 export type ValuationDto = ValuationDto_Serialize | ValuationDto_Deserialize;
 
@@ -1126,6 +1559,11 @@ export type VerificationDto_Serialize = {
 };
 
 export type VerificationStatus = "ok" | "tampered";
+
+export type WarningAmountsDto = {
+	from: string,
+	to: string,
+};
 
 export type WeightedAssetDto = WeightedAssetDto_Serialize | WeightedAssetDto_Deserialize;
 
