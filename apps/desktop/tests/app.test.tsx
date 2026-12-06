@@ -63,7 +63,7 @@ describe("app shell", () => {
 
     const active = await screen.findByRole("link", { name: "Risiko" });
     expect(active).toHaveAttribute("aria-current", "page");
-    for (const name of ["Ringkasan", "Event", "Pengaturan"]) {
+    for (const name of ["Ringkasan", "Aset", "Event"]) {
       expect(screen.getByRole("link", { name })).not.toHaveAttribute(
         "aria-current",
       );

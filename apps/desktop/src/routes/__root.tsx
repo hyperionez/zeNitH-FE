@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { QueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   Link,
@@ -7,31 +7,38 @@ import {
   useMatches,
   type StaticDataRouteOption,
 } from "@tanstack/react-router";
-import {
-  ChartPie,
-  Coins,
-  List,
-  Newspaper,
-  Settings,
-  ShieldAlert,
-} from "lucide-react";
+import { ChartPie, Coins, List, ShieldAlert } from "lucide-react";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
-import { announce } from "@/app/notifications";
+import {
+  invalidateLedger,
+  previewEvent,
+  recordEvent,
+  tradeAmount,
+  useDemoSwitching,
+} from "@/app/api";
+import { announce, notify } from "@/app/notifications";
 import { toggleAmountsHidden } from "@/app/privacy";
 import { BackupAttentionLink } from "@/components/BackupAttentionLink";
+import { CornerDock } from "@/components/CornerDock";
 import { DemoBadge } from "@/components/DemoBadge";
+import {
+  RecordEventDialog,
+  type DialogOpener,
+} from "@/components/events/RecordEventDialog";
 import { NotificationPanel } from "@/components/NotificationPanel";
+import {
+  ImportCsvDialog,
+  ImportScreenshotDialog,
+} from "@/features/proposals/ImportDialogs";
 import { Toaster } from "@/components/Toaster";
 import { Button } from "@/components/ui/button";
 
 const navigationItems = [
   { to: "/summary", label: "nav.summary", icon: ChartPie },
   { to: "/assets", label: "nav.assets", icon: Coins },
-  { to: "/news", label: "nav.news", icon: Newspaper },
   { to: "/events", label: "nav.events", icon: List },
   { to: "/risk", label: "nav.risk", icon: ShieldAlert },
-  { to: "/settings", label: "nav.settings", icon: Settings },
 ] as const;
 
 const firstHalf = Math.ceil(navigationItems.length / 2);
@@ -47,6 +54,49 @@ function pageTitle(
       .map((match) => match.staticData.title)
       .filter(Boolean)
       .at(-1) ?? "errors.notFound.title"
+  );
+}
+
+function ShellDock() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const blocked = useDemoSwitching();
+  const recordDialog = useRef<DialogOpener>(null);
+  const csvDialog = useRef<DialogOpener>(null);
+  const screenshotDialog = useRef<DialogOpener>(null);
+
+  return (
+    <>
+      <CornerDock
+        recordBlocked={blocked}
+        onRecordEvent={() => {
+          recordDialog.current?.open();
+        }}
+        onImportCsv={() => {
+          csvDialog.current?.open();
+        }}
+        onImportScreenshot={() => {
+          screenshotDialog.current?.open();
+        }}
+      />
+      <ImportCsvDialog ref={csvDialog} />
+      <ImportScreenshotDialog ref={screenshotDialog} />
+      <RecordEventDialog
+        ref={recordDialog}
+        showTrigger={false}
+        blocked={blocked}
+        onTradeAmount={tradeAmount}
+        onPreview={previewEvent}
+        onRecord={async (draft) => {
+          const recorded = await recordEvent(draft);
+          await invalidateLedger(queryClient);
+          notify({
+            tone: "success",
+            title: t("events.record.recorded", { seq: recorded.seq }),
+          });
+        }}
+      />
+    </>
   );
 }
 
@@ -142,7 +192,7 @@ function RootLayout() {
           {navigationItems.slice(firstHalf).map(navigationLink)}
         </div>
       </nav>
-      <main className="min-h-0 flex-1 overflow-auto">
+      <main className="min-h-0 flex-1 overflow-auto pb-24">
         <div className="relative px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1
@@ -162,6 +212,7 @@ function RootLayout() {
           <Outlet />
         </div>
       </main>
+      <ShellDock />
       <Toaster />
     </div>
   );

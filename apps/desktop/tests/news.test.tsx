@@ -48,9 +48,8 @@ describe("news", () => {
         "Could not reach Gamma and Delta. Showing the other sources.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "News" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    expect(document.querySelector("[data-active-helper]")).toHaveTextContent(
+      "News",
     );
 
     const headline = within(items[0]).getByRole("link", {
