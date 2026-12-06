@@ -6,7 +6,22 @@
     "news": "Berita",
     "events": "Event",
     "risk": "Risiko",
-    "settings": "Pengaturan"
+    "settings": "Pengaturan",
+    "assistant": "Asisten",
+    "proposals": "Usulan",
+    "pendingCount_one": "{{count}} menunggu tinjauan",
+    "pendingCount_other": "{{count}} menunggu tinjauan"
+  },
+  "dock": {
+    "open": "Menu helper dan aksi cepat",
+    "close": "Tutup menu helper dan aksi cepat",
+    "helperPages": "Tab helper",
+    "quickActions": "Aksi cepat",
+    "assistant": "Asisten AI",
+    "recordEvent": "Catat event",
+    "importCsv": "Impor CSV",
+    "importScreenshot": "Impor Screenshot",
+    "hideAmounts": "Sembunyikan nominal"
   },
   "shell": {
     "skipLink": "Lewati ke konten utama"
@@ -35,6 +50,15 @@
     },
     "assetDetail": {
       "title": "Detail aset"
+    },
+    "assistant": {
+      "title": "Asisten"
+    },
+    "proposals": {
+      "title": "Usulan"
+    },
+    "proposalBatch": {
+      "title": "Tinjau usulan"
     }
   },
   "errors": {
@@ -60,7 +84,14 @@
       "priceSource": "Sumber harga tidak dapat dihubungi atau mengirim data yang tidak sah.",
       "newsSource": "Tidak ada sumber berita yang bisa dihubungi. Coba lagi nanti.",
       "backup": "Backup gagal.",
-      "demoMode": "Tidak tersedia selama mode demo aktif."
+      "demoMode": "Tidak tersedia selama mode demo aktif.",
+      "aiNotConfigured": "API key Gemini belum disimpan.",
+      "llmAuth": "Google menolak API key yang tersimpan.",
+      "privacyBlocked": "Kuota gratis tidak dipakai untuk data asli.",
+      "llmRateLimited": "Penyedia AI membatasi permintaan sesaat. Coba lagi sebentar lagi.",
+      "llmQuotaExhausted": "Kuota harian Gemini sudah habis.",
+      "llmUnavailable": "Permintaan ke penyedia AI gagal.",
+      "proposalConflict": "Batch ini sudah diputuskan di tempat lain."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya.",
@@ -144,6 +175,14 @@
       "demo": {
         "title": "Mode demo",
         "description": "Ledger contoh berangka karangan di database terpisah, untuk demo dan tangkapan layar. Data aslimu tidak tersentuh."
+      },
+      "ai": {
+        "title": "Asisten AI",
+        "description": "Gemini untuk Asisten, impor screenshot, dan kategori 'Lainnya'. Angka tetap dihitung zeNitH."
+      },
+      "mcp": {
+        "title": "Akses klien MCP lokal",
+        "description": "Hubungkan klien MCP lokal apa pun di komputer ini ke ledger zeNitH, tanpa biaya API tambahan dan tanpa data melewati Gemini."
       }
     },
     "riskFree": {
@@ -223,6 +262,106 @@
       "backupUnavailable": "Backup tidak tersedia selama mode demo. Matikan mode demo untuk mengatur dan menjalankan backup.",
       "turnOff": "Matikan mode demo",
       "connectionUnavailable": "Koneksi ke data asli tidak bisa diubah selama mode demo aktif. Matikan mode demo dulu."
+    },
+    "ai": {
+      "statusTitle": "Pagar privasi",
+      "status": {
+        "demo_free": "Data aktif: demo · kuota gratis — asisten aktif.",
+        "demo_paid": "Data aktif: demo · berbayar — asisten aktif.",
+        "real_paid": "Data aktif: asli · berbayar — asisten aktif.",
+        "real_free": "Data aktif: asli · kuota gratis — asisten tidak mengirim data asli."
+      },
+      "exits": {
+        "demo": "Mode Demo",
+        "tier": "Ubah tier di bawah",
+        "mcp": "Klien MCP lokal"
+      },
+      "keyTitle": "API key",
+      "keyLabel": "API key Gemini",
+      "keyHint": "Buat key di aistudio.google.com. Disimpan di Windows Credential Manager; tidak pernah ditampilkan lagi.",
+      "showKey": "Tampilkan key",
+      "saveKey": "Simpan key",
+      "keySaved": "API key disimpan",
+      "keyStored": "API key tersimpan",
+      "replaceKey": "Ganti key",
+      "cancelReplace": "Batal ganti",
+      "deleteKey": "Hapus key",
+      "deleteTitle": "Hapus API key?",
+      "deleteBody": "Asisten, impor screenshot, dan kategori AI berhenti sampai key baru disimpan.",
+      "keyDeleted": "API key dihapus",
+      "saveFailed": "Pengaturan AI gagal disimpan.",
+      "tierLegend": "Tier Gemini",
+      "tierFree": "Kuota gratis",
+      "tierFreeHint": "Gratis dengan batas harian. Google dapat meninjau isi permintaan; hanya untuk data demo.",
+      "tierPaid": "Berbayar",
+      "tierPaidHint": "Ditagih ke proyek Google Cloud Anda. Menurut ketentuan Gemini API, data di tier berbayar tidak dipakai untuk meningkatkan produk Google. Diperlukan untuk data asli.",
+      "paidTitle": "Pakai tier berbayar?",
+      "paidBody": "Tier berbayar hanya aman dipakai bila key ini ditagih ke proyek Google Cloud Anda.",
+      "paidConfirm": "Key ini berasal dari proyek Google Cloud dengan billing aktif",
+      "paidAction": "Pakai tier berbayar",
+      "freeBlocksReal": "Asisten diblokir untuk data asli selama memakai kuota gratis.",
+      "modelTitle": "Model",
+      "model": "Model utama",
+      "modelHint": "Analisis, alat, dan screenshot.",
+      "fastModel": "Model cepat",
+      "fastModelHint": "Pengenal maksud, pemetaan CSV, dan kategori.",
+      "modelsHint": "Nama model persis seperti di dokumentasi Gemini. Model yang salah akan ditolak penyedia saat dipakai.",
+      "modelError": "Hanya huruf, angka, titik, garis bawah, dan tanda hubung (maks 128).",
+      "saveModels": "Simpan model",
+      "resetModels": "Kembalikan default",
+      "modelsSaved": "Model disimpan",
+      "rpmSaver": "Mode Hemat RPM",
+      "rpmSaverHint": "Pertanyaan bebas tidak memakai panggilan tambahan untuk mengenali maksud. Hemat kuota per menit; cache lebih jarang terpakai untuk pertanyaan yang mirip tapi berbeda kata. Pertanyaan cepat tidak terpengaruh.",
+      "categoryTitle": "Kategori aset 'Lainnya'",
+      "classify": "Klasifikasikan dengan AI",
+      "classifyHint": "Mengirim simbol dan nama token saja — tanpa jumlah atau nilai. Maks 5 aset sekali jalan.",
+      "classifyBlocked": "Daftar aset yang Anda pegang tetap data pribadi; di data asli butuh tier berbayar.",
+      "classified_one": "{{count}} aset diklasifikasikan: {{list}}.",
+      "classified_other": "{{count}} aset diklasifikasikan: {{list}}.",
+      "stillOther_one": "{{count}} tetap Lainnya.",
+      "stillOther_other": "{{count}} tetap Lainnya.",
+      "nothingToClassify": "Tidak ada aset 'Lainnya' yang perlu diklasifikasikan.",
+      "classifyFailed": "Klasifikasi gagal.",
+      "usageTitle": "Pemakaian",
+      "period": "Periode",
+      "days": {
+        "7": "7 hari",
+        "30": "30 hari"
+      },
+      "calls": "Panggilan",
+      "fromCache": "Dari cache",
+      "inputTokens": "Token masuk",
+      "outputTokens": "Token keluar",
+      "rateLimited": "Dibatasi sementara",
+      "failed": "Gagal",
+      "avgLatency": "Rata-rata waktu jawab",
+      "seconds": "{{value}} dtk",
+      "usageEmpty": "Belum ada pemakaian dalam {{count}} hari terakhir.",
+      "usageFailed": "Pemakaian tidak dapat dimuat.",
+      "clearCache": "Kosongkan cache jawaban",
+      "clearCacheTitle": "Kosongkan cache jawaban?",
+      "clearCacheBody": "Pertanyaan berikutnya memakai kuota lagi. Ledger tidak berubah.",
+      "clearCacheAction": "Kosongkan cache",
+      "cacheCleared_one": "{{count}} jawaban tersimpan dihapus",
+      "cacheCleared_other": "{{count}} jawaban tersimpan dihapus",
+      "loadFailed": "Pengaturan AI tidak dapat dimuat."
+    },
+    "mcp": {
+      "pointRead": "Klien MCP lokal membaca ringkasan, posisi, risiko, dan event — langsung dari ledger di komputer ini.",
+      "pointPropose": "Klien MCP hanya bisa membuat usulan. Tidak ada yang dicatat sebelum Anda menyetujuinya di halaman Usulan.",
+      "pointLocal": "Server berjalan lokal lewat stdio tanpa port jaringan dan tanpa panggilan API Gemini.",
+      "options": "Opsi",
+      "readOnly": "Hanya baca (nonaktifkan pembuatan usulan)",
+      "demo": "Pakai data demo",
+      "snippetLabel": "Konfigurasi mcpServers",
+      "snippetHint": "Tempel blok mcpServers ini ke konfigurasi MCP klien pilihan Anda, lalu mulai ulang klien tersebut.",
+      "placeholderPath": "‹path ledger-mcp.exe›",
+      "devBuild": "Lingkungan pengembangan: bangun server dengan cargo build --release -p ledger-mcp, lalu isi path-nya.",
+      "noSecret": "Password database tidak ada di konfigurasi ini; ledger-mcp membacanya langsung dari Windows Credential Manager.",
+      "proposalSource": "Usulan yang dikirim klien MCP muncul di halaman Usulan dengan sumber 'Klien MCP'.",
+      "copy": "Salin konfigurasi",
+      "copied": "Tersalin",
+      "copyFailed": "Gagal menyalin"
     }
   },
   "pagination": {
@@ -392,7 +531,8 @@
     "toggle": "Sembunyikan nominal",
     "announceHidden": "Nominal disembunyikan",
     "announceShown": "Nominal ditampilkan",
-    "switchHint": "Pintasan: Ctrl+H. Mengklik baris Kas, Modal, dan PnL di Ringkasan juga mengubahnya."
+    "switchHint": "Pintasan: Ctrl+H. Mengklik baris Kas, Modal, dan PnL di Ringkasan juga mengubahnya.",
+    "showAmounts": "Tampilkan nominal"
   },
   "dbStatus": {
     "connected": "Terhubung",
@@ -808,5 +948,319 @@
   "demo": {
     "badge": "Demo",
     "badgeLabel": "Mode demo aktif, buka Pengaturan"
+  },
+  "proposals": {
+    "filterLegend": "Status usulan",
+    "filters": {
+      "pending": "Menunggu",
+      "approved": "Disetujui",
+      "rejected": "Ditolak",
+      "all": "Semua"
+    },
+    "sources": {
+      "csv": "Impor CSV",
+      "screenshot": "Impor screenshot",
+      "mcp": "Klien MCP",
+      "assistant": "Dari asisten",
+      "other": "Sumber lain"
+    },
+    "status": {
+      "pending": "Menunggu tinjauan",
+      "approved": "Disetujui",
+      "rejected": "Ditolak"
+    },
+    "draftCount_one": "{{count}} draft",
+    "draftCount_other": "{{count}} draft",
+    "warningCount_one": "{{count}} peringatan",
+    "warningCount_other": "{{count}} peringatan",
+    "moreAssets": "+{{count}}",
+    "approvedOn": "Disetujui {{date}} · event #{{first}}–#{{last}}",
+    "approvedOnSingle": "Disetujui {{date}} · event #{{first}}",
+    "rejectedOn": "Ditolak {{date}}",
+    "review": "Tinjau",
+    "view": "Lihat",
+    "loadMore": "Muat lebih banyak",
+    "empty": {
+      "pendingTitle": "Tidak ada usulan yang menunggu",
+      "pendingBody": "Usulan datang dari Asisten, impor CSV atau screenshot, dan klien MCP lokal. Tidak ada yang masuk ke ledger tanpa persetujuan Anda.",
+      "askAssistant": "Tanya asisten",
+      "approved": "Belum ada usulan disetujui.",
+      "rejected": "Belum ada usulan ditolak.",
+      "all": "Belum ada usulan."
+    },
+    "hiddenRationale": "Alasan ini bisa memuat nominal dan sedang disembunyikan.",
+    "hiddenWarnings_one": "{{count}} peringatan (disembunyikan bersama nominal)",
+    "hiddenWarnings_other": "{{count}} peringatan (disembunyikan bersama nominal)",
+    "breadcrumb": "Jejak",
+    "createdAt": "Dibuat {{date}}",
+    "updatedAt": "Diubah terakhir {{date}}",
+    "rationaleAssistant": "Alasan dari asisten",
+    "rationaleImport": "Catatan impor",
+    "showAll": "Tampilkan semua",
+    "warnings": {
+      "amountRecomputed": "Jumlah USD dihitung ulang zeNitH: dari",
+      "amountRecomputedTo": "menjadi",
+      "feeInAsset": "Biaya tercatat dalam {{asset}}, bukan USDT; periksa sebelum menyetujui",
+      "lowConfidence": "Dibaca dari screenshot dengan keyakinan rendah: {{part}}",
+      "ambiguity": "Perlu diperiksa: {{text}}"
+    },
+    "table": {
+      "caption": "Draft dalam batch ini",
+      "action": "Aksi",
+      "time": "Waktu",
+      "issuesOnly": "Hanya baris bermasalah",
+      "summaryDrafts_one": "{{count}} draft",
+      "summaryDrafts_other": "{{count}} draft",
+      "summaryWarnings_one": "{{count}} dengan peringatan",
+      "summaryWarnings_other": "{{count}} dengan peringatan",
+      "summaryFailed_one": "{{count}} gagal validasi",
+      "summaryFailed_other": "{{count}} gagal validasi",
+      "noIssues": "Tidak ada baris bermasalah.",
+      "edit": "Ubah",
+      "editLabel": "Ubah draft {{n}}",
+      "reverses": "Membalik event #{{seq}}",
+      "recordedAs": "Tercatat sebagai event #{{seq}}",
+      "warningIcon": "Ada peringatan",
+      "errorIcon": "Gagal validasi",
+      "draftsLabel": "Draft"
+    },
+    "preview": {
+      "title": "Pratinjau efek",
+      "ready": "Siap disetujui",
+      "invalidTitle": "Batch ini belum bisa disetujui",
+      "allOrNothing": "Persetujuan bersifat semua-atau-tidak-sama-sekali; perbaiki atau tolak batch ini.",
+      "itemError": "Draft {{n}}: {{message}}",
+      "showRow": "Lihat baris",
+      "showRowLabel": "Lihat baris {{n}}",
+      "retry": "Coba lagi",
+      "loading": "Menunggu pratinjau efek selesai dimuat.",
+      "invalid": "Perbaiki atau tolak draft yang gagal validasi.",
+      "busy": "Keputusan sedang dicatat.",
+      "locked": "Integritas ledger bermasalah. Muat ulang halaman sebelum mencoba lagi.",
+      "unknownError": "Draft ini tidak valid."
+    },
+    "approve_one": "Setujui {{count}} event",
+    "approve_other": "Setujui {{count}} event",
+    "approving": "Mencatat…",
+    "reject": "Tolak batch",
+    "rejecting": "Menolak…",
+    "appendOnly": "Ledger hanya bisa ditambah. Kesalahan setelah disetujui dikoreksi dengan event pembalik.",
+    "approveTitle_one": "Setujui {{count}} event?",
+    "approveTitle_other": "Setujui {{count}} event?",
+    "approveBody_one": "{{count}} event akan ditambahkan ke ledger dalam satu langkah: {{types}}. Bila satu saja gagal, tidak ada yang dicatat. Setelah dicatat, event tidak bisa dihapus — hanya dibalik dengan event baru.",
+    "approveBody_other": "{{count}} event akan ditambahkan ke ledger dalam satu langkah: {{types}}. Bila satu saja gagal, tidak ada yang dicatat. Setelah dicatat, event tidak bisa dihapus — hanya dibalik dengan event baru.",
+    "approveReversal": "Termasuk membalik event {{seqs}} dan menggantinya.",
+    "approveConfirm": "Setujui dan catat",
+    "approved_one": "{{count}} event dicatat",
+    "approved_other": "{{count}} event dicatat",
+    "conflict": "Batch ini sudah diputuskan di tempat lain.",
+    "approveRejected": "Batch tidak bisa disetujui; tidak ada event yang dicatat.",
+    "approveFailed": "Batch belum disetujui",
+    "rejectTitle": "Tolak batch ini?",
+    "rejectBody": "Draft tetap disimpan sebagai ditolak untuk jejak audit dan tidak bisa diubah atau disetujui lagi. Ledger tidak berubah.",
+    "rejected": "Batch ditolak",
+    "rejectFailed": "Batch belum ditolak",
+    "edit": {
+      "title": "Ubah draft {{n}}",
+      "showAmountsFirst": "Tampilkan nominal untuk mengubah draft ini.",
+      "amountHint": "Dihitung zeNitH dari kuantitas × harga; tidak bisa diketik.",
+      "reverses": "Event yang dibalik",
+      "reversesHint": "Nomor event di ledger.",
+      "reversesError": "Isi nomor event yang valid.",
+      "openEvent": "Buka event #{{seq}}",
+      "save": "Simpan draft",
+      "saving": "Menyimpan…",
+      "saved": "Draft diperbarui",
+      "saveFailed": "Draft belum disimpan",
+      "conflict": "Batch ini sudah diputuskan; perubahan tidak disimpan.",
+      "discardTitle": "Buang perubahan?",
+      "discardBody": "Perubahan pada draft ini belum disimpan.",
+      "discard": "Buang perubahan",
+      "keepEditing": "Lanjut mengubah"
+    }
+  },
+  "imports": {
+    "csv": {
+      "title": "Impor transaksi dari CSV",
+      "presetLegend": "Format",
+      "presets": {
+        "auto": "Deteksi otomatis",
+        "zenith": "zeNitH",
+        "bybit": "Bybit",
+        "binance": "Binance"
+      },
+      "zenithFormat": "Format zeNitH:",
+      "copyHeader": "Salin judul kolom",
+      "allowAi": "Izinkan AI memetakan kolom bila format tidak dikenali",
+      "allowAiHint": "Hanya baris judul + 5 baris contoh yang dikirim.",
+      "allowAiBlocked": "Tidak tersedia: zeNitH tidak mengirim data asli ke AI di kuota gratis.",
+      "allowAiNoKey": "Tidak tersedia: simpan API key Gemini di Pengaturan AI dulu.",
+      "notPersonal": "File ini tidak berisi data akun asli saya",
+      "limits": "Maks 2 MiB, 500 baris. Semua baris valid, atau tidak ada yang disimpan.",
+      "choose": "Pilih file CSV…",
+      "processing": "Membaca dan memeriksa {{name}}…",
+      "unknownFormatHint": "Centang “Izinkan AI memetakan kolom” atau gunakan format zeNitH.",
+      "llmHint": "Coba tanpa pemetaan AI dengan format zeNitH."
+    },
+    "screenshot": {
+      "title": "Impor transaksi dari screenshot",
+      "sentFree": "Gambar dikirim ke Google Gemini untuk dibaca. Di kuota gratis, Google dapat meninjau isinya.",
+      "sentPaid": "Gambar dikirim ke Google Gemini untuk dibaca.",
+      "notPersonal": "Gambar ini tidak berisi data akun asli saya",
+      "limits": "PNG, JPEG, atau WebP, maks 4 MiB. Hasil dibaca AI selalu dihitung ulang zeNitH dan menunggu persetujuan Anda.",
+      "choose": "Pilih gambar…",
+      "processing": "Membaca screenshot dengan AI… (bisa sampai 30 detik)"
+    },
+    "progress": "Memproses file",
+    "chooseAnother": "Pilih file lain",
+    "close": "Tutup",
+    "rejectedTitle": "File tidak diimpor",
+    "rowsFailed_one": "Tidak ada draft yang disimpan karena {{count}} baris bermasalah.",
+    "rowsFailed_other": "Tidak ada draft yang disimpan karena {{count}} baris bermasalah.",
+    "rowCaption": "Baris bermasalah",
+    "columns": {
+      "row": "Baris",
+      "column": "Kolom",
+      "problem": "Masalah"
+    },
+    "moreRows_one": "dan {{count}} lainnya",
+    "moreRows_other": "dan {{count}} lainnya",
+    "imported_one": "{{count}} draft siap ditinjau",
+    "imported_other": "{{count}} draft siap ditinjau",
+    "failed": "Impor gagal",
+    "codes": {
+      "csv_too_large": "File lebih besar dari 2 MiB.",
+      "csv_too_many_rows": "File berisi lebih dari 500 baris.",
+      "csv_not_utf8": "File bukan teks UTF-8.",
+      "csv_unknown_format": "Format kolom tidak dikenali.",
+      "csv_empty": "File tidak berisi transaksi.",
+      "csv_row_validation_failed": "Ada baris yang tidak valid.",
+      "image_unsupported": "File ini bukan PNG, JPEG, atau WebP.",
+      "image_too_large": "Gambar lebih besar dari 4 MiB.",
+      "image_no_transactions": "Tidak ada transaksi yang bisa dibaca dari gambar ini."
+    },
+    "rowCodes": {
+      "invalid_date": "Tanggal tidak valid",
+      "invalid_type": "Jenis event tidak dikenal",
+      "invalid_symbol": "Simbol aset tidak valid",
+      "invalid_number": "Angka tidak valid",
+      "negative_value": "Nilai tidak boleh negatif",
+      "amount_mismatch": "Jumlah USD tidak cocok (dihitung ulang)",
+      "note_too_long": "Catatan terlalu panjang",
+      "missing_required_field": "Kolom wajib kosong",
+      "invalid_event": "Isian event tidak sah"
+    }
+  },
+  "guard": {
+    "title": "Data asli Anda tetap di perangkat ini",
+    "body": "Asisten saat ini memakai kuota gratis Gemini. Di kuota gratis, Google dapat meninjau dan memakai isi permintaan untuk meningkatkan produk, jadi zeNitH tidak mengirim data ledger asli ke sana.",
+    "choose": "Pilih salah satu cara:",
+    "demo": {
+      "title": "Coba dengan data demo",
+      "body": "Gratis, data contoh.",
+      "link": "Buka Mode Demo"
+    },
+    "tier": {
+      "title": "Pakai tier berbayar",
+      "body": "Data tidak dipakai melatih model.",
+      "link": "Atur tier"
+    },
+    "mcp": {
+      "title": "Tanya lewat klien MCP lokal",
+      "body": "Di komputer ini, tanpa kuota gratis zeNitH.",
+      "link": "Siapkan MCP"
+    },
+    "cacheNote": "Pertanyaan yang sudah pernah dijawab di data asli dengan tier berbayar tidak ditampilkan di sini."
+  },
+  "assistantSetup": {
+    "title": "Asisten belum disiapkan",
+    "body": "Simpan API key Gemini di Pengaturan untuk mulai. Key disimpan di Windows Credential Manager dan tidak pernah ditampilkan lagi.",
+    "link": "Buka Pengaturan AI"
+  },
+  "assistant": {
+    "statusLine": {
+      "demo_free": "Data demo · kuota gratis · Gemini",
+      "demo_paid": "Data demo · berbayar · Gemini",
+      "real_free": "Data asli · kuota gratis · Gemini",
+      "real_paid": "Data asli · berbayar · Gemini"
+    },
+    "settingsLink": "Pengaturan AI",
+    "freeNotice": "Di kuota gratis, pertanyaan dan data demo dapat ditinjau Google.",
+    "realNeedsPaid": "Di data asli, asisten memerlukan tier berbayar.",
+    "greetingTitle": "Tanya tentang portofolio Anda",
+    "greetingBody": "Angka dihitung zeNitH dari ledger Anda. Asisten merangkum dan menjelaskan; ia tidak bisa mencatat transaksi tanpa persetujuan Anda.",
+    "quickTitle": "Pertanyaan cepat",
+    "quick": {
+      "portfolio_summary": "Ringkas portofolio saya",
+      "risk_90d": "Analisis risiko 90 hari terakhir",
+      "allocation_drift": "Aset mana yang paling melenceng dari target?",
+      "rebalance_to_target": "Simulasikan rebalancing ke target",
+      "events_this_month": "Ringkas event bulan ini",
+      "data_quality": "Aset mana yang harganya perlu dicek?"
+    },
+    "logLabel": "Percakapan",
+    "you": "Anda",
+    "assistantLabel": "Asisten",
+    "answerHeading": "Jawaban asisten {{n}}",
+    "thinking": "Menganalisis portofolio…",
+    "slow": "Masih bekerja — penyedia AI sedang lambat atau mengantre.",
+    "fromCache": "Dari cache · tidak memakai kuota",
+    "sources": "Sumber data:",
+    "throughEvent": "s/d event #{{n}}",
+    "noSources": "Tanpa data portofolio — jawaban umum.",
+    "tools": {
+      "get_summary": "Ringkasan",
+      "get_positions": "Posisi",
+      "get_risk_report": "Laporan risiko",
+      "get_events": "Event",
+      "simulate_rebalance": "Simulasi rebalancing",
+      "propose_events": "Usulan dibuat",
+      "unknown": "Data zeNitH"
+    },
+    "details": "Rincian",
+    "detailModel": "Model: {{model}}",
+    "detailTokens": "Token: {{input}} masuk · {{output}} keluar",
+    "detailLatency": "Latensi: {{seconds}} dtk",
+    "detailIntent": "Maksud: {{intent}}",
+    "proposalCreated": "Asisten menyiapkan draft transaksi. Belum ada yang dicatat ke ledger.",
+    "reviewProposal": "Tinjau usulan",
+    "hiddenAnswer": "Jawaban ini bisa memuat nominal dan sedang disembunyikan.",
+    "composerLabel": "Tanya asisten",
+    "placeholder": "Contoh: berapa porsi stablecoin saya?",
+    "send": "Kirim",
+    "sending": "Menjawab…",
+    "newConversation": "Percakapan baru",
+    "keyHint": "Enter untuk kirim · Shift+Enter baris baru",
+    "counter": "{{count}}/2000",
+    "clearTitle": "Mulai percakapan baru?",
+    "clearBody": "Hapus percakapan ini dari layar? Jawaban yang tersimpan di cache tetap ada.",
+    "clearConfirm": "Hapus percakapan",
+    "ready": "Jawaban asisten siap",
+    "retryReady": "Asisten bisa dicoba lagi.",
+    "latest": "Ke jawaban terbaru",
+    "tableCaption": "Tabel dalam jawaban",
+    "usage_one": "7 hari terakhir: {{count}} pertanyaan · {{rate}} dari cache",
+    "usage_other": "7 hari terakhir: {{count}} pertanyaan · {{rate}} dari cache",
+    "usageNoRate_one": "7 hari terakhir: {{count}} pertanyaan",
+    "usageNoRate_other": "7 hari terakhir: {{count}} pertanyaan",
+    "usageLink": "Rincian",
+    "retry": "Coba lagi",
+    "retryIn": "Coba lagi ({{seconds}} dtk)",
+    "errors": {
+      "rateTitle": "Asisten sedang dibatasi",
+      "rateBody": "Penyedia AI membatasi permintaan sesaat. Coba lagi dalam {{seconds}} detik.",
+      "rateBodySoon": "Penyedia AI membatasi permintaan sesaat. Coba lagi sebentar lagi.",
+      "quotaTitle": "Kuota harian habis",
+      "quotaBody": "Kuota harian Gemini sudah terpakai. Pertanyaan yang jawabannya tersimpan di cache tetap bisa dibuka; pertanyaan baru bisa lagi setelah kuota pulih (biasanya tengah malam waktu Pasifik).",
+      "quotaPaid": "Pakai tier berbayar",
+      "quotaMcp": "Tanya lewat klien MCP di komputer ini",
+      "authTitle": "API key ditolak",
+      "authBody": "Google menolak API key yang tersimpan. Periksa atau ganti key di Pengaturan.",
+      "unavailableTitle": "Asisten tidak bisa menjawab",
+      "unavailableBody": "Permintaan ke penyedia AI gagal. Tidak ada yang berubah di ledger.",
+      "tamperedTitle": "Riwayat ledger gagal diverifikasi",
+      "tamperedLink": "Buka Ringkasan",
+      "dbTitle": "Belum terkoneksi"
+    }
   }
 }

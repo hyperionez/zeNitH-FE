@@ -6,7 +6,22 @@
     "news": "News",
     "events": "Events",
     "risk": "Risk",
-    "settings": "Settings"
+    "settings": "Settings",
+    "assistant": "Assistant",
+    "proposals": "Proposals",
+    "pendingCount_one": "{{count}} awaiting review",
+    "pendingCount_other": "{{count}} awaiting review"
+  },
+  "dock": {
+    "open": "Helper menu and quick actions",
+    "close": "Close helper menu and quick actions",
+    "helperPages": "Helper pages",
+    "quickActions": "Quick actions",
+    "assistant": "AI Assistant",
+    "recordEvent": "Record event",
+    "importCsv": "Import CSV",
+    "importScreenshot": "Import screenshot",
+    "hideAmounts": "Hide amounts"
   },
   "shell": {
     "skipLink": "Skip to main content"
@@ -35,6 +50,15 @@
     },
     "assetDetail": {
       "title": "Asset detail"
+    },
+    "assistant": {
+      "title": "Assistant"
+    },
+    "proposals": {
+      "title": "Proposals"
+    },
+    "proposalBatch": {
+      "title": "Review proposal"
     }
   },
   "errors": {
@@ -60,7 +84,14 @@
       "priceSource": "The price source could not be reached or returned invalid data.",
       "newsSource": "No news source could be reached. Try again later.",
       "backup": "Backup failed.",
-      "demoMode": "Not available while demo mode is on."
+      "demoMode": "Not available while demo mode is on.",
+      "aiNotConfigured": "No Gemini API key is saved yet.",
+      "llmAuth": "Google rejected the saved API key.",
+      "privacyBlocked": "The free tier isn't used with your real ledger.",
+      "llmRateLimited": "The AI provider is rate limiting requests. Try again shortly.",
+      "llmQuotaExhausted": "The daily Gemini quota is used up.",
+      "llmUnavailable": "The request to the AI provider failed.",
+      "proposalConflict": "This batch was already decided elsewhere."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it.",
@@ -144,6 +175,14 @@
       "demo": {
         "title": "Demo mode",
         "description": "A sample ledger with made-up numbers in a separate database, for demos and screenshots. Your real data is not touched."
+      },
+      "ai": {
+        "title": "AI assistant",
+        "description": "Gemini for the Assistant, screenshot import, and the 'Other' category. zeNitH still computes every number."
+      },
+      "mcp": {
+        "title": "Local MCP client access",
+        "description": "Connect any local MCP client on this computer to the zeNitH ledger, with no extra API cost and no data passing through Gemini."
       }
     },
     "riskFree": {
@@ -226,6 +265,106 @@
       "backupUnavailable": "Backups are not available in demo mode. Turn demo mode off to set up and run backups.",
       "turnOff": "Turn off demo mode",
       "connectionUnavailable": "The connection to your real data cannot be changed while demo mode is on. Turn demo mode off first."
+    },
+    "ai": {
+      "statusTitle": "Privacy guard",
+      "status": {
+        "demo_free": "Active data: demo · free tier — the assistant is on.",
+        "demo_paid": "Active data: demo · paid — the assistant is on.",
+        "real_paid": "Active data: real · paid — the assistant is on.",
+        "real_free": "Active data: real · free tier — the assistant does not send real data."
+      },
+      "exits": {
+        "demo": "Demo mode",
+        "tier": "Change the tier below",
+        "mcp": "Local MCP client"
+      },
+      "keyTitle": "API key",
+      "keyLabel": "Gemini API key",
+      "keyHint": "Create a key at aistudio.google.com. It is stored in Windows Credential Manager and never shown again.",
+      "showKey": "Show key",
+      "saveKey": "Save key",
+      "keySaved": "API key saved",
+      "keyStored": "API key saved",
+      "replaceKey": "Replace key",
+      "cancelReplace": "Cancel replacing",
+      "deleteKey": "Delete key",
+      "deleteTitle": "Delete the API key?",
+      "deleteBody": "The assistant, screenshot import and AI categories stop until a new key is saved.",
+      "keyDeleted": "API key deleted",
+      "saveFailed": "AI settings could not be saved.",
+      "tierLegend": "Gemini tier",
+      "tierFree": "Free tier",
+      "tierFreeHint": "Free with a daily limit. Google may review request content; for demo data only.",
+      "tierPaid": "Paid",
+      "tierPaidHint": "Billed to your Google Cloud project. Under the Gemini API terms, paid-tier data is not used to improve Google products. Required for real data.",
+      "paidTitle": "Use the paid tier?",
+      "paidBody": "The paid tier is only safe when this key is billed to your Google Cloud project.",
+      "paidConfirm": "This key comes from a Google Cloud project with active billing",
+      "paidAction": "Use the paid tier",
+      "freeBlocksReal": "The assistant is blocked for real data while on the free tier.",
+      "modelTitle": "Models",
+      "model": "Main model",
+      "modelHint": "Analysis, tools and screenshots.",
+      "fastModel": "Fast model",
+      "fastModelHint": "Intent detection, CSV mapping and categories.",
+      "modelsHint": "Use the exact model name from the Gemini documentation. A wrong model is rejected by the provider when used.",
+      "modelError": "Only letters, digits, dots, underscores and hyphens (up to 128).",
+      "saveModels": "Save models",
+      "resetModels": "Restore defaults",
+      "modelsSaved": "Models saved",
+      "rpmSaver": "RPM saver",
+      "rpmSaverHint": "Free-form questions skip the extra call that detects intent. Saves per-minute quota; the cache helps less often for similar questions worded differently. Quick prompts are not affected.",
+      "categoryTitle": "'Other' asset category",
+      "classify": "Classify with AI",
+      "classifyHint": "Sends token symbols and names only — no amounts or values. Up to 5 assets per run.",
+      "classifyBlocked": "The list of assets you hold is still personal data; real data needs the paid tier.",
+      "classified_one": "{{count}} asset classified: {{list}}.",
+      "classified_other": "{{count}} assets classified: {{list}}.",
+      "stillOther_one": "{{count}} stays Other.",
+      "stillOther_other": "{{count}} stay Other.",
+      "nothingToClassify": "No 'Other' assets need classifying.",
+      "classifyFailed": "Classification failed.",
+      "usageTitle": "Usage",
+      "period": "Period",
+      "days": {
+        "7": "7 days",
+        "30": "30 days"
+      },
+      "calls": "Calls",
+      "fromCache": "From cache",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "rateLimited": "Rate limited",
+      "failed": "Failed",
+      "avgLatency": "Average answer time",
+      "seconds": "{{value}} s",
+      "usageEmpty": "No usage in the last {{count}} days.",
+      "usageFailed": "Usage could not be loaded.",
+      "clearCache": "Clear answer cache",
+      "clearCacheTitle": "Clear the answer cache?",
+      "clearCacheBody": "The next questions use quota again. The ledger does not change.",
+      "clearCacheAction": "Clear cache",
+      "cacheCleared_one": "{{count}} saved answer deleted",
+      "cacheCleared_other": "{{count}} saved answers deleted",
+      "loadFailed": "AI settings could not be loaded."
+    },
+    "mcp": {
+      "pointRead": "A local MCP client reads the summary, positions, risk and events — straight from the ledger on this computer.",
+      "pointPropose": "An MCP client can only create proposals. Nothing is recorded until you approve it on the Proposals page.",
+      "pointLocal": "The server runs locally over stdio, with no network port and no Gemini API calls.",
+      "options": "Options",
+      "readOnly": "Read only (turn off proposals)",
+      "demo": "Use demo data",
+      "snippetLabel": "mcpServers configuration",
+      "snippetHint": "Paste this mcpServers block into your MCP client's configuration, then restart that client.",
+      "placeholderPath": "‹path ledger-mcp.exe›",
+      "devBuild": "Development build: build the server with cargo build --release -p ledger-mcp, then fill in its path.",
+      "noSecret": "The database password is not in this configuration; ledger-mcp reads it straight from Windows Credential Manager.",
+      "proposalSource": "Proposals sent by an MCP client appear on the Proposals page with the source 'MCP client'.",
+      "copy": "Copy configuration",
+      "copied": "Copied",
+      "copyFailed": "Copy failed"
     }
   },
   "pagination": {
@@ -397,7 +536,8 @@
     "toggle": "Hide amounts",
     "announceHidden": "Amounts hidden",
     "announceShown": "Amounts shown",
-    "switchHint": "Shortcut: Ctrl+H. Clicking the Cash, Capital and PnL row on Summary also toggles it."
+    "switchHint": "Shortcut: Ctrl+H. Clicking the Cash, Capital and PnL row on Summary also toggles it.",
+    "showAmounts": "Show amounts"
   },
   "dbStatus": {
     "connected": "Connected",
@@ -830,5 +970,319 @@
   "demo": {
     "badge": "Demo",
     "badgeLabel": "Demo mode is on, open Settings"
+  },
+  "proposals": {
+    "filterLegend": "Proposal status",
+    "filters": {
+      "pending": "Awaiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "all": "All"
+    },
+    "sources": {
+      "csv": "CSV import",
+      "screenshot": "Screenshot import",
+      "mcp": "MCP client",
+      "assistant": "From the assistant",
+      "other": "Other source"
+    },
+    "status": {
+      "pending": "Awaiting review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "draftCount_one": "{{count}} draft",
+    "draftCount_other": "{{count}} drafts",
+    "warningCount_one": "{{count}} warning",
+    "warningCount_other": "{{count}} warnings",
+    "moreAssets": "+{{count}}",
+    "approvedOn": "Approved {{date}} · events #{{first}}–#{{last}}",
+    "approvedOnSingle": "Approved {{date}} · event #{{first}}",
+    "rejectedOn": "Rejected {{date}}",
+    "review": "Review",
+    "view": "View",
+    "loadMore": "Load more",
+    "empty": {
+      "pendingTitle": "No proposals awaiting review",
+      "pendingBody": "Proposals come from the Assistant, CSV or screenshot imports, and local MCP clients. Nothing reaches the ledger without your approval.",
+      "askAssistant": "Ask the assistant",
+      "approved": "No approved proposals yet.",
+      "rejected": "No rejected proposals yet.",
+      "all": "No proposals yet."
+    },
+    "hiddenRationale": "This rationale may contain amounts and is hidden.",
+    "hiddenWarnings_one": "{{count}} warning (hidden with amounts)",
+    "hiddenWarnings_other": "{{count}} warnings (hidden with amounts)",
+    "breadcrumb": "Breadcrumb",
+    "createdAt": "Created {{date}}",
+    "updatedAt": "Last changed {{date}}",
+    "rationaleAssistant": "Rationale from the assistant",
+    "rationaleImport": "Import note",
+    "showAll": "Show all",
+    "warnings": {
+      "amountRecomputed": "zeNitH recalculated the USD amount: from",
+      "amountRecomputedTo": "to",
+      "feeInAsset": "Fee recorded in {{asset}}, not USDT; check before approving",
+      "lowConfidence": "Read from the screenshot with low confidence: {{part}}",
+      "ambiguity": "Needs a check: {{text}}"
+    },
+    "table": {
+      "caption": "Drafts in this batch",
+      "action": "Action",
+      "time": "Time",
+      "issuesOnly": "Only rows with issues",
+      "summaryDrafts_one": "{{count}} draft",
+      "summaryDrafts_other": "{{count}} drafts",
+      "summaryWarnings_one": "{{count}} with warnings",
+      "summaryWarnings_other": "{{count}} with warnings",
+      "summaryFailed_one": "{{count}} failed validation",
+      "summaryFailed_other": "{{count}} failed validation",
+      "noIssues": "No rows with issues.",
+      "edit": "Edit",
+      "editLabel": "Edit draft {{n}}",
+      "reverses": "Reverses event #{{seq}}",
+      "recordedAs": "Recorded as event #{{seq}}",
+      "warningIcon": "Has warnings",
+      "errorIcon": "Failed validation",
+      "draftsLabel": "Drafts"
+    },
+    "preview": {
+      "title": "Effect preview",
+      "ready": "Ready to approve",
+      "invalidTitle": "This batch cannot be approved yet",
+      "allOrNothing": "Approval is all or nothing; fix or reject this batch.",
+      "itemError": "Draft {{n}}: {{message}}",
+      "showRow": "Show row",
+      "showRowLabel": "Show row {{n}}",
+      "retry": "Try again",
+      "loading": "Waiting for the effect preview to load.",
+      "invalid": "Fix or reject the drafts that failed validation.",
+      "busy": "The decision is being recorded.",
+      "locked": "Ledger integrity is in question. Reload the page before trying again.",
+      "unknownError": "This draft is not valid."
+    },
+    "approve_one": "Approve 1 event",
+    "approve_other": "Approve {{count}} events",
+    "approving": "Recording…",
+    "reject": "Reject batch",
+    "rejecting": "Rejecting…",
+    "appendOnly": "The ledger is append-only. Mistakes after approval are corrected with a reversing event.",
+    "approveTitle_one": "Approve 1 event?",
+    "approveTitle_other": "Approve {{count}} events?",
+    "approveBody_one": "1 event will be added to the ledger in one step: {{types}}. If it fails, nothing is recorded. Once recorded, events cannot be deleted — only reversed with a new event.",
+    "approveBody_other": "{{count}} events will be added to the ledger in one step: {{types}}. If any one fails, nothing is recorded. Once recorded, events cannot be deleted — only reversed with a new event.",
+    "approveReversal": "Includes reversing event {{seqs}} and replacing it.",
+    "approveConfirm": "Approve and record",
+    "approved_one": "1 event recorded",
+    "approved_other": "{{count}} events recorded",
+    "conflict": "This batch was already decided elsewhere.",
+    "approveRejected": "The batch cannot be approved; no events were recorded.",
+    "approveFailed": "Batch not approved",
+    "rejectTitle": "Reject this batch?",
+    "rejectBody": "The drafts stay stored as rejected for the audit trail and cannot be edited or approved again. The ledger does not change.",
+    "rejected": "Batch rejected",
+    "rejectFailed": "Batch not rejected",
+    "edit": {
+      "title": "Edit draft {{n}}",
+      "showAmountsFirst": "Show amounts to edit this draft.",
+      "amountHint": "Calculated by zeNitH from quantity × price; cannot be typed.",
+      "reverses": "Reversed event",
+      "reversesHint": "Event number in the ledger.",
+      "reversesError": "Enter a valid event number.",
+      "openEvent": "Open event #{{seq}}",
+      "save": "Save draft",
+      "saving": "Saving…",
+      "saved": "Draft updated",
+      "saveFailed": "Draft not saved",
+      "conflict": "This batch was already decided; changes were not saved.",
+      "discardTitle": "Discard changes?",
+      "discardBody": "Changes to this draft are not saved yet.",
+      "discard": "Discard changes",
+      "keepEditing": "Keep editing"
+    }
+  },
+  "imports": {
+    "csv": {
+      "title": "Import transactions from CSV",
+      "presetLegend": "Format",
+      "presets": {
+        "auto": "Detect automatically",
+        "zenith": "zeNitH",
+        "bybit": "Bybit",
+        "binance": "Binance"
+      },
+      "zenithFormat": "zeNitH format:",
+      "copyHeader": "Copy column header",
+      "allowAi": "Let AI map the columns when the format is not recognized",
+      "allowAiHint": "Only the header row and 5 sample rows are sent.",
+      "allowAiBlocked": "Unavailable: zeNitH does not send real data to AI on the free tier.",
+      "allowAiNoKey": "Unavailable: save a Gemini API key in AI settings first.",
+      "notPersonal": "This file does not contain my real account data",
+      "limits": "Up to 2 MiB and 500 rows. Every row is valid, or nothing is saved.",
+      "choose": "Choose CSV file…",
+      "processing": "Reading and checking {{name}}…",
+      "unknownFormatHint": "Tick “Let AI map the columns” or use the zeNitH format.",
+      "llmHint": "Try without AI mapping using the zeNitH format."
+    },
+    "screenshot": {
+      "title": "Import transactions from a screenshot",
+      "sentFree": "The image is sent to Google Gemini to be read. On the free tier, Google may review its content.",
+      "sentPaid": "The image is sent to Google Gemini to be read.",
+      "notPersonal": "This image does not contain my real account data",
+      "limits": "PNG, JPEG or WebP, up to 4 MiB. What the AI reads is always recalculated by zeNitH and waits for your approval.",
+      "choose": "Choose image…",
+      "processing": "Reading the screenshot with AI… (can take up to 30 seconds)"
+    },
+    "progress": "Processing file",
+    "chooseAnother": "Choose another file",
+    "close": "Close",
+    "rejectedTitle": "File not imported",
+    "rowsFailed_one": "No drafts were saved because {{count}} row has problems.",
+    "rowsFailed_other": "No drafts were saved because {{count}} rows have problems.",
+    "rowCaption": "Rows with problems",
+    "columns": {
+      "row": "Row",
+      "column": "Column",
+      "problem": "Problem"
+    },
+    "moreRows_one": "and {{count}} more",
+    "moreRows_other": "and {{count}} more",
+    "imported_one": "{{count}} draft ready for review",
+    "imported_other": "{{count}} drafts ready for review",
+    "failed": "Import failed",
+    "codes": {
+      "csv_too_large": "The file is larger than 2 MiB.",
+      "csv_too_many_rows": "The file has more than 500 rows.",
+      "csv_not_utf8": "The file is not UTF-8 text.",
+      "csv_unknown_format": "The column format was not recognized.",
+      "csv_empty": "The file contains no transactions.",
+      "csv_row_validation_failed": "Some rows are not valid.",
+      "image_unsupported": "This file is not a PNG, JPEG or WebP image.",
+      "image_too_large": "The image is larger than 4 MiB.",
+      "image_no_transactions": "No transactions could be read from this image."
+    },
+    "rowCodes": {
+      "invalid_date": "Invalid date",
+      "invalid_type": "Unknown event type",
+      "invalid_symbol": "Invalid asset symbol",
+      "invalid_number": "Invalid number",
+      "negative_value": "Value cannot be negative",
+      "amount_mismatch": "USD amount does not match (recalculated)",
+      "note_too_long": "Note is too long",
+      "missing_required_field": "Required column is empty",
+      "invalid_event": "Invalid event entry"
+    }
+  },
+  "guard": {
+    "title": "Your real data stays on this device",
+    "body": "The assistant currently uses the Gemini free tier. On the free tier, Google may review and use request content to improve its products, so zeNitH does not send your real ledger data there.",
+    "choose": "Choose one way:",
+    "demo": {
+      "title": "Try with demo data",
+      "body": "Free, sample data.",
+      "link": "Open Demo mode"
+    },
+    "tier": {
+      "title": "Use the paid tier",
+      "body": "Data is not used to train models.",
+      "link": "Set the tier"
+    },
+    "mcp": {
+      "title": "Ask through a local MCP client",
+      "body": "On this computer, without the zeNitH free tier.",
+      "link": "Set up MCP"
+    },
+    "cacheNote": "Questions already answered on real data with the paid tier are not shown here."
+  },
+  "assistantSetup": {
+    "title": "The assistant is not set up yet",
+    "body": "Save a Gemini API key in Settings to start. The key is stored in Windows Credential Manager and never shown again.",
+    "link": "Open AI settings"
+  },
+  "assistant": {
+    "statusLine": {
+      "demo_free": "Demo data · free tier · Gemini",
+      "demo_paid": "Demo data · paid · Gemini",
+      "real_free": "Real data · free tier · Gemini",
+      "real_paid": "Real data · paid · Gemini"
+    },
+    "settingsLink": "AI settings",
+    "freeNotice": "On the free tier, Google may review questions and demo data.",
+    "realNeedsPaid": "On real data, the assistant needs the paid tier.",
+    "greetingTitle": "Ask about your portfolio",
+    "greetingBody": "zeNitH calculates the numbers from your ledger. The assistant summarizes and explains; it cannot record transactions without your approval.",
+    "quickTitle": "Quick questions",
+    "quick": {
+      "portfolio_summary": "Summarize my portfolio",
+      "risk_90d": "Analyze risk over the last 90 days",
+      "allocation_drift": "Which assets drift most from target?",
+      "rebalance_to_target": "Simulate rebalancing to target",
+      "events_this_month": "Summarize this month's events",
+      "data_quality": "Which assets need a price check?"
+    },
+    "logLabel": "Conversation",
+    "you": "You",
+    "assistantLabel": "Assistant",
+    "answerHeading": "Assistant answer {{n}}",
+    "thinking": "Analyzing your portfolio…",
+    "slow": "Still working — the AI provider is slow or queued.",
+    "fromCache": "From cache · no quota used",
+    "sources": "Data sources:",
+    "throughEvent": "through event #{{n}}",
+    "noSources": "No portfolio data — general answer.",
+    "tools": {
+      "get_summary": "Summary",
+      "get_positions": "Positions",
+      "get_risk_report": "Risk report",
+      "get_events": "Events",
+      "simulate_rebalance": "Rebalance simulation",
+      "propose_events": "Proposal created",
+      "unknown": "zeNitH data"
+    },
+    "details": "Details",
+    "detailModel": "Model: {{model}}",
+    "detailTokens": "Tokens: {{input}} in · {{output}} out",
+    "detailLatency": "Latency: {{seconds}} s",
+    "detailIntent": "Intent: {{intent}}",
+    "proposalCreated": "The assistant prepared draft transactions. Nothing is recorded yet.",
+    "reviewProposal": "Review proposal",
+    "hiddenAnswer": "This answer may contain amounts and is hidden.",
+    "composerLabel": "Ask the assistant",
+    "placeholder": "Example: how much of my portfolio is in stablecoins?",
+    "send": "Send",
+    "sending": "Answering…",
+    "newConversation": "New conversation",
+    "keyHint": "Enter to send · Shift+Enter for a new line",
+    "counter": "{{count}}/2000",
+    "clearTitle": "Start a new conversation?",
+    "clearBody": "Remove this conversation from the screen? Answers stored in the cache remain.",
+    "clearConfirm": "Remove conversation",
+    "ready": "Assistant answer ready",
+    "retryReady": "The assistant can be tried again.",
+    "latest": "Go to latest answer",
+    "tableCaption": "Table in the answer",
+    "usage_one": "Last 7 days: {{count}} question · {{rate}} from cache",
+    "usage_other": "Last 7 days: {{count}} questions · {{rate}} from cache",
+    "usageNoRate_one": "Last 7 days: {{count}} question",
+    "usageNoRate_other": "Last 7 days: {{count}} questions",
+    "usageLink": "Details",
+    "retry": "Try again",
+    "retryIn": "Try again ({{seconds}} s)",
+    "errors": {
+      "rateTitle": "The assistant is rate limited",
+      "rateBody": "The AI provider is rate limiting requests. Try again in {{seconds}} seconds.",
+      "rateBodySoon": "The AI provider is rate limiting requests. Try again shortly.",
+      "quotaTitle": "Daily quota used up",
+      "quotaBody": "The daily Gemini quota is used up. Questions with cached answers can still be opened; new questions work again once the quota resets (usually midnight Pacific time).",
+      "quotaPaid": "Use the paid tier",
+      "quotaMcp": "Ask through an MCP client on this computer",
+      "authTitle": "API key rejected",
+      "authBody": "Google rejected the saved API key. Check or replace the key in Settings.",
+      "unavailableTitle": "The assistant could not answer",
+      "unavailableBody": "The request to the AI provider failed. Nothing changed in the ledger.",
+      "tamperedTitle": "Ledger history failed verification",
+      "tamperedLink": "Open Summary",
+      "dbTitle": "Not connected yet"
+    }
   }
 }
