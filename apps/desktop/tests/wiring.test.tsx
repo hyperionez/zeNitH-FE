@@ -11,10 +11,11 @@ import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandErrorKind } from "@/app/api";
+import { conversationTurns, startTurn } from "@/app/conversation";
 import { clearAll, useNotifications } from "@/app/notifications";
 import { createQueryClient } from "@/app/router";
 import { highlightDuration } from "@/features/events/EventsPage";
-import { previewDelay } from "@/features/events/RecordEventForm";
+import { previewDelay } from "@/components/events/RecordEventForm";
 import type { EventDto } from "@/features/events/types";
 import type { SummaryDto } from "@/features/summary/types";
 import { commands } from "./commands";
@@ -248,6 +249,30 @@ describe("settings route", () => {
         .map((mutation) => mutation.state),
     ]);
     expect(cached).not.toContain("made-up-secret");
+  });
+
+  it("forgets the assistant conversation when the connection changes", async () => {
+    commands.healthCheck.mockResolvedValue({
+      status: "not_configured",
+      detail: null,
+    });
+    startTurn("Made-up question about another database", null);
+    renderAppAt("/settings");
+    const user = userEvent.setup();
+
+    commands.saveConnectionSettings.mockResolvedValue({
+      status: "connected",
+      detail: "made-up detail",
+    });
+    await user.type(await screen.findByLabelText("Password"), "made-up-secret");
+    await user.click(screen.getByRole("button", { name: "Save & connect" }));
+
+    await waitFor(() => {
+      expect(commands.saveConnectionSettings).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(conversationTurns()).toHaveLength(0);
+    });
   });
 });
 
