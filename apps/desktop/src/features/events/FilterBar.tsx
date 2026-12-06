@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from "react";
 import { ChevronDown, ListFilter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { EventTypeIcon } from "./EventTypeBadge";
+import { EventTypeIcon } from "@/components/events/EventTypeBadge";
 import type { EventSearch } from "./search";
 import { eventTypes, type EventType } from "./types";
 
