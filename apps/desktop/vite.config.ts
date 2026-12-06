@@ -39,5 +39,6 @@ export default defineConfig(() => ({
     env: { TZ: "Asia/Jakarta" },
     testTimeout: 15000,
     setupFiles: ["./tests/setup.ts"],
+    css: { include: [/index\.css/] },
   },
 }));
