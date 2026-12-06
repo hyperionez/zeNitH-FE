@@ -23,7 +23,7 @@ export function SegmentedChoice<T extends string>({
   onChange,
 }: {
   legend: string;
-  options: { value: T; label: string }[];
+  options: { value: T; label: ReactNode }[];
   value: T;
   onChange: (next: T) => void;
 }) {
