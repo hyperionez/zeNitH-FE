@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Amount } from "@/components/Amount";
 import { TableRegion } from "@/components/TableRegion";
 import { formatDateTime } from "@/lib/format";
-import { EventTypeBadge } from "./EventTypeBadge";
+import { EventTypeBadge } from "@/components/events/EventTypeBadge";
 import type { EventDto } from "./types";
 
 function EventStatus({ event }: { event: EventDto }) {
