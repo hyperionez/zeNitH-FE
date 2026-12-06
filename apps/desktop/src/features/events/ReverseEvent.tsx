@@ -9,15 +9,15 @@ import {
   ledgerErrorMessage,
   readSource,
   readText,
-} from "./draft";
+} from "@/components/events/draft";
 import {
   describedBy,
   FormField,
   inputClass,
   useFieldErrors,
-} from "./form-fields";
-import { PreviewPanel } from "./PreviewPanel";
-import type { EventSource, PreviewDto } from "./record-types";
+} from "@/components/events/form-fields";
+import { PreviewPanel } from "@/components/events/PreviewPanel";
+import type { EventSource, PreviewDto } from "@/components/events/record-types";
 import type { EventDto } from "./types";
 
 export interface ReverseHandlers {
