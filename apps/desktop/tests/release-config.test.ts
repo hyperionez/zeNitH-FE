@@ -1,18 +1,25 @@
 import { describe, expect, it } from "vitest";
 import tauriConfigSource from "../src-tauri/tauri.conf.json?raw";
+import packageSource from "../package.json?raw";
+import sidecarScript from "../scripts/build-sidecar.js?raw";
 
 interface TauriConfig {
   productName: string;
   identifier: string;
+  build: { beforeBuildCommand: string };
   app: { security: { csp: Record<string, string> } };
   bundle: {
     active: boolean;
     targets: unknown;
+    externalBin?: unknown;
     windows?: { nsis?: { installMode?: string } };
   };
 }
 
 const tauriConfig = JSON.parse(tauriConfigSource) as TauriConfig;
+const packageJson = JSON.parse(packageSource) as {
+  scripts: Record<string, string>;
+};
 const capabilitySources = import.meta.glob<string>(
   "../src-tauri/capabilities/*.json",
   { query: "?raw", import: "default", eager: true },
@@ -28,6 +35,17 @@ describe("release configuration", () => {
     expect(tauriConfig.bundle.active).toBe(true);
     expect(tauriConfig.bundle.targets).toEqual(["nsis"]);
     expect(tauriConfig.bundle.windows?.nsis?.installMode).toBe("currentUser");
+  });
+
+  it("bundles the local MCP server built from the pinned backend tag", () => {
+    expect(tauriConfig.bundle.externalBin).toEqual(["binaries/ledger-mcp"]);
+    expect(tauriConfig.build.beforeBuildCommand).toBe(
+      "npm run sidecar && npm run build",
+    );
+    expect(packageJson.scripts.sidecar).toBe("node scripts/build-sidecar.js");
+    expect(sidecarScript).toContain('"--locked"');
+    expect(sidecarScript).toContain('"--tag"');
+    expect(sidecarScript).not.toMatch(/--path|portofolio-be/);
   });
 
   it("keeps exactly the strict content security policy", () => {
