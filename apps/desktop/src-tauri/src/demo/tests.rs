@@ -12,8 +12,12 @@ static DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 const BACKUP_SOURCE: &str = include_str!("../backups/mod.rs");
 const DEMO_SOURCE: &str = include_str!("mod.rs");
-const OTHER_SOURCES: [&str; 12] = [
+const OTHER_SOURCES: [&str; 16] = [
     include_str!("../commands/mod.rs"),
+    include_str!("../ai/mod.rs"),
+    include_str!("../ai/settings.rs"),
+    include_str!("../proposals/mod.rs"),
+    include_str!("../proposals/dto.rs"),
     include_str!("../backups/mod.rs"),
     include_str!("../market/mod.rs"),
     include_str!("../market/overview.rs"),
