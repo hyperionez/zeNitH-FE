@@ -15,9 +15,9 @@ import {
 } from "./api";
 import { EventsTable } from "./EventsTable";
 import { FilterBar, type EventFilters } from "./FilterBar";
-import { Pagination } from "./Pagination";
-import type { EventDraftInput } from "./record-types";
-import { RecordEventDialog } from "./RecordEventDialog";
+import { Pagination } from "@/components/events/Pagination";
+import type { EventDraftInput } from "@/components/events/record-types";
+import { RecordEventDialog } from "@/components/events/RecordEventDialog";
 import type { EventSearch, PageSize } from "./search";
 import type { EventPageDto } from "./types";
 
