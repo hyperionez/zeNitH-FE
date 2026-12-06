@@ -4,9 +4,18 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { backupStatusQueryOptions, demoModeMutationKey } from "@/app/api";
-import type { BackupStatusDto, HealthDto } from "@/app/types";
-import { commands, type ConnectionSettingsInput } from "@/bindings";
+import {
+  aiSettingsQueryOptions,
+  backupStatusQueryOptions,
+  demoModeMutationKey,
+} from "@/app/api";
+import { clearConversation } from "@/app/conversation";
+import type { AiSettingsDto, BackupStatusDto, HealthDto } from "@/app/types";
+import {
+  commands,
+  type ConnectionSettingsInput,
+  type SaveAiSettingsInput_Deserialize as SaveAiSettingsInput,
+} from "@/bindings";
 
 export type {
   ConnectionSettingsDto,
@@ -42,6 +51,7 @@ export function useSaveConnectionSettings({
   return {
     ...mutation,
     save: (input: ConnectionSettingsInput, secret: string | null) => {
+      clearConversation();
       password.current = secret;
       mutate(input);
     },
@@ -114,6 +124,7 @@ export function useVerifyBackupFile() {
 function useReloadEverything() {
   const queryClient = useQueryClient();
   return async () => {
+    clearConversation();
     await queryClient.resetQueries();
     void commands
       .refreshMarket()
@@ -191,5 +202,75 @@ export function useSetRiskFreeRate() {
         ),
       );
     },
+  });
+}
+
+function useStoreAiSettings() {
+  const queryClient = useQueryClient();
+  return (settings: AiSettingsDto) => {
+    queryClient.setQueryData(aiSettingsQueryOptions.queryKey, settings);
+  };
+}
+
+export function useSaveAiSettings() {
+  const store = useStoreAiSettings();
+  const apiKey = useRef<string | null>(null);
+  const { mutate, ...mutation } = useMutation({
+    mutationFn: (input: SaveAiSettingsInput) => {
+      const key = apiKey.current;
+      apiKey.current = null;
+      return commands.saveAiSettings(
+        key === null ? input : { ...input, api_key: key },
+      );
+    },
+    onSuccess: store,
+  });
+  return {
+    ...mutation,
+    save: (
+      input: SaveAiSettingsInput,
+      options?: {
+        onSuccess?: (settings: AiSettingsDto) => void;
+        onError?: (error: unknown) => void;
+      },
+    ) => {
+      mutate(input, options);
+    },
+    saveKey: (key: string, options?: { onSuccess?: () => void }) => {
+      apiKey.current = key;
+      mutate({}, options);
+    },
+  };
+}
+
+export function useDeleteAiApiKey() {
+  const store = useStoreAiSettings();
+  return useMutation({
+    mutationFn: () => commands.deleteAiApiKey(),
+    onSuccess: store,
+  });
+}
+
+export function useClassifyOtherCategories() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => commands.classifyOtherCategories(),
+    onSuccess: () =>
+      Promise.all(
+        [["summary"], ["valuation"]].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["llm-telemetry"] }),
+  });
+}
+
+export function useClearLlmCache() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => commands.clearLlmCache(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["llm-telemetry"] }),
   });
 }
