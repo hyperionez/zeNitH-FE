@@ -291,7 +291,7 @@ fn invalid_query(message: impl Into<String>) -> CommandError {
     CommandError::new(CommandErrorKind::InvalidQuery, message)
 }
 
-fn parse_event_type(name: String) -> Result<EventType, CommandError> {
+pub fn parse_event_type(name: String) -> Result<EventType, CommandError> {
     serde_json::from_value(serde_json::Value::String(name))
         .map_err(|_| invalid_query("event_type is not a known event type"))
 }
