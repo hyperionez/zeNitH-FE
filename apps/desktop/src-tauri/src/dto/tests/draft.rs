@@ -353,3 +353,72 @@ fn note_is_limited_to_500_characters_after_trimming() {
     assert_eq!(error.kind, CommandErrorKind::InvalidQuery);
     assert_eq!(error.message, "note must be at most 500 characters");
 }
+
+#[test]
+fn swap_draft_parses_to_asset_and_to_quantity_and_rejects_bad_values() {
+    let draft = parse_draft(EventDraftInput {
+        event_type: "SWAP".into(),
+        asset: Some(" eth ".into()),
+        quantity: Some("1.500000000000000001".into()),
+        price_usd: None,
+        amount_usd: "1200.50".into(),
+        fee_usd: "2.40".into(),
+        note: None,
+        occurred_at: "2026-01-01T06:30:00+07:00".into(),
+        source: "manual".into(),
+        to_asset: Some(" btc ".into()),
+        to_quantity: Some("0.019960000000000001".into()),
+    })
+    .unwrap();
+    assert_eq!(draft.event_type, EventType::Swap);
+    assert_eq!(draft.asset.as_deref(), Some("ETH"));
+    assert_eq!(draft.to_asset.as_deref(), Some("BTC"));
+    assert_eq!(draft.to_quantity, Some(decimal("0.019960000000000001")));
+    assert_eq!(draft.price_usd, None);
+
+    let blank = parse_draft(EventDraftInput {
+        to_asset: Some("  \t ".into()),
+        to_quantity: Some("   ".into()),
+        ..buy_input()
+    })
+    .unwrap();
+    assert_eq!((blank.to_asset, blank.to_quantity), (None, None));
+
+    let too_long = "B".repeat(MAX_ASSET_CHARS + 1);
+    for bad_asset in ["ВТС", "BT-C", "B TC", too_long.as_str()] {
+        let error = parse_draft(EventDraftInput {
+            event_type: "SWAP".into(),
+            to_asset: Some(bad_asset.into()),
+            ..buy_input()
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, CommandErrorKind::InvalidQuery, "{bad_asset:?}");
+        assert_eq!(
+            error.message,
+            "asset must be 1 to 20 ASCII letters or digits"
+        );
+    }
+
+    for bad_quantity in ["1,5", "1e-3", " 1", "792281625142643375935439503351"] {
+        let error = parse_draft(EventDraftInput {
+            event_type: "SWAP".into(),
+            to_asset: Some("BTC".into()),
+            to_quantity: Some(bad_quantity.into()),
+            ..buy_input()
+        })
+        .unwrap_err();
+        assert_eq!(
+            error.kind,
+            CommandErrorKind::InvalidQuery,
+            "{bad_quantity:?}"
+        );
+        assert_eq!(error.message, "to_quantity must be a decimal number");
+    }
+
+    let filter = event_filter(EventFilterInput {
+        event_types: vec!["SWAP".into()],
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(filter.event_types, vec![EventType::Swap]);
+}
