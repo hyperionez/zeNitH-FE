@@ -135,6 +135,8 @@ pub struct ProposalItemDto {
     #[specta(type = Option<Number>)]
     pub resulting_seq: Option<u64>,
     pub updated_at: String,
+    pub to_asset: Option<String>,
+    pub to_quantity: Option<String>,
 }
 
 impl From<Proposal> for ProposalItemDto {
@@ -160,6 +162,8 @@ impl From<Proposal> for ProposalItemDto {
                 .collect(),
             resulting_seq: proposal.resulting_seq,
             updated_at: timestamp_text(proposal.updated_at),
+            to_asset: draft.to_asset,
+            to_quantity: draft.to_quantity.map(decimal_text),
         }
     }
 }
@@ -335,6 +339,8 @@ pub struct UpdateProposalDraftInput {
     pub note: Option<String>,
     pub reverses_seq: Option<u32>,
     pub occurred_at: String,
+    pub to_asset: Option<String>,
+    pub to_quantity: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]

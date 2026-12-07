@@ -110,6 +110,8 @@ async fn ledger() -> InMemoryLedgerStore {
         reverses_seq: None,
         occurred_at: at("2026-01-02T10:00:00Z"),
         source: "manual".into(),
+        to_asset: None,
+        to_quantity: None,
     };
     record_event(
         &store,

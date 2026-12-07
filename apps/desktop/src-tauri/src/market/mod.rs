@@ -175,7 +175,7 @@ pub async fn refresh_market_data(
         .events()
         .await?
         .iter()
-        .filter_map(|event| event.asset.clone())
+        .flat_map(|event| event.involved_assets().cloned())
         .chain(loaded.target_allocation.keys().cloned())
         .chain([loaded.benchmark_asset.clone()])
         .collect();

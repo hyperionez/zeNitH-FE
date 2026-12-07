@@ -28,9 +28,64 @@ function orDash(value: ReactNode) {
   return value ?? "—";
 }
 
+function LegAmount({
+  quantity,
+  asset,
+}: {
+  quantity: string | null;
+  asset: string | null;
+}) {
+  return (
+    <>
+      <Amount value={quantity} kind="quantity" />{" "}
+      <span className="[overflow-wrap:anywhere]">{asset ?? "—"}</span>
+    </>
+  );
+}
+
 export function EventDetail({ event }: { event: EventDto }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<"leaf" | "chain" | null>(null);
+
+  const legRows: [string, ReactNode][] =
+    event.event_type === "SWAP"
+      ? [
+          [
+            t("events.detail.from"),
+            <LegAmount
+              key="from"
+              quantity={event.quantity}
+              asset={event.asset}
+            />,
+          ],
+          [
+            t("events.detail.to"),
+            <LegAmount
+              key="to"
+              quantity={event.to_quantity}
+              asset={event.to_asset}
+            />,
+          ],
+          [
+            t("events.detail.marketValue"),
+            <Amount key="amount" value={event.amount_usd} kind="usd" />,
+          ],
+        ]
+      : [
+          [t("events.detail.asset"), orDash(event.asset)],
+          [
+            t("events.detail.quantity"),
+            <Amount key="quantity" value={event.quantity} kind="quantity" />,
+          ],
+          [
+            t("events.detail.price"),
+            <Amount key="price" value={event.price_usd} kind="usd" />,
+          ],
+          [
+            t("events.detail.amount"),
+            <Amount key="amount" value={event.amount_usd} kind="usd" />,
+          ],
+        ];
 
   const rows: [string, ReactNode][] = [
     [t("events.detail.eventId"), orDash(event.event_id)],
@@ -46,19 +101,7 @@ export function EventDetail({ event }: { event: EventDto }) {
       t("events.detail.recordedAt"),
       event.recorded_at === null ? "—" : formatDateTime(event.recorded_at),
     ],
-    [t("events.detail.asset"), orDash(event.asset)],
-    [
-      t("events.detail.quantity"),
-      <Amount key="quantity" value={event.quantity} kind="quantity" />,
-    ],
-    [
-      t("events.detail.price"),
-      <Amount key="price" value={event.price_usd} kind="usd" />,
-    ],
-    [
-      t("events.detail.amount"),
-      <Amount key="amount" value={event.amount_usd} kind="usd" />,
-    ],
+    ...legRows,
     [
       t("events.detail.fee"),
       <Amount key="fee" value={event.fee_usd} kind="usd" />,
@@ -81,6 +124,7 @@ export function EventDetail({ event }: { event: EventDto }) {
         <SeqLink key="reversed" seq={event.reversed_by} />
       ),
     ],
+    [t("events.detail.hashVersion"), `v${String(event.hash_version)}`],
   ];
 
   const hashes = [

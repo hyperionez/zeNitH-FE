@@ -1,6 +1,7 @@
 import { lazy, Suspense, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { errorMessageKey } from "@/app/errors";
@@ -202,6 +203,18 @@ function PositionCard({
   );
 }
 
+function tradeTypeLabel(t: TFunction, trade: CostBasisPointDto) {
+  if (trade.event_type === "SWAP" && trade.swap_role !== null) {
+    return t(
+      trade.swap_role === "incoming"
+        ? "assets.trades.swapIn"
+        : "assets.trades.swapOut",
+      { asset: trade.counter_asset ?? "—" },
+    );
+  }
+  return t(`events.types.${trade.event_type}` as "events.types.BUY");
+}
+
 function TradesTable({
   symbol,
   trades,
@@ -253,8 +266,8 @@ function TradesTable({
                     {formatDateTime(trade.occurred_at)}
                   </Link>
                 </th>
-                <td>
-                  {t(`events.types.${trade.event_type}` as "events.types.BUY")}
+                <td className="[overflow-wrap:anywhere]">
+                  {tradeTypeLabel(t, trade)}
                 </td>
                 <td className="text-end">
                   <Amount value={trade.quantity} kind="quantity" />

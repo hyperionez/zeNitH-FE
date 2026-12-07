@@ -16,9 +16,11 @@ function held(summary: PreviewDto["before"], asset: string) {
 export function PreviewPanel({
   preview,
   className = "rounded-xl bg-card px-4 pt-3 pb-1 text-card-foreground ring-1 ring-foreground/10",
+  note,
 }: {
   preview: PreviewDto;
   className?: string;
+  note?: string;
 }) {
   const { t } = useTranslation();
   const { before, after, delta } = preview;
@@ -88,7 +90,7 @@ export function PreviewPanel({
     }),
   ];
 
-  return (
+  const table = (
     <TableRegion caption={t("events.preview.caption")} className={className}>
       <thead>
         <tr>
@@ -107,7 +109,10 @@ export function PreviewPanel({
       <tbody>
         {rows.map(([label, was, now, change]) => (
           <tr key={label}>
-            <th scope="row" className="text-start font-medium">
+            <th
+              scope="row"
+              className="text-start font-medium [overflow-wrap:anywhere]"
+            >
               {label}
             </th>
             <td className="text-end tabular-nums">{was}</td>
@@ -117,5 +122,14 @@ export function PreviewPanel({
         ))}
       </tbody>
     </TableRegion>
+  );
+  if (note === undefined) {
+    return table;
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {table}
+      <p className="pb-2 text-muted-foreground">{note}</p>
+    </div>
   );
 }

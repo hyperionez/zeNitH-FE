@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAmountsHidden } from "@/app/privacy";
@@ -15,8 +16,10 @@ import {
   latestOccurredAt,
   ledgerErrorMessage,
   quantityPattern,
+  carriedLegValues,
   readDraft,
   recordableTypes,
+  rejectionReason,
   toLocalInput,
   usdPattern,
   type RecordableType,
@@ -30,6 +33,12 @@ import {
 } from "./form-fields";
 import { PreviewPanel } from "./PreviewPanel";
 import type { EventDraftInput, PreviewDto } from "./record-types";
+import {
+  describeSwapField,
+  isSwapField,
+  SwapFields,
+  swapRule,
+} from "./SwapFields";
 
 type FieldName =
   | "occurred_at"
@@ -113,6 +122,7 @@ export function RecordEventForm({
   const { t } = useTranslation();
   const id = useId();
   const [type, setType] = useState<RecordableType>("BUY");
+  const [carried, setCarried] = useState(() => carriedLegValues(null));
   const [occurredAt] = useState(() => toLocalInput(new Date()));
   const [draftKey, setDraftKey] = useState("");
   const [amount, setAmount] = useState("");
@@ -129,13 +139,19 @@ export function RecordEventForm({
   const amountPair = useRef("");
   const previewTimer = useRef<number | undefined>(undefined);
   const recording = useRef(false);
-  const errors = useFieldErrors(
-    (name) =>
-      `${t(labelKeys[name as FieldName])}: ${t(errorKeys[name as FieldName])}`,
-  );
   const fields = fieldsOf(type);
+  const errors = useFieldErrors(
+    (name, message) =>
+      fields.swap && isSwapField(name)
+        ? describeSwapField(t, name, message)
+        : `${t(labelKeys[name as FieldName])}: ${message ?? t(errorKeys[name as FieldName])}`,
+    (control) => (fields.swap ? swapRule(t, control) : ""),
+  );
   const canSave = preview !== null && preview.key === draftKey;
   const failed = failure !== null && failure.key === draftKey ? failure : null;
+  const feeRejected =
+    failed !== null &&
+    rejectionReason(failed.reason) === "swap_fee_not_below_amount";
   const waiting = !canSave && failed === null && pendingKey === draftKey;
 
   useEffect(
@@ -305,6 +321,14 @@ export function RecordEventForm({
             event.preventDefault();
           }}
           onInput={(event) => {
+            const target = event.target;
+            if (
+              target instanceof HTMLSelectElement &&
+              target.name === "event_type"
+            ) {
+              window.clearTimeout(previewTimer.current);
+              return;
+            }
             follow(event.currentTarget);
           }}
           className="flex flex-col gap-4"
@@ -320,12 +344,20 @@ export function RecordEventForm({
               name="event_type"
               defaultValue="BUY"
               onChange={(event) => {
-                setType(
+                const form = event.currentTarget.form;
+                const next =
                   recordableTypes.find(
                     (option) => option === event.currentTarget.value,
-                  ) ?? "BUY",
-                );
+                  ) ?? "BUY";
+                window.clearTimeout(previewTimer.current);
+                flushSync(() => {
+                  setCarried(carriedLegValues(form));
+                  setType(next);
+                });
                 errors.reset();
+                if (form !== null) {
+                  follow(form);
+                }
               }}
               className="type-select"
             >
@@ -364,6 +396,14 @@ export function RecordEventForm({
               {...errors.bind("occurred_at")}
             />
           </FormField>
+          {fields.swap ? (
+            <SwapFields
+              idPrefix={id}
+              errors={errors}
+              defaults={carried}
+              feeRejected={feeRejected}
+            />
+          ) : null}
           {fields.position ? (
             <FormField
               id={assetId}
@@ -381,6 +421,7 @@ export function RecordEventForm({
                 autoCorrect="off"
                 spellCheck={false}
                 pattern={assetPattern}
+                defaultValue={carried.asset ?? ""}
                 aria-describedby={describedBy(
                   assetId,
                   true,
@@ -396,6 +437,7 @@ export function RecordEventForm({
                 "quantity",
                 quantityPattern,
                 t("events.record.quantityHint"),
+                carried.quantity ?? undefined,
               )
             : null}
           {fields.position
@@ -417,11 +459,16 @@ export function RecordEventForm({
                 {amount === "" ? "—" : hidden ? "••••" : `${amount} USD`}
               </output>
             </div>
-          ) : (
+          ) : fields.swap ? null : (
             decimal("amount_usd", usdPattern, t("events.record.amountHint"))
           )}
-          {fields.fee
-            ? decimal("fee_usd", feePattern, t("events.record.feeHint"), "0")
+          {fields.fee && !fields.swap
+            ? decimal(
+                "fee_usd",
+                feePattern,
+                t("events.record.feeHint"),
+                carried.fee_usd ?? "0",
+              )
             : null}
           <FormField
             id={noteId}
@@ -494,7 +541,15 @@ export function RecordEventForm({
             className="record-card record-preview-card"
           >
             {canSave ? (
-              <PreviewPanel preview={preview.result} className="" />
+              <PreviewPanel
+                preview={preview.result}
+                className=""
+                note={
+                  preview.draft.event_type === "SWAP"
+                    ? t("events.preview.swapNoCash")
+                    : undefined
+                }
+              />
             ) : (
               <>
                 <h3 className="pb-2 text-base font-medium">

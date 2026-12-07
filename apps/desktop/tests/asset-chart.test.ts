@@ -17,6 +17,8 @@ function trade(
     price_usd: price,
     held_quantity: averageCost === null ? "0" : "1",
     average_cost: averageCost,
+    swap_role: null,
+    counter_asset: null,
   };
 }
 
@@ -58,10 +60,42 @@ describe("asset chart rows", () => {
         marker.trade.seq,
         marker.direction,
         marker.price,
+        marker.swap,
       ]),
     ).toEqual([
-      [4, "increase", 110],
-      [3, "decrease", 115],
+      [4, "increase", 110, false],
+      [3, "decrease", 115, false],
+    ]);
+  });
+
+  it("maps SWAP markers using swap_role for direction and flags them as swap", () => {
+    const swapChart: AssetChartDto = {
+      ...chart,
+      trades: [
+        {
+          ...trade(10, "2026-06-02T06:00:00.000000Z", "SWAP", "118", "95"),
+          swap_role: "incoming",
+          counter_asset: "ETH",
+        },
+        {
+          ...trade(11, "2026-06-02T14:00:00.000000Z", "SWAP", "122", "95"),
+          swap_role: "outgoing",
+          counter_asset: "BTC",
+        },
+      ],
+    };
+
+    const markers = tradeMarkers(swapChart);
+    expect(
+      markers.map((marker) => [
+        marker.trade.seq,
+        marker.direction,
+        marker.swap,
+        marker.price,
+      ]),
+    ).toEqual([
+      [10, "increase", true, 118],
+      [11, "decrease", true, 122],
     ]);
   });
 });

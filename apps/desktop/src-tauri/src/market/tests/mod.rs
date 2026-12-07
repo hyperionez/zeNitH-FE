@@ -139,6 +139,8 @@ fn draft(
         reverses_seq: None,
         occurred_at: at("2026-01-02T10:00:00Z"),
         source: "manual".into(),
+        to_asset: None,
+        to_quantity: None,
     }
 }
 
@@ -459,6 +461,57 @@ fn refresh_reports_every_outcome_the_ui_acts_on() {
                     outcome: CategoryOutcomeDto::NoCoinId,
                 },
             ]
+        );
+    });
+}
+
+#[test]
+fn refresh_market_data_includes_assets_acquired_only_via_swap() {
+    block_on(async {
+        let store = InMemoryLedgerStore::default();
+        for event in [
+            draft(EventType::Deposit, None, None, "1000"),
+            draft(EventType::Buy, Some("ETH"), Some(("1", "1000")), "1000"),
+            EventDraft {
+                event_type: EventType::Swap,
+                asset: Some("ETH".into()),
+                quantity: Some(decimal("1")),
+                price_usd: None,
+                amount_usd: decimal("1200"),
+                fee_usd: decimal("0"),
+                note: None,
+                reverses_seq: None,
+                occurred_at: at("2026-01-03T10:00:00Z"),
+                source: "manual".into(),
+                to_asset: Some("DOT".into()),
+                to_quantity: Some(decimal("150")),
+            },
+        ] {
+            record_event(&store, &FixedClock, &FixedSalt, event)
+                .await
+                .unwrap();
+        }
+        let prices = InMemoryPriceStore::default();
+        let settings = settings_with(&[]).await;
+        let categories = InMemoryCategoryStore::default();
+        let report = refresh_market_data(
+            &store,
+            &prices,
+            &settings,
+            &categories,
+            &FakeSource,
+            &FakeSource,
+            &FixedClock,
+            &NoSleep,
+        )
+        .await
+        .unwrap();
+        let assets: Vec<&str> = report.prices.iter().map(|r| r.asset.as_str()).collect();
+        assert!(assets.contains(&"DOT"), "{assets:?}");
+        assert!(
+            report.categories.iter().any(|entry| entry.asset == "DOT"),
+            "{:?}",
+            report.categories
         );
     });
 }

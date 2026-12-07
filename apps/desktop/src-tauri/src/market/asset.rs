@@ -1,6 +1,6 @@
 use chrono::{DateTime, Duration, Utc};
 use ledger_app::{
-    Clock, CostBasisPoint, HourRange, LedgerStore, PriceInterval, PricePoint, PriceStore,
+    Clock, CostBasisPoint, HourRange, LedgerStore, PriceInterval, PricePoint, PriceStore, SwapRole,
     SystemClock, hour_floor,
 };
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,22 @@ pub struct PricePointDto {
     pub close: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SwapRoleDto {
+    Outgoing,
+    Incoming,
+}
+
+impl From<SwapRole> for SwapRoleDto {
+    fn from(role: SwapRole) -> Self {
+        match role {
+            SwapRole::Outgoing => Self::Outgoing,
+            SwapRole::Incoming => Self::Incoming,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct CostBasisPointDto {
     #[specta(type = Number)]
@@ -42,6 +58,8 @@ pub struct CostBasisPointDto {
     pub price_usd: Option<String>,
     pub held_quantity: String,
     pub average_cost: Option<String>,
+    pub swap_role: Option<SwapRoleDto>,
+    pub counter_asset: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -108,6 +126,8 @@ pub fn asset_chart_dto(
                 price_usd: optional_text(trade.price_usd),
                 held_quantity: decimal_text(trade.held_quantity),
                 average_cost: optional_text(trade.average_cost),
+                swap_role: trade.swap_role.map(SwapRoleDto::from),
+                counter_asset: trade.counter_asset,
             })
             .collect(),
     }

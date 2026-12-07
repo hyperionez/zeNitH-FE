@@ -112,6 +112,9 @@ const event: EventDto = {
   reversed_by: null,
   leaf_hash: "cd".repeat(32),
   chain_hash: "ef".repeat(32),
+  to_asset: null,
+  to_quantity: null,
+  hash_version: 1,
 };
 
 const shown = [

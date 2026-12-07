@@ -379,6 +379,7 @@
     "types": {
       "BUY": "Beli",
       "SELL": "Jual",
+      "SWAP": "Swap",
       "DEPOSIT": "Setor",
       "WITHDRAW": "Tarik",
       "LOSS": "Rugi",
@@ -414,7 +415,11 @@
       "status": "Status",
       "reversedBy": "Dibalik oleh #{{seq}}",
       "reverses": "Membalik #{{seq}}",
-      "empty": "Tidak ada event yang cocok dengan filter."
+      "empty": "Tidak ada event yang cocok dengan filter.",
+      "swapTo": "ke",
+      "swapOutLeg": "keluar",
+      "swapInLeg": "masuk",
+      "priceNotApplicable": "tidak berlaku untuk swap"
     },
     "detail": {
       "heading": "Event #{{seq}}",
@@ -432,6 +437,10 @@
       "note": "Catatan",
       "reverses": "Membalik",
       "reversedBy": "Dibalik oleh",
+      "from": "Dari",
+      "to": "Ke",
+      "marketValue": "Nilai pasar (USD)",
+      "hashVersion": "Versi hash",
       "leafHash": "Hash daun",
       "chainHash": "Hash rantai",
       "copyLeaf": "Salin hash daun",
@@ -464,6 +473,22 @@
       "fee": "Biaya (USD)",
       "feeHint": "Angka 0 atau lebih dengan titik sebagai pemisah desimal, maksimal 8 desimal.",
       "feeError": "Masukkan biaya 0 atau lebih, memakai titik, maksimal 8 desimal.",
+      "swapOut": "Keluar (dilepas)",
+      "swapIn": "Masuk (diterima)",
+      "fromAsset": "Aset asal",
+      "fromAssetHint": "Koin yang Anda lepas. Bukan USDT.",
+      "toAsset": "Aset tujuan",
+      "toAssetHint": "Koin yang Anda terima. Bukan USDT dan tidak sama dengan aset asal.",
+      "swapAssetError": "Isi simbol koin, bukan USDT.",
+      "quantityOut": "Jumlah keluar",
+      "quantityOutHint": "Jumlah koin asal yang dilepas, maks 18 desimal.",
+      "quantityIn": "Jumlah masuk",
+      "quantityInHint": "Jumlah koin tujuan yang diterima, sesudah potongan exchange, maks 18 desimal.",
+      "marketValue": "Nilai pasar (USD)",
+      "marketValueHint": "Nilai wajar seluruh swap saat terjadi. Biasanya tertera di riwayat Convert exchange; kalau tidak, pakai harga pasar saat itu.",
+      "swapFeeHint": "Dipotong dari nilai hasil swap dan harus lebih kecil dari nilai pasar. Kas USDT tidak berubah.",
+      "swapCashError": "USDT adalah kas. Untuk menukar ke atau dari USDT, pakai Beli atau Jual.",
+      "swapSameAssetError": "Aset tujuan harus berbeda dari aset asal.",
       "note": "Catatan",
       "noteHint": "Opsional, maksimal 500 karakter.",
       "noteRequiredHint": "Wajib untuk jenis ini, maksimal 500 karakter.",
@@ -497,7 +522,8 @@
       "eventCount": "Jumlah event",
       "positionQuantity": "Kuantitas {{asset}}",
       "positionCost": "Basis biaya {{asset}}",
-      "change": "Perubahan"
+      "change": "Perubahan",
+      "swapNoCash": "Swap tidak mengubah kas USDT maupun modal."
     },
     "reverse": {
       "open": "Balik event ini",
@@ -523,6 +549,10 @@
       "amount_overflow": "Nilai melampaui batas desimal yang didukung.",
       "sequence_gap": "Urutan ledger berubah. Muat ulang, lalu coba lagi.",
       "invalid_format": "Format isian tidak sah. Periksa angka dan tanggal.",
+      "swap_fee_not_below_amount": "Fee harus lebih kecil dari nilai pasar swap.",
+      "swap_cash_asset": "USDT adalah kas. Untuk menukar ke atau dari USDT, pakai Beli atau Jual.",
+      "swap_same_asset": "Aset tujuan harus berbeda dari aset asal.",
+      "swap_price_not_allowed": "Swap tidak memakai harga per koin. Isi nilai pasar USD saja.",
       "reversalBreaks": "Membalik event ini membuat event #{{seq}} tidak valid:"
     }
   },
@@ -914,6 +944,8 @@
       "averageCost": "Harga rata-rata",
       "buy": "Beli",
       "sell": "Jual",
+      "swapIn": "Swap masuk",
+      "swapOut": "Swap keluar",
       "time": "Waktu",
       "empty": "Belum ada harga tersimpan untuk periode ini.",
       "summary": "{{count}} close dari {{from}} sampai {{to}}, terakhir {{close}}.",
@@ -927,7 +959,9 @@
       "averageAfter": "Harga rata-rata sesudah",
       "heldAfter": "Dipegang sesudah",
       "empty": "Belum ada transaksi untuk aset ini.",
-      "allEvents": "Semua event {{asset}}"
+      "allEvents": "Semua event {{asset}}",
+      "swapOut": "Swap keluar → {{asset}}",
+      "swapIn": "Swap masuk ← {{asset}}"
     }
   },
   "news": {

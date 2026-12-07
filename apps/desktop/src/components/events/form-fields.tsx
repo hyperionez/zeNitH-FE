@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+export type Control =
+  HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+export type FieldRule = (control: Control) => string;
 
 export const fieldClass =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm aria-invalid:border-2 aria-invalid:border-destructive";
@@ -12,8 +15,12 @@ export const inputClass = `${fieldClass} user-invalid:border-2 user-invalid:bord
 const supportsUserInvalid =
   "supports" in CSS && CSS.supports("selector(:user-invalid)");
 
-export function useFieldErrors(describe: (name: string) => string) {
+export function useFieldErrors(
+  describe: (name: string, message?: string) => string,
+  rule?: FieldRule,
+) {
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
+  const [messages, setMessages] = useState<Record<string, string>>({});
   const [announcement, setAnnouncement] = useState("");
   const edited = useRef(new Set<string>());
   const blurred = useRef(new Set<string>());
@@ -27,11 +34,10 @@ export function useFieldErrors(describe: (name: string) => string) {
   );
 
   function flagBlank(control: Control) {
-    control.setCustomValidity(
-      control.required && control.value.trim() === ""
-        ? describe(control.name)
-        : "",
-    );
+    const blank = control.required && control.value.trim() === "";
+    const message = blank ? "" : (rule?.(control) ?? "");
+    control.setCustomValidity(blank ? describe(control.name) : message);
+    return message;
   }
 
   function sync(
@@ -40,7 +46,7 @@ export function useFieldErrors(describe: (name: string) => string) {
     forced?: boolean,
     clearOnly = false,
   ) {
-    flagBlank(control);
+    const message = flagBlank(control);
     const name = control.name;
     const previous = invalid[name] ?? false;
     const failing = supportsUserInvalid
@@ -50,6 +56,7 @@ export function useFieldErrors(describe: (name: string) => string) {
         !control.validity.valid;
     const next = forced ?? (clearOnly ? previous && failing : failing);
     setInvalid((current) => ({ ...current, [name]: next }));
+    setMessages((current) => ({ ...current, [name]: message }));
     if (next === previous) {
       return;
     }
@@ -59,7 +66,7 @@ export function useFieldErrors(describe: (name: string) => string) {
     } else if (announce) {
       setAnnouncement("");
       announceTimer.current = window.setTimeout(() => {
-        setAnnouncement(describe(name));
+        setAnnouncement(describe(name, message === "" ? undefined : message));
       }, 500);
     }
   }
@@ -96,21 +103,33 @@ export function useFieldErrors(describe: (name: string) => string) {
     return form.reportValidity();
   }
 
+  function refresh(control: Control) {
+    sync(control, false, undefined, !blurred.current.has(control.name));
+  }
+
   function reset() {
     edited.current.clear();
     blurred.current.clear();
     setInvalid({});
+    setMessages({});
     setAnnouncement("");
   }
 
   return {
     isInvalid: (name: string) => invalid[name] ?? false,
+    message: (name: string) => {
+      const text = messages[name] ?? "";
+      return text === "" ? null : text;
+    },
     announcement,
     bind,
     validate,
+    refresh,
     reset,
   };
 }
+
+export type FieldErrors = ReturnType<typeof useFieldErrors>;
 
 export function describedBy(id: string, hint: boolean, invalid: boolean) {
   const ids = [hint && `${id}-hint`, invalid && `${id}-error`].filter(Boolean);

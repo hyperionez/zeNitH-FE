@@ -1,6 +1,7 @@
 export const eventTypes = [
   "BUY",
   "SELL",
+  "SWAP",
   "DEPOSIT",
   "WITHDRAW",
   "LOSS",

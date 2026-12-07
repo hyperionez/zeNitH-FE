@@ -11,7 +11,7 @@ checksum = "fe438c63458706e03479442743baae6c88256498e6431708f6dfc520a26515d3"
 [[package]]
 name = "adapter-gemini"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "base64 0.22.1",
  "ledger-app",
@@ -26,7 +26,7 @@ dependencies = [
 [[package]]
 name = "adapter-news"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "adapter-prices",
  "chrono",
@@ -38,7 +38,7 @@ dependencies = [
 [[package]]
 name = "adapter-postgres"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -54,7 +54,7 @@ dependencies = [
 [[package]]
 name = "adapter-prices"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "chrono",
  "ledger-app",
@@ -71,7 +71,7 @@ dependencies = [
 [[package]]
 name = "adapter-secrets"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "keyring",
  "secrecy",
@@ -154,7 +154,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 [[package]]
 name = "analytics"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 
 [[package]]
 name = "android_system_properties"
@@ -379,7 +379,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 [[package]]
 name = "backup"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2494,7 +2494,7 @@ dependencies = [
 [[package]]
 name = "ledger-app"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "analytics",
  "chrono",
@@ -2514,7 +2514,7 @@ dependencies = [
 [[package]]
 name = "ledger-core"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "chrono",
  "num-bigint 0.5.1",
@@ -2527,7 +2527,7 @@ dependencies = [
 [[package]]
 name = "ledger-hash"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "ledger-core",
  "rust_decimal",
@@ -2540,7 +2540,7 @@ dependencies = [
 [[package]]
 name = "ledger-import"
 version = "0.1.0"
-source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.9.0#e43012b09aa9e436bc29e287d31eb32fe0a699f5"
+source = "git+https://github.com/hyperionez/zeNitH-BE?tag=v0.10.0#47b2216b7f06f1a3877c2bbae45a74781f448b15"
 dependencies = [
  "adapter-postgres",
  "chrono",

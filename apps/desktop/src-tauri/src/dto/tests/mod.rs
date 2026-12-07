@@ -39,10 +39,13 @@ fn view(seq: u64, chain_hash: [u8; 32]) -> EventView {
                 occurred_at: Some(checked_at()),
                 recorded_at: None,
                 source: Some("test".into()),
+                to_asset: None,
+                to_quantity: None,
             },
             salt: [9; 32],
             leaf_hash: [0xab; 32],
             chain_hash,
+            hash_version: 1,
         },
         reversed_by: Some(5),
     }
@@ -105,9 +108,35 @@ fn event_dto_maps_every_field_and_omits_salt() {
     );
     assert_eq!(dto.leaf_hash, "ab".repeat(32));
     assert_eq!(dto.chain_hash, "cd".repeat(32));
+    assert_eq!(dto.to_asset, None);
+    assert_eq!(dto.to_quantity, None);
+    assert_eq!(dto.hash_version, 1);
     let json = serde_json::to_value(&dto).unwrap();
     assert!(json.get("salt").is_none());
     assert!(!json.to_string().contains(&"09".repeat(32)));
+}
+
+#[test]
+fn event_dto_maps_swap_legs_and_hash_version_v2() {
+    let mut swap_view = view(8, [0xef; 32]);
+    swap_view.stored_event.event.event_type = EventType::Swap;
+    swap_view.stored_event.event.asset = Some("ETH".into());
+    swap_view.stored_event.event.quantity = Some(decimal("1.250000000000000000"));
+    swap_view.stored_event.event.price_usd = None;
+    swap_view.stored_event.event.to_asset = Some("BTC".into());
+    swap_view.stored_event.event.to_quantity = Some(decimal("0.019960000000000001"));
+    swap_view.stored_event.event.reverses_seq = None;
+    swap_view.stored_event.hash_version = 2;
+    swap_view.reversed_by = None;
+
+    let dto = event_dto(swap_view);
+    assert_eq!(dto.event_type, "SWAP");
+    assert_eq!(dto.asset.as_deref(), Some("ETH"));
+    assert_eq!(dto.quantity.as_deref(), Some("1.25"));
+    assert_eq!(dto.price_usd, None);
+    assert_eq!(dto.to_asset.as_deref(), Some("BTC"));
+    assert_eq!(dto.to_quantity.as_deref(), Some("0.019960000000000001"));
+    assert_eq!(dto.hash_version, 2);
 }
 
 #[test]
@@ -247,8 +276,8 @@ fn delta_is_signed_and_lists_only_changed_appearing_and_disappearing_assets() {
     assert_eq!(
         delta.positions,
         vec![
-            moved("AAA", "2.5", "122.35"),
             moved("CCC", "-2", "-20"),
+            moved("AAA", "2.5", "122.35"),
             moved("DDD", "0.000000000000000001", "0.01"),
         ]
     );
@@ -325,5 +354,7 @@ fn buy_input() -> EventDraftInput {
         note: Some("  made up  ".into()),
         occurred_at: "2026-01-01T06:30:00+07:00".into(),
         source: "manual".into(),
+        to_asset: None,
+        to_quantity: None,
     }
 }

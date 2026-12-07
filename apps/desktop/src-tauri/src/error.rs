@@ -45,6 +45,10 @@ pub enum RejectionReason {
     InvalidEvent,
     AmountOverflow,
     InvalidFormat,
+    SwapFeeNotBelowAmount,
+    SwapCashAsset,
+    SwapSameAsset,
+    SwapPriceNotAllowed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -110,6 +114,10 @@ fn rule_reason(error: &LedgerError) -> (RejectionReason, u64) {
         LedgerError::AlreadyReversed { seq, .. } => (Reason::AlreadyReversed, seq),
         LedgerError::InvalidEvent { seq, .. } => (Reason::InvalidEvent, seq),
         LedgerError::AmountOverflow { seq } => (Reason::AmountOverflow, seq),
+        LedgerError::SwapFeeNotBelowAmount { seq } => (Reason::SwapFeeNotBelowAmount, seq),
+        LedgerError::SwapCashAsset { seq } => (Reason::SwapCashAsset, seq),
+        LedgerError::SwapSameAsset { seq } => (Reason::SwapSameAsset, seq),
+        LedgerError::SwapPriceNotAllowed { seq } => (Reason::SwapPriceNotAllowed, seq),
     }
 }
 

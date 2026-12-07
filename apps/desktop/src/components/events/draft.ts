@@ -29,7 +29,13 @@ const positionTypes = new Set<EventType>([
   "COIN_LOSS",
 ]);
 
-const feeTypes = new Set<EventType>(["BUY", "SELL", "FIAT_BUY", "FIAT_SELL"]);
+const feeTypes = new Set<EventType>([
+  "BUY",
+  "SELL",
+  "SWAP",
+  "FIAT_BUY",
+  "FIAT_SELL",
+]);
 
 const noteTypes = new Set<EventType>([
   "LOSS",
@@ -44,7 +50,14 @@ export function fieldsOf(type: EventType) {
     position: positionTypes.has(type),
     fee: feeTypes.has(type),
     noteRequired: noteTypes.has(type),
+    swap: type === "SWAP",
   };
+}
+
+export const cashAsset = "USDT";
+
+export function normalizedSymbol(value: string) {
+  return value.trim().toUpperCase();
 }
 
 export const quantityPattern = String.raw`\s*(?=.*[1-9])\d+(\.\d{1,18})?\s*`;
@@ -81,6 +94,19 @@ export function readText(data: FormData, key: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function carriedLegValues(form: HTMLFormElement | null) {
+  const data = form === null ? new FormData() : new FormData(form);
+  const value = (key: string) => {
+    const text = data.get(key);
+    return typeof text === "string" ? text : null;
+  };
+  return {
+    asset: value("asset"),
+    quantity: value("quantity"),
+    fee_usd: value("fee_usd"),
+  };
+}
+
 export function readSource(data: FormData): EventSource {
   const source = readText(data, "source");
   return isSource(source) ? source : "manual";
@@ -92,16 +118,31 @@ export function readDraft(form: HTMLFormElement): EventDraftInput {
   const type = text("event_type");
   const fields = fieldsOf(type as EventType);
   const note = text("note");
-  return {
+  const common = {
     event_type: type,
+    note: note === "" ? null : note,
+    occurred_at: toUtc(text("occurred_at")),
+    source: readSource(data),
+  };
+  if (fields.swap) {
+    return {
+      ...common,
+      asset: normalizedSymbol(text("asset")),
+      quantity: text("quantity"),
+      price_usd: null,
+      amount_usd: text("amount_usd"),
+      fee_usd: text("fee_usd"),
+      to_asset: normalizedSymbol(text("to_asset")),
+      to_quantity: text("to_quantity"),
+    };
+  }
+  return {
+    ...common,
     asset: fields.position ? text("asset").toUpperCase() : null,
     quantity: fields.position ? text("quantity") : null,
     price_usd: fields.position ? text("price_usd") : null,
     amount_usd: fields.position ? "" : text("amount_usd"),
     fee_usd: fields.fee ? text("fee_usd") : "0",
-    note: note === "" ? null : note,
-    occurred_at: toUtc(text("occurred_at")),
-    source: readSource(data),
   };
 }
 
@@ -115,10 +156,22 @@ const reasonKeys = {
   invalid_event: "events.reasons.invalid_event",
   amount_overflow: "events.reasons.amount_overflow",
   invalid_format: "events.reasons.invalid_format",
+  swap_fee_not_below_amount: "events.reasons.swap_fee_not_below_amount",
+  swap_cash_asset: "events.reasons.swap_cash_asset",
+  swap_same_asset: "events.reasons.swap_same_asset",
+  swap_price_not_allowed: "events.reasons.swap_price_not_allowed",
 } as const satisfies Record<RejectionReason, ParseKeysWithoutVariables>;
 
 function isReason(value: unknown): value is RejectionReason {
   return typeof value === "string" && Object.hasOwn(reasonKeys, value);
+}
+
+export function rejectionReason(error: unknown): RejectionReason | null {
+  if (errorKind(error) !== "rejected") {
+    return null;
+  }
+  const { reason } = error as Partial<LedgerCommandError>;
+  return isReason(reason) ? reason : null;
 }
 
 export function rejectionMessage(t: TFunction, reason: unknown) {

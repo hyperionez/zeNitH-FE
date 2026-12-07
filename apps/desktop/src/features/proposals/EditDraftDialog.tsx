@@ -15,9 +15,11 @@ import {
   fieldsOf,
   latestOccurredAt,
   ledgerErrorMessage,
+  normalizedSymbol,
   quantityPattern,
   readText,
   recordableTypes,
+  rejectionReason,
   toLocalInput,
   toUtc,
   usdPattern,
@@ -34,6 +36,12 @@ import {
   useFieldErrors,
 } from "@/components/events/form-fields";
 import { previewDelay } from "@/components/events/RecordEventForm";
+import {
+  describeSwapField,
+  isSwapField,
+  SwapFields,
+  swapRule,
+} from "@/components/events/SwapFields";
 import { Button } from "@/components/ui/button";
 import {
   tradeAmount,
@@ -86,17 +94,32 @@ function readInput(
   const fields = fieldsOf(type);
   const reversal = type === "REVERSAL";
   const note = text("note");
-  return {
+  const common = {
     id: item.id,
     event_type: type,
+    note: note === "" ? null : note,
+    reverses_seq: reversal ? Number(text("reverses_seq")) : null,
+    occurred_at: toUtc(text("occurred_at")),
+  };
+  if (fields.swap) {
+    return {
+      ...common,
+      asset: normalizedSymbol(text("asset")),
+      quantity: text("quantity"),
+      price_usd: null,
+      amount_usd: text("amount_usd"),
+      fee_usd: text("fee_usd"),
+      to_asset: normalizedSymbol(text("to_asset")),
+      to_quantity: text("to_quantity"),
+    };
+  }
+  return {
+    ...common,
     asset: fields.position ? text("asset").toUpperCase() : null,
     quantity: fields.position ? text("quantity") : null,
     price_usd: fields.position ? text("price_usd") : null,
     amount_usd: fields.position || reversal ? null : text("amount_usd"),
     fee_usd: fields.fee ? text("fee_usd") : null,
-    note: note === "" ? null : note,
-    reverses_seq: reversal ? Number(text("reverses_seq")) : null,
-    occurred_at: toUtc(text("occurred_at")),
   };
 }
 
@@ -124,17 +147,22 @@ export function EditDraftDialog({
   const [amount, setAmount] = useState<string | null>(item.amount_usd);
   const [dirty, setDirty] = useState(false);
   const save = useUpdateProposalDraft();
-  const errors = useFieldErrors(
-    (name) =>
-      `${t(labelKeys[name as FieldName])}: ${t(errorKeys[name as FieldName])}`,
-  );
   const fields = fieldsOf(type);
+  const errors = useFieldErrors(
+    (name, message) =>
+      fields.swap && isSwapField(name)
+        ? describeSwapField(t, name, message)
+        : `${t(labelKeys[name as FieldName])}: ${message ?? t(errorKeys[name as FieldName])}`,
+    (control) => (fields.swap ? swapRule(t, control) : ""),
+  );
   const reversal = type === "REVERSAL";
   const number = item.batch_ord + 1;
   const inlineError =
     save.error === null || errorKind(save.error) === "proposal_conflict"
       ? null
       : ledgerErrorMessage(t, save.error, "record");
+  const feeRejected =
+    rejectionReason(save.error) === "swap_fee_not_below_amount";
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -147,6 +175,8 @@ export function EditDraftDialog({
     const input = readInput(form, item);
     setDirty(JSON.stringify(input) !== initialKey.current);
     if (!fieldsOf(input.event_type as EventType).position) {
+      window.clearTimeout(amountTimer.current);
+      amountPair.current = "";
       return;
     }
     const pair =
@@ -379,6 +409,21 @@ export function EditDraftDialog({
                 {...errors.bind("occurred_at")}
               />
             </FormField>
+            {fields.swap ? (
+              <SwapFields
+                idPrefix={id}
+                errors={errors}
+                defaults={{
+                  asset: item.asset,
+                  quantity: item.quantity,
+                  to_asset: item.to_asset,
+                  to_quantity: item.to_quantity,
+                  amount_usd: item.amount_usd,
+                  fee_usd: item.fee_usd,
+                }}
+                feeRejected={feeRejected}
+              />
+            ) : null}
             {fields.position ? (
               <FormField
                 id={assetId}
@@ -428,10 +473,12 @@ export function EditDraftDialog({
                   <Amount value={amount} kind="usd" />
                 </output>
               </div>
-            ) : reversal ? null : (
+            ) : reversal || fields.swap ? null : (
               decimal("amount_usd", usdPattern, item.amount_usd)
             )}
-            {fields.fee ? decimal("fee_usd", feePattern, item.fee_usd) : null}
+            {fields.fee && !fields.swap
+              ? decimal("fee_usd", feePattern, item.fee_usd)
+              : null}
             <FormField
               id={noteId}
               label={t(labelKeys.note)}

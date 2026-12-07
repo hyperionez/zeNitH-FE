@@ -7,6 +7,11 @@ import { Amount } from "@/components/Amount";
 import { rejectionMessage } from "@/components/events/draft";
 import { EventTypeBadge } from "@/components/events/EventTypeBadge";
 import { Pagination } from "@/components/events/Pagination";
+import {
+  SwapNoPrice,
+  SwapPair,
+  SwapQuantities,
+} from "@/components/events/SwapLegs";
 import type { PageSize } from "@/components/events/page-sizes";
 import { TableRegion } from "@/components/TableRegion";
 import { Button } from "@/components/ui/button";
@@ -157,6 +162,7 @@ export function DraftTable({
           {pageItems.map((item) => {
             const number = item.batch_ord + 1;
             const error = errors.get(item.batch_ord);
+            const swap = item.event_type === "SWAP";
             const detailed =
               item.note !== null ||
               item.reverses_seq !== null ||
@@ -191,12 +197,31 @@ export function DraftTable({
                   <td>
                     <EventTypeBadge type={item.event_type} />
                   </td>
-                  <td>{item.asset ?? "—"}</td>
-                  <td className="text-end tabular-nums">
-                    <Amount value={item.quantity} kind="quantity" />
+                  <td className={swap ? "[overflow-wrap:anywhere]" : undefined}>
+                    {swap ? (
+                      <SwapPair from={item.asset} to={item.to_asset} />
+                    ) : (
+                      (item.asset ?? "—")
+                    )}
                   </td>
                   <td className="text-end tabular-nums">
-                    <Amount value={item.price_usd} kind="usd" />
+                    {swap ? (
+                      <SwapQuantities
+                        from={item.asset}
+                        quantity={item.quantity}
+                        to={item.to_asset}
+                        toQuantity={item.to_quantity}
+                      />
+                    ) : (
+                      <Amount value={item.quantity} kind="quantity" />
+                    )}
+                  </td>
+                  <td className="text-end tabular-nums">
+                    {swap ? (
+                      <SwapNoPrice />
+                    ) : (
+                      <Amount value={item.price_usd} kind="usd" />
+                    )}
                   </td>
                   <td className="text-end tabular-nums">
                     <Amount value={item.amount_usd} kind="usd" />

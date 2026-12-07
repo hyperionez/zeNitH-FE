@@ -1,5 +1,6 @@
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowDownToLine,
   ArrowUpFromLine,
   ArrowUpRight,
@@ -19,6 +20,7 @@ export type EventTypeGroup = "trade" | "cash" | "correction" | "other";
 export const typeIdentity = {
   BUY: { icon: ArrowDownLeft, group: "trade" },
   SELL: { icon: ArrowUpRight, group: "trade" },
+  SWAP: { icon: ArrowLeftRight, group: "trade" },
   FIAT_BUY: { icon: Banknote, group: "trade" },
   FIAT_SELL: { icon: HandCoins, group: "trade" },
   DEPOSIT: { icon: ArrowDownToLine, group: "cash" },

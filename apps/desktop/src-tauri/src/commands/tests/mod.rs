@@ -66,6 +66,8 @@ fn draft(
         reverses_seq: None,
         occurred_at: at(&format!("2026-01-{day:02}T10:00:00Z")),
         source: "test".into(),
+        to_asset: None,
+        to_quantity: None,
     }
 }
 
@@ -258,6 +260,8 @@ fn input(
         note: None,
         occurred_at: "2026-01-04T10:00:00Z".into(),
         source: "manual".into(),
+        to_asset: None,
+        to_quantity: None,
     }
 }
 

@@ -38,7 +38,11 @@ export const shownAssets = 3;
 
 export function assetSummary(t: TFunction, items: ProposalItemDto[]) {
   const assets = Array.from(
-    new Set(items.flatMap((item) => (item.asset === null ? [] : [item.asset]))),
+    new Set(
+      items.flatMap((item) =>
+        [item.asset, item.to_asset].filter((asset) => asset !== null),
+      ),
+    ),
   );
   const rest = assets.length - shownAssets;
   const listed = assets.slice(0, shownAssets).join(", ");

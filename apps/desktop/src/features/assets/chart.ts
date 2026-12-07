@@ -13,10 +13,17 @@ export interface TradeMarker {
   time: number;
   price: number;
   direction: "increase" | "decrease";
+  swap: boolean;
   trade: CostBasisPointDto;
 }
 
 const increasingTypes = new Set(["BUY", "FIAT_BUY", "AIRDROP"]);
+
+function increases(trade: CostBasisPointDto) {
+  return trade.event_type === "SWAP"
+    ? trade.swap_role === "incoming"
+    : increasingTypes.has(trade.event_type);
+}
 
 export function averageCostAt(trades: CostBasisPointDto[], time: number) {
   let latest: CostBasisPointDto | undefined;
@@ -62,9 +69,8 @@ export function tradeMarkers(chart: AssetChartDto): TradeMarker[] {
       {
         time,
         price: Number(trade.price_usd),
-        direction: increasingTypes.has(trade.event_type)
-          ? "increase"
-          : "decrease",
+        direction: increases(trade) ? "increase" : "decrease",
+        swap: trade.event_type === "SWAP",
         trade,
       },
     ];

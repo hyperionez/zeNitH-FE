@@ -514,6 +514,8 @@ export type CostBasisPointDto_Deserialize = {
 	price_usd?: string | null,
 	held_quantity: string,
 	average_cost?: string | null,
+	swap_role?: SwapRoleDto | null,
+	counter_asset?: string | null,
 };
 
 export type CostBasisPointDto_Serialize = {
@@ -524,6 +526,8 @@ export type CostBasisPointDto_Serialize = {
 	price_usd: string | null,
 	held_quantity: string,
 	average_cost: string | null,
+	swap_role: SwapRoleDto | null,
+	counter_asset: string | null,
 };
 
 export type CoverageStatusDto = "ok" | "invalid_symbol" | "no_prices" | "stale" | "gaps";
@@ -577,6 +581,8 @@ export type EventDraftInput_Deserialize = {
 	note?: string | null,
 	occurred_at: string,
 	source: string,
+	to_asset?: string | null,
+	to_quantity?: string | null,
 };
 
 export type EventDraftInput_Serialize = {
@@ -589,6 +595,8 @@ export type EventDraftInput_Serialize = {
 	note: string | null,
 	occurred_at: string,
 	source: string,
+	to_asset: string | null,
+	to_quantity: string | null,
 };
 
 export type EventDto = EventDto_Serialize | EventDto_Deserialize;
@@ -610,6 +618,9 @@ export type EventDto_Deserialize = {
 	source?: string | null,
 	leaf_hash: string,
 	chain_hash: string,
+	to_asset?: string | null,
+	to_quantity?: string | null,
+	hash_version: number,
 };
 
 export type EventDto_Serialize = {
@@ -629,6 +640,9 @@ export type EventDto_Serialize = {
 	source: string | null,
 	leaf_hash: string,
 	chain_hash: string,
+	to_asset: string | null,
+	to_quantity: string | null,
+	hash_version: number,
 };
 
 export type EventFilterInput = EventFilterInput_Serialize | EventFilterInput_Deserialize;
@@ -1140,6 +1154,8 @@ export type ProposalItemDto_Deserialize = {
 	warnings: ProposalWarningDto_Deserialize[],
 	resulting_seq?: number | null,
 	updated_at: string,
+	to_asset?: string | null,
+	to_quantity?: string | null,
 };
 
 export type ProposalItemDto_Serialize = {
@@ -1158,6 +1174,8 @@ export type ProposalItemDto_Serialize = {
 	warnings: ProposalWarningDto_Serialize[],
 	resulting_seq: number | null,
 	updated_at: string,
+	to_asset: string | null,
+	to_quantity: string | null,
 };
 
 export type ProposalItemErrorDto = ProposalItemErrorDto_Serialize | ProposalItemErrorDto_Deserialize;
@@ -1258,7 +1276,7 @@ export type RefreshOutcomeDto_Deserialize = { status: "stored"; source: string; 
 
 export type RefreshOutcomeDto_Serialize = { status: "stored"; source: string; requested_from: string; requested_to: string; inserted: number } | { status: "up_to_date" } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] } | { status: "jump_needs_confirmation"; hour: string; previous_close: string; candidate_close: string; inserted: number } | { status: "failed"; failure: PriceFailureDto; http_status: number | null; retryable: boolean };
 
-export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format";
+export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format" | "swap_fee_not_below_amount" | "swap_cash_asset" | "swap_same_asset" | "swap_price_not_allowed";
 
 export type ReturnAttributionDto = ReturnAttributionDto_Serialize | ReturnAttributionDto_Deserialize;
 
@@ -1456,6 +1474,8 @@ export type SummaryDto_Serialize = {
 	head_chain_hash: string | null,
 };
 
+export type SwapRoleDto = "outgoing" | "incoming";
+
 export type ToolSourceDto = ToolSourceDto_Serialize | ToolSourceDto_Deserialize;
 
 export type ToolSourceDto_Deserialize = {
@@ -1485,6 +1505,8 @@ export type UpdateProposalDraftInput_Deserialize = {
 	note?: string | null,
 	reverses_seq?: number | null,
 	occurred_at: string,
+	to_asset?: string | null,
+	to_quantity?: string | null,
 };
 
 export type UpdateProposalDraftInput_Serialize = {
@@ -1498,6 +1520,8 @@ export type UpdateProposalDraftInput_Serialize = {
 	note: string | null,
 	reverses_seq: number | null,
 	occurred_at: string,
+	to_asset: string | null,
+	to_quantity: string | null,
 };
 
 export type ValuationDto = ValuationDto_Serialize | ValuationDto_Deserialize;

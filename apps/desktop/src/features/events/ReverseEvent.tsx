@@ -16,7 +16,9 @@ import {
   inputClass,
   useFieldErrors,
 } from "@/components/events/form-fields";
+import { EventTypeBadge } from "@/components/events/EventTypeBadge";
 import { PreviewPanel } from "@/components/events/PreviewPanel";
+import { SwapPair } from "@/components/events/SwapLegs";
 import type { EventSource, PreviewDto } from "@/components/events/record-types";
 import type { EventDto } from "./types";
 
@@ -57,6 +59,11 @@ export function ReverseEvent({
     <ReverseEventDialog
       key={event.seq}
       seq={event.seq}
+      swap={
+        event.event_type === "SWAP"
+          ? { from: event.asset, to: event.to_asset }
+          : null
+      }
       blocked={blocked}
       {...handlers}
     />
@@ -65,10 +72,15 @@ export function ReverseEvent({
 
 function ReverseEventDialog({
   seq,
+  swap,
   blocked,
   onPreview,
   onReverse,
-}: { seq: number; blocked: boolean } & ReverseHandlers) {
+}: {
+  seq: number;
+  swap: { from: string | null; to: string | null } | null;
+  blocked: boolean;
+} & ReverseHandlers) {
   const { t } = useTranslation();
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -196,6 +208,12 @@ function ReverseEventDialog({
         <p className="mt-2 text-muted-foreground">
           {t("events.reverse.intro", { seq })}
         </p>
+        {swap === null ? null : (
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <EventTypeBadge type="SWAP" />
+            <SwapPair from={swap.from} to={swap.to} />
+          </p>
+        )}
         <form
           key={generation}
           aria-labelledby={titleId}

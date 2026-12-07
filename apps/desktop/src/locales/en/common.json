@@ -383,6 +383,7 @@
     "types": {
       "BUY": "Buy",
       "SELL": "Sell",
+      "SWAP": "Swap",
       "DEPOSIT": "Deposit",
       "WITHDRAW": "Withdraw",
       "LOSS": "Loss",
@@ -419,7 +420,11 @@
       "status": "Status",
       "reversedBy": "Reversed by #{{seq}}",
       "reverses": "Reverses #{{seq}}",
-      "empty": "No events match the filter."
+      "empty": "No events match the filter.",
+      "swapTo": "to",
+      "swapOutLeg": "out",
+      "swapInLeg": "in",
+      "priceNotApplicable": "not applicable to a swap"
     },
     "detail": {
       "heading": "Event #{{seq}}",
@@ -437,6 +442,10 @@
       "note": "Note",
       "reverses": "Reverses",
       "reversedBy": "Reversed by",
+      "from": "From",
+      "to": "To",
+      "marketValue": "Market value (USD)",
+      "hashVersion": "Hash version",
       "leafHash": "Leaf hash",
       "chainHash": "Chain hash",
       "copyLeaf": "Copy leaf hash",
@@ -469,6 +478,22 @@
       "fee": "Fee (USD)",
       "feeHint": "A number of 0 or more with a dot as the decimal separator, up to 8 decimals.",
       "feeError": "Enter a fee of 0 or more, using a dot, with up to 8 decimals.",
+      "swapOut": "Out (given)",
+      "swapIn": "In (received)",
+      "fromAsset": "From asset",
+      "fromAssetHint": "The coin you give up. Not USDT.",
+      "toAsset": "To asset",
+      "toAssetHint": "The coin you receive. Not USDT and not the same as the from asset.",
+      "swapAssetError": "Enter a coin symbol other than USDT.",
+      "quantityOut": "Amount out",
+      "quantityOutHint": "Amount of the from coin given up, up to 18 decimals.",
+      "quantityIn": "Amount in",
+      "quantityInHint": "Amount of the to coin received after exchange deductions, up to 18 decimals.",
+      "marketValue": "Market value (USD)",
+      "marketValueHint": "Fair value of the whole swap when it happened. Usually shown in the exchange's Convert history; otherwise use the market price at that time.",
+      "swapFeeHint": "Taken from the swap proceeds and must be lower than the market value. USDT cash does not change.",
+      "swapCashError": "USDT is cash. To trade into or out of USDT, use Buy or Sell.",
+      "swapSameAssetError": "The to asset must differ from the from asset.",
       "note": "Note",
       "noteHint": "Optional, up to 500 characters.",
       "noteRequiredHint": "Required for this type, up to 500 characters.",
@@ -502,7 +527,8 @@
       "eventCount": "Events",
       "positionQuantity": "{{asset}} quantity",
       "positionCost": "{{asset}} cost basis",
-      "change": "Change"
+      "change": "Change",
+      "swapNoCash": "A swap changes neither USDT cash nor capital."
     },
     "reverse": {
       "open": "Reverse this event",
@@ -528,6 +554,10 @@
       "amount_overflow": "A value exceeds the supported decimal range.",
       "sequence_gap": "The ledger order changed. Reload, then try again.",
       "invalid_format": "The input format is not valid. Check the numbers and the date.",
+      "swap_fee_not_below_amount": "The fee must be lower than the swap's market value.",
+      "swap_cash_asset": "USDT is cash. To trade into or out of USDT, use Buy or Sell.",
+      "swap_same_asset": "The to asset must differ from the from asset.",
+      "swap_price_not_allowed": "A swap has no per-coin price. Enter the USD market value only.",
       "reversalBreaks": "Reversing this event makes event #{{seq}} invalid:"
     }
   },
@@ -935,6 +965,8 @@
       "averageCost": "Average cost",
       "buy": "Buy",
       "sell": "Sell",
+      "swapIn": "Swap in",
+      "swapOut": "Swap out",
       "time": "Time",
       "empty": "No stored prices for this period yet.",
       "summary": "{{count}} closes from {{from}} to {{to}}, latest {{close}}.",
@@ -949,7 +981,9 @@
       "averageAfter": "Average cost after",
       "heldAfter": "Held after",
       "empty": "No trades for this asset.",
-      "allEvents": "All {{asset}} events"
+      "allEvents": "All {{asset}} events",
+      "swapOut": "Swap out → {{asset}}",
+      "swapIn": "Swap in ← {{asset}}"
     }
   },
   "news": {

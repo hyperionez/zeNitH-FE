@@ -25,10 +25,12 @@ function MarkerShape({
   cx,
   cy,
   direction,
+  hollow = false,
 }: {
   cx?: number;
   cy?: number;
   direction: "increase" | "decrease";
+  hollow?: boolean;
 }) {
   if (cx === undefined || cy === undefined) {
     return null;
@@ -42,26 +44,52 @@ function MarkerShape({
   ]
     .map((point) => point.join(","))
     .join(" ");
-  return (
+  const color = direction === "increase" ? increaseColor : decreaseColor;
+  return hollow ? (
     <polygon
       points={points}
-      fill={direction === "increase" ? increaseColor : decreaseColor}
+      fill="var(--background)"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+  ) : (
+    <polygon
+      points={points}
+      fill={color}
       stroke="var(--background)"
       strokeWidth={1}
     />
   );
 }
 
+const markerGlyphs = {
+  buy: { direction: "increase", hollow: false },
+  sell: { direction: "decrease", hollow: false },
+  swapIn: { direction: "increase", hollow: true },
+  swapOut: { direction: "decrease", hollow: true },
+} as const;
+
+function isMarkerGlyph(kind: string): kind is keyof typeof markerGlyphs {
+  return Object.hasOwn(markerGlyphs, kind);
+}
+
 const tickCount = 7;
 
 function LegendGlyph({ kind }: { kind: string }) {
-  if (kind === "buy" || kind === "sell") {
+  if (isMarkerGlyph(kind)) {
+    const glyph = markerGlyphs[kind];
     return (
-      <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+      <svg
+        aria-hidden="true"
+        viewBox={glyph.hollow ? "-1.5 -1.5 15 15" : "0 0 12 12"}
+        className="size-3 shrink-0 overflow-visible"
+      >
         <MarkerShape
           cx={6}
           cy={6}
-          direction={kind === "buy" ? "increase" : "decrease"}
+          direction={glyph.direction}
+          hollow={glyph.hollow}
         />
       </svg>
     );
@@ -111,6 +139,12 @@ export function AssetPriceChart({
           { key: "average", label: t("assets.chart.averageCost") },
           { key: "buy", label: t("assets.chart.buy") },
           { key: "sell", label: t("assets.chart.sell") },
+          ...(markers.some((marker) => marker.swap)
+            ? [
+                { key: "swapIn", label: t("assets.chart.swapIn") },
+                { key: "swapOut", label: t("assets.chart.swapOut") },
+              ]
+            : []),
         ]),
   ];
   const start = Date.parse(chart.start);
@@ -218,18 +252,20 @@ export function AssetPriceChart({
             dataKey="close"
             name={t("assets.chart.trades", { count: markers.length })}
             isAnimationActive={false}
-            shape={(props: { cx?: number; cy?: number; payload?: unknown }) => (
-              <MarkerShape
-                cx={props.cx}
-                cy={props.cy}
-                direction={
-                  (props.payload as { direction?: string } | undefined)
-                    ?.direction === "decrease"
-                    ? "decrease"
-                    : "increase"
-                }
-              />
-            )}
+            shape={(props: { cx?: number; cy?: number; payload?: unknown }) => {
+              const payload = props.payload as
+                { direction?: string; swap?: boolean } | undefined;
+              return (
+                <MarkerShape
+                  cx={props.cx}
+                  cy={props.cy}
+                  direction={
+                    payload?.direction === "decrease" ? "decrease" : "increase"
+                  }
+                  hollow={payload?.swap === true}
+                />
+              );
+            }}
           />
         )}
       </ComposedChart>

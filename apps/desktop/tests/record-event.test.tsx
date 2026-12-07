@@ -10,7 +10,11 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import i18next, { type TFunction } from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setAmountsHidden } from "@/app/privacy";
-import { ledgerErrorMessage } from "@/components/events/draft";
+import {
+  fieldsOf,
+  ledgerErrorMessage,
+  readDraft,
+} from "@/components/events/draft";
 import { PreviewPanel } from "@/components/events/PreviewPanel";
 import { previewDelay } from "@/components/events/RecordEventForm";
 import { RecordEventDialog } from "@/components/events/RecordEventDialog";
@@ -193,6 +197,7 @@ describe("RecordEventForm", () => {
     expect(options.map((option) => option.getAttribute("value"))).toEqual([
       "BUY",
       "SELL",
+      "SWAP",
       "DEPOSIT",
       "WITHDRAW",
       "LOSS",
@@ -1114,6 +1119,9 @@ function makeEvent(overrides: Partial<EventDto> = {}): EventDto {
     reversed_by: null,
     leaf_hash: "aa".repeat(32),
     chain_hash: "bb".repeat(32),
+    to_asset: null,
+    to_quantity: null,
+    hash_version: 1,
     ...overrides,
   };
 }
@@ -1483,5 +1491,256 @@ describe("PreviewPanel", () => {
     const masked = `••••${i18next.t("privacy.hidden")}`;
     expect(cells("Cash")).toEqual([masked, masked, masked]);
     expect(cells("Events")).toEqual(["4", "5", ""]);
+  });
+});
+
+describe("RecordEventForm swap", () => {
+  it("shows the six swap fields, hides price and computed amount, and never calls tradeAmount", async () => {
+    const { user, onTradeAmount, onPreview } = setup();
+    await chooseType(user, "SWAP");
+
+    expect(field(/^Aset asal/)).toBeInTheDocument();
+    expect(field(/^Jumlah keluar/)).toBeInTheDocument();
+    expect(field(/^Aset tujuan/)).toBeInTheDocument();
+    expect(field(/^Jumlah masuk/)).toBeInTheDocument();
+    expect(field(/^Nilai pasar \(USD\)/)).toBeInTheDocument();
+    expect(field(/^Biaya \(USD\)/)).toHaveValue("0");
+    expect(screen.queryByLabelText(/^Harga/)).toBeNull();
+    expect(screen.queryByRole("status", { name: /^Jumlah/ })).toBeNull();
+
+    fireEvent.change(field(/^Waktu terjadi/), {
+      target: { value: "2026-03-15T12:30" },
+    });
+    await user.type(field(/^Aset asal/), "eth");
+    await user.type(field(/^Jumlah keluar/), "1.25");
+    await user.type(field(/^Aset tujuan/), "btc");
+    await user.type(field(/^Jumlah masuk/), "0.01996");
+    await user.type(field(/^Nilai pasar \(USD\)/), "1200.5");
+    await user.clear(field(/^Biaya \(USD\)/));
+    await user.type(field(/^Biaya \(USD\)/), "2.4");
+
+    await waitFor(() => {
+      expect(onPreview).toHaveBeenLastCalledWith({
+        event_type: "SWAP",
+        asset: "ETH",
+        quantity: "1.25",
+        price_usd: null,
+        amount_usd: "1200.5",
+        fee_usd: "2.4",
+        note: null,
+        occurred_at: new Date(2026, 2, 15, 12, 30).toISOString(),
+        source: "manual",
+        to_asset: "BTC",
+        to_quantity: "0.01996",
+      });
+    });
+    expect(onTradeAmount).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText("Swap tidak mengubah kas USDT maupun modal."),
+    ).toBeInTheDocument();
+  });
+
+  it("readDraft returns swap legs with null price and omits swap keys for other types", () => {
+    expect(fieldsOf("SWAP")).toEqual({
+      position: false,
+      fee: true,
+      noteRequired: false,
+      swap: true,
+    });
+
+    const swapForm = document.createElement("form");
+    for (const [name, value] of [
+      ["event_type", "SWAP"],
+      ["occurred_at", "2026-03-15T12:30"],
+      ["asset", " eth "],
+      ["quantity", "1.5"],
+      ["to_asset", " btc "],
+      ["to_quantity", "0.02"],
+      ["amount_usd", "1200"],
+      ["fee_usd", "2.4"],
+      ["source", "manual"],
+    ]) {
+      const input = document.createElement("input");
+      input.name = name;
+      input.value = value;
+      swapForm.appendChild(input);
+    }
+    expect(readDraft(swapForm)).toEqual({
+      event_type: "SWAP",
+      asset: "ETH",
+      quantity: "1.5",
+      price_usd: null,
+      amount_usd: "1200",
+      fee_usd: "2.4",
+      note: null,
+      occurred_at: new Date(2026, 2, 15, 12, 30).toISOString(),
+      source: "manual",
+      to_asset: "BTC",
+      to_quantity: "0.02",
+    });
+
+    const buyForm = document.createElement("form");
+    for (const [name, value] of [
+      ["event_type", "BUY"],
+      ["occurred_at", "2026-03-15T12:30"],
+      ["asset", "eth"],
+      ["quantity", "1"],
+      ["price_usd", "1000"],
+      ["fee_usd", "0"],
+      ["source", "manual"],
+    ]) {
+      const input = document.createElement("input");
+      input.name = name;
+      input.value = value;
+      buyForm.appendChild(input);
+    }
+    const buy = readDraft(buyForm);
+    expect(buy.to_asset).toBeUndefined();
+    expect(buy.to_quantity).toBeUndefined();
+  });
+
+  it("validates USDT and same-asset rules only after blur and clears them when fixed", async () => {
+    const { user } = setup();
+    await chooseType(user, "SWAP");
+
+    const fromAsset = field(/^Aset asal/);
+    const toAsset = field(/^Aset tujuan/);
+
+    await user.type(fromAsset, "usdt");
+    expect(fromAsset).toHaveAttribute("aria-invalid", "false");
+
+    await user.tab();
+    expect(fromAsset).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText(
+        "USDT adalah kas. Untuk menukar ke atau dari USDT, pakai Beli atau Jual.",
+      ),
+    ).toBeVisible();
+
+    await user.clear(fromAsset);
+    await user.type(fromAsset, "ETH");
+    expect(fromAsset).toHaveAttribute("aria-invalid", "false");
+
+    await user.type(toAsset, "eth");
+    expect(toAsset).toHaveAttribute("aria-invalid", "false");
+
+    await user.tab();
+    expect(toAsset).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText("Aset tujuan harus berbeda dari aset asal."),
+    ).toBeVisible();
+
+    await user.clear(fromAsset);
+    await user.type(fromAsset, "SOL");
+    expect(toAsset).toHaveAttribute("aria-invalid", "false");
+
+    await user.clear(toAsset);
+    await user.type(toAsset, "USDT");
+    expect(toAsset).toHaveAttribute("aria-invalid", "false");
+    await user.tab();
+    expect(toAsset).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("maps every swap rejection reason and marks fee invalid on swap_fee_not_below_amount", async () => {
+    const t: TFunction = i18next.t.bind(i18next);
+    const reasons = [
+      [
+        "swap_fee_not_below_amount",
+        "Fee harus lebih kecil dari nilai pasar swap.",
+      ],
+      [
+        "swap_cash_asset",
+        "USDT adalah kas. Untuk menukar ke atau dari USDT, pakai Beli atau Jual.",
+      ],
+      ["swap_same_asset", "Aset tujuan harus berbeda dari aset asal."],
+      [
+        "swap_price_not_allowed",
+        "Swap tidak memakai harga per koin. Isi nilai pasar USD saja.",
+      ],
+    ] as const;
+
+    for (const [reason, expected] of reasons) {
+      expect(
+        ledgerErrorMessage(t, { kind: "rejected", reason }, "record"),
+      ).toBe(expected);
+    }
+
+    const onPreview = vi.fn(() =>
+      Promise.reject(
+        Object.assign(new Error("rejected"), {
+          kind: "rejected",
+          reason: "swap_fee_not_below_amount",
+        }),
+      ),
+    );
+    const { user } = setup({ onPreview });
+    await chooseType(user, "SWAP");
+    await user.type(field(/^Aset asal/), "ETH");
+    await user.type(field(/^Jumlah keluar/), "1");
+    await user.type(field(/^Aset tujuan/), "BTC");
+    await user.type(field(/^Jumlah masuk/), "0.02");
+    await user.type(field(/^Nilai pasar \(USD\)/), "100");
+    await user.clear(field(/^Biaya \(USD\)/));
+    await user.type(field(/^Biaya \(USD\)/), "100");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Fee harus lebih kecil dari nilai pasar swap.",
+    );
+    expect(field(/^Biaya \(USD\)/)).toHaveAttribute("aria-invalid", "true");
+
+    await user.clear(field(/^Biaya \(USD\)/));
+    await user.type(field(/^Biaya \(USD\)/), "1");
+    expect(field(/^Biaya \(USD\)/)).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("shows the swap pair in ReverseEvent dialog for a swap event", async () => {
+    const swapEvent: EventDto = {
+      seq: 9,
+      event_id: null,
+      event_type: "SWAP",
+      occurred_at: "2026-03-15T12:00:00Z",
+      recorded_at: "2026-03-15T12:00:01Z",
+      asset: "ETH",
+      quantity: "1",
+      price_usd: null,
+      amount_usd: "1200",
+      fee_usd: "2",
+      source: "manual",
+      note: null,
+      reverses_seq: null,
+      reversed_by: null,
+      leaf_hash: "aa".repeat(32),
+      chain_hash: "bb".repeat(32),
+      to_asset: "BTC",
+      to_quantity: "0.02",
+      hash_version: 2,
+    };
+    const user = userEvent.setup();
+    render(
+      <ReverseEvent
+        event={swapEvent}
+        onPreview={vi.fn(() => Promise.resolve(preview))}
+        onReverse={vi.fn(() => Promise.resolve())}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Balik event ini" }));
+    const dialog = screen.getByRole("dialog", { name: "Balik event #9" });
+    expect(within(dialog).getByText("Swap")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/ETH.*BTC/);
+  });
+
+  it("carries asset, quantity and fee across BUY and SWAP switches without spurious empty preview", async () => {
+    const { user, onPreview } = setup();
+    await previewBuy(user);
+    const callsBeforeSwitch = onPreview.mock.calls.length;
+
+    await chooseType(user, "SWAP");
+    expect(field(/^Aset asal/)).toHaveValue("AAA");
+    expect(field(/^Jumlah keluar/)).toHaveValue(quantity);
+    expect(field(/^Biaya \(USD\)/)).toHaveValue("0.1");
+
+    await settled();
+    expect(onPreview.mock.calls.length).toBe(callsBeforeSwitch);
   });
 });

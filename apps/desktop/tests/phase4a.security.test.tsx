@@ -101,6 +101,8 @@ const pendingBatch: ProposalBatchDto = {
         },
       ],
       resulting_seq: null,
+      to_asset: null,
+      to_quantity: null,
       updated_at: "2026-03-15T12:00:00Z",
     },
   ],

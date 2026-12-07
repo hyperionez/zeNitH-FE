@@ -136,6 +136,11 @@ pub fn draft_input(
             .filter(|warning| warning.code != ProposalWarningCode::AmountRecomputed)
             .cloned()
             .collect(),
+        to_asset: input
+            .to_asset
+            .map(|asset| asset.trim().to_owned())
+            .filter(|asset| !asset.is_empty()),
+        to_quantity: optional_decimal("to_quantity", input.to_quantity)?,
     })
 }
 

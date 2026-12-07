@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EventDetail } from "@/features/events/EventDetail";
 import { EventsTable } from "@/features/events/EventsTable";
 import { EventTypeBadge } from "@/components/events/EventTypeBadge";
 import { Pagination } from "@/components/events/Pagination";
@@ -39,6 +40,9 @@ function makeEvent(overrides: Partial<EventDto>): EventDto {
     reversed_by: null,
     leaf_hash: "aa".repeat(32),
     chain_hash: "bb".repeat(32),
+    to_asset: null,
+    to_quantity: null,
+    hash_version: 1,
     ...overrides,
   };
 }
@@ -374,5 +378,107 @@ describe("EventsTable", () => {
     expect(
       screen.getByRole("link", { name: "#1" }).closest("tr"),
     ).not.toHaveAttribute("data-highlight");
+  });
+
+  it("renders swap legs, sr labels, price dash and strikes reversed swap rows", async () => {
+    renderWithRouter(
+      <EventsTable
+        events={[
+          makeEvent({
+            seq: 10,
+            event_type: "SWAP",
+            asset: "ETH",
+            quantity: "1.5",
+            price_usd: null,
+            amount_usd: "1200",
+            fee_usd: "2.4",
+            to_asset: "BTC",
+            to_quantity: "0.02",
+            hash_version: 2,
+          }),
+          makeEvent({
+            seq: 11,
+            event_type: "SWAP",
+            asset: "SOL",
+            quantity: "10",
+            price_usd: null,
+            amount_usd: "500",
+            fee_usd: "1",
+            to_asset: "ADA",
+            to_quantity: "400",
+            reversed_by: 12,
+            hash_version: 2,
+          }),
+        ]}
+      />,
+    );
+
+    const activeRow = (
+      await screen.findByRole("link", { name: "#10" })
+    ).closest("tr") as HTMLElement;
+    expect(within(activeRow).getByText("Swap")).toBeInTheDocument();
+    expect(activeRow).toHaveTextContent("ETH");
+    expect(activeRow).toHaveTextContent("BTC");
+    expect(within(activeRow).getByText("ke")).toHaveClass("sr-only");
+    expect(within(activeRow).getByText("keluar")).toHaveClass("sr-only");
+    expect(within(activeRow).getByText("masuk")).toHaveClass("sr-only");
+    expect(within(activeRow).getByText("tidak berlaku untuk swap")).toHaveClass(
+      "sr-only",
+    );
+    expect(activeRow.querySelector(".line-through")).toBeNull();
+
+    const reversedRow = screen
+      .getByRole("link", { name: "#11" })
+      .closest("tr") as HTMLElement;
+    expect(reversedRow).toHaveAttribute("data-reversed", "true");
+    expect(within(reversedRow).getByText("Swap").closest("td")).toHaveClass(
+      "line-through",
+    );
+    for (const cell of within(reversedRow).getAllByText(/SOL/)) {
+      expect(cell.closest("td")).toHaveClass("line-through");
+    }
+  });
+});
+
+describe("EventDetail", () => {
+  it("renders swap legs, market value and hash version without a price row", async () => {
+    renderWithRouter(
+      <EventDetail
+        event={makeEvent({
+          seq: 15,
+          event_type: "SWAP",
+          asset: "ETH",
+          quantity: "1.5",
+          price_usd: null,
+          amount_usd: "1200",
+          fee_usd: "2.4",
+          to_asset: "BTC",
+          to_quantity: "0.02",
+          hash_version: 2,
+        })}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Event #15" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Dari")).toBeInTheDocument();
+    expect(screen.getByText("Ke")).toBeInTheDocument();
+    expect(screen.getByText("Nilai pasar (USD)")).toBeInTheDocument();
+    expect(screen.queryByText("Harga (USD)")).toBeNull();
+    expect(screen.getByText("Versi hash")).toBeInTheDocument();
+    expect(screen.getByText("v2")).toBeInTheDocument();
+  });
+
+  it("renders hash version v1 for legacy non-swap events", async () => {
+    renderWithRouter(
+      <EventDetail event={makeEvent({ seq: 3, hash_version: 1 })} />,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Event #3" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Versi hash")).toBeInTheDocument();
+    expect(screen.getByText("v1")).toBeInTheDocument();
   });
 });

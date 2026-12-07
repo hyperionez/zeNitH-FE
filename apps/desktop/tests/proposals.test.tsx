@@ -9,6 +9,7 @@ import type {
   ProposalBatchPreviewDto,
   ProposalItemDto,
 } from "@/features/proposals/api";
+import { assetSummary } from "@/features/proposals/labels";
 import { formatUsd } from "@/lib/format";
 import { commands } from "./commands";
 import "./dialog";
@@ -42,6 +43,8 @@ function makeItem(overrides: Partial<ProposalItemDto>): ProposalItemDto {
     occurred_at: "2026-03-15T12:00:00Z",
     warnings: [],
     resulting_seq: null,
+    to_asset: null,
+    to_quantity: null,
     updated_at: "2026-03-15T12:00:00Z",
     ...overrides,
   };
@@ -733,6 +736,181 @@ describe("edit a draft", () => {
       expect(
         within(dialog).getByRole("textbox", { name: /Kuantitas/ }),
       ).toHaveValue("2");
+    },
+  );
+
+  it(
+    "renders swap drafts in DraftTable, includes to_asset in assetSummary and edits swap amount_usd without tradeAmount",
+    slow,
+    async () => {
+      const swapItem = makeItem({
+        id: "0b5f3c1e-0000-4000-8000-0000000000s1",
+        batch_ord: 0,
+        event_type: "SWAP",
+        asset: "ETH",
+        quantity: "1.5",
+        price_usd: null,
+        amount_usd: "1200",
+        fee_usd: "2.4",
+        to_asset: "BTC",
+        to_quantity: "0.02",
+      });
+      const swapBatch: ProposalBatchDto = {
+        ...csvBatch,
+        item_count: 1,
+        warning_count: 0,
+        items: [swapItem],
+      };
+      commands.getProposalBatch.mockResolvedValue(swapBatch);
+      commands.updateProposalDraft.mockResolvedValue({
+        ...swapItem,
+        amount_usd: "1300",
+      });
+
+      expect(
+        assetSummary(i18next.t.bind(i18next), [
+          swapItem,
+          makeItem({ asset: "SOL", to_asset: "ADA" }),
+        ]),
+      ).toBe("ETH, BTC, SOL +1");
+
+      const { user } = await openBatch();
+      const table = screen.getByRole("table", {
+        name: "Draft dalam batch ini",
+      });
+      expect(within(table).getByText("Swap")).toBeInTheDocument();
+      expect(table).toHaveTextContent("ETH");
+      expect(table).toHaveTextContent("BTC");
+      expect(within(table).getByText("tidak berlaku untuk swap")).toHaveClass(
+        "sr-only",
+      );
+
+      await user.click(screen.getByRole("button", { name: "Ubah draft 1" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Ubah draft 1",
+      });
+      const marketValue = within(dialog).getByRole("textbox", {
+        name: /Nilai pasar \(USD\)/,
+      });
+      expect(marketValue).toHaveValue("1200");
+      expect(
+        within(dialog).queryByRole("status", { name: "Jumlah (USD)" }),
+      ).toBeNull();
+
+      await user.clear(marketValue);
+      await user.type(marketValue, "1300");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Simpan draft" }),
+      );
+
+      expect(commands.tradeAmount).not.toHaveBeenCalled();
+      expect(commands.updateProposalDraft).toHaveBeenCalledWith({
+        id: swapItem.id,
+        event_type: "SWAP",
+        asset: "ETH",
+        quantity: "1.5",
+        price_usd: null,
+        amount_usd: "1300",
+        fee_usd: "2.4",
+        note: null,
+        reverses_seq: null,
+        occurred_at: "2026-03-15T12:00:00.000Z",
+        to_asset: "BTC",
+        to_quantity: "0.02",
+      });
+    },
+  );
+
+  it(
+    "switches between SWAP and BUY in EditDraftDialog and flags fee on swap_fee_not_below_amount",
+    slow,
+    async () => {
+      commands.updateProposalDraft.mockRejectedValue({
+        kind: "rejected",
+        reason: "swap_fee_not_below_amount",
+        message: "rejected",
+      });
+      const { user } = await openBatch();
+
+      await user.click(screen.getByRole("button", { name: "Ubah draft 1" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Ubah draft 1",
+      });
+      const select = within(dialog).getByRole("combobox", {
+        name: "Jenis event",
+      });
+
+      expect(
+        within(dialog).queryByRole("textbox", { name: /Aset tujuan/ }),
+      ).toBeNull();
+
+      await user.selectOptions(select, "SWAP");
+      expect(
+        within(dialog).getByRole("textbox", { name: /Aset tujuan/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("textbox", { name: /Jumlah masuk/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("textbox", { name: /Nilai pasar \(USD\)/ }),
+      ).toBeInTheDocument();
+
+      await user.type(
+        within(dialog).getByRole("textbox", { name: /Aset tujuan/ }),
+        "BTC",
+      );
+      await user.type(
+        within(dialog).getByRole("textbox", { name: /Jumlah masuk/ }),
+        "0.02",
+      );
+      const fee = within(dialog).getByRole("textbox", {
+        name: /Biaya \(USD\)/,
+      });
+      await user.clear(fee);
+      await user.type(fee, "20");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Simpan draft" }),
+      );
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Fee harus lebih kecil dari nilai pasar swap.",
+      );
+      expect(fee).toHaveAttribute("aria-invalid", "true");
+
+      await user.selectOptions(select, "BUY");
+      expect(
+        within(dialog).queryByRole("textbox", { name: /Aset tujuan/ }),
+      ).toBeNull();
+      expect(
+        within(dialog).getByRole("textbox", { name: /Harga \(USD\)/ }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it(
+    "cancels a pending tradeAmount timer when switching from BUY to SWAP",
+    slow,
+    async () => {
+      const { user } = await openBatch();
+
+      await user.click(screen.getByRole("button", { name: "Ubah draft 1" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Ubah draft 1",
+      });
+      const quantity = within(dialog).getByRole("textbox", {
+        name: /Kuantitas/,
+      });
+      await user.clear(quantity);
+      await user.type(quantity, "3");
+      await user.selectOptions(
+        within(dialog).getByRole("combobox", { name: "Jenis event" }),
+        "SWAP",
+      );
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
+      expect(commands.tradeAmount).not.toHaveBeenCalled();
     },
   );
 });

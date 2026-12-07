@@ -29,6 +29,8 @@ pub struct EventDraftInput {
     pub note: Option<String>,
     pub occurred_at: String,
     pub source: String,
+    pub to_asset: Option<String>,
+    pub to_quantity: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -95,6 +97,9 @@ pub struct EventDto {
     pub source: Option<String>,
     pub leaf_hash: String,
     pub chain_hash: String,
+    pub to_asset: Option<String>,
+    pub to_quantity: Option<String>,
+    pub hash_version: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -208,6 +213,9 @@ pub fn event_dto(view: EventView) -> EventDto {
         source: event.source,
         leaf_hash: hash_hex(&stored.leaf_hash),
         chain_hash: hash_hex(&stored.chain_hash),
+        to_asset: event.to_asset,
+        to_quantity: event.to_quantity.map(decimal_text),
+        hash_version: stored.hash_version,
     }
 }
 
@@ -254,13 +262,18 @@ pub fn summary_delta(
         let quantity = difference(quantity_after, quantity_before)?;
         let cost = difference(cost_after, cost_before)?;
         if !quantity.is_zero() || !cost.is_zero() {
-            positions.push(PositionDeltaDto {
-                asset: asset.to_owned(),
-                quantity: decimal_text(quantity),
-                cost: decimal_text(cost),
-            });
+            positions.push((quantity, asset, cost));
         }
     }
+    positions.sort_by_key(|(quantity, _, _)| *quantity >= Decimal::ZERO);
+    let positions = positions
+        .into_iter()
+        .map(|(quantity, asset, cost)| PositionDeltaDto {
+            asset: asset.to_owned(),
+            quantity: decimal_text(quantity),
+            cost: decimal_text(cost),
+        })
+        .collect();
     Ok(SummaryDeltaDto {
         cash: decimal_text(difference(after.cash, before.cash)?),
         capital: decimal_text(difference(after.capital, before.capital)?),
@@ -390,6 +403,8 @@ pub fn event_draft(input: EventDraftInput, now: DateTime<Utc>) -> Result<EventDr
         reverses_seq: None,
         occurred_at: parse_occurred_at(input.occurred_at, now)?,
         source: parse_source(input.source)?,
+        to_asset: asset_symbol(input.to_asset)?,
+        to_quantity: parse_optional_decimal("to_quantity", input.to_quantity)?,
     })
 }
 

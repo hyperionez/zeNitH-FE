@@ -53,6 +53,9 @@ function makeEvent(seq: number): EventDto {
     reversed_by: null,
     leaf_hash: "aa".repeat(32),
     chain_hash: "bb".repeat(32),
+    to_asset: null,
+    to_quantity: null,
+    hash_version: 1,
   };
 }
 

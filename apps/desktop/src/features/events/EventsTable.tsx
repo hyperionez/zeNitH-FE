@@ -5,6 +5,11 @@ import { Amount } from "@/components/Amount";
 import { TableRegion } from "@/components/TableRegion";
 import { formatDateTime } from "@/lib/format";
 import { EventTypeBadge } from "@/components/events/EventTypeBadge";
+import {
+  SwapNoPrice,
+  SwapPair,
+  SwapQuantities,
+} from "@/components/events/SwapLegs";
 import type { EventDto } from "./types";
 
 function EventStatus({ event }: { event: EventDto }) {
@@ -59,6 +64,7 @@ export function EventsTable({
         ) : (
           events.map((event) => {
             const struck = cn(event.reversed_by !== null && "line-through");
+            const swap = event.event_type === "SWAP";
             return (
               <tr
                 key={event.seq}
@@ -83,12 +89,31 @@ export function EventsTable({
                 <td className={struck}>
                   <EventTypeBadge type={event.event_type} />
                 </td>
-                <td className={struck}>{event.asset ?? "—"}</td>
-                <td className={cn("text-end", struck)}>
-                  <Amount value={event.quantity} kind="quantity" />
+                <td className={cn(swap && "[overflow-wrap:anywhere]", struck)}>
+                  {swap ? (
+                    <SwapPair from={event.asset} to={event.to_asset} />
+                  ) : (
+                    (event.asset ?? "—")
+                  )}
                 </td>
                 <td className={cn("text-end", struck)}>
-                  <Amount value={event.price_usd} kind="usd" />
+                  {swap ? (
+                    <SwapQuantities
+                      from={event.asset}
+                      quantity={event.quantity}
+                      to={event.to_asset}
+                      toQuantity={event.to_quantity}
+                    />
+                  ) : (
+                    <Amount value={event.quantity} kind="quantity" />
+                  )}
+                </td>
+                <td className={cn("text-end", struck)}>
+                  {swap ? (
+                    <SwapNoPrice />
+                  ) : (
+                    <Amount value={event.price_usd} kind="usd" />
+                  )}
                 </td>
                 <td className={cn("text-end", struck)}>
                   <Amount value={event.amount_usd} kind="usd" />
