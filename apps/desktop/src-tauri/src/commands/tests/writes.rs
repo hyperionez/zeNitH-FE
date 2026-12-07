@@ -511,3 +511,146 @@ fn trade_amount_uses_the_ledger_rule_and_rejects_non_positive_input() {
         );
     }
 }
+
+fn swap_input(
+    from_asset: &str,
+    quantity: &str,
+    to_asset: &str,
+    to_quantity: &str,
+    amount_usd: &str,
+    fee_usd: &str,
+) -> EventDraftInput {
+    EventDraftInput {
+        event_type: "SWAP".into(),
+        asset: Some(from_asset.into()),
+        quantity: Some(quantity.into()),
+        price_usd: None,
+        amount_usd: amount_usd.into(),
+        fee_usd: fee_usd.into(),
+        note: None,
+        occurred_at: "2026-01-04T10:00:00Z".into(),
+        source: "manual".into(),
+        to_asset: Some(to_asset.into()),
+        to_quantity: Some(to_quantity.into()),
+    }
+}
+
+#[test]
+fn swap_preview_record_filter_and_reversal_preserve_legs_order_and_hash_v2() {
+    block_on(async {
+        let store = sample_store().await;
+        let swap = swap_input("ETH", "0.5", "ADA", "400", "700", "2.5");
+        let previewed = preview(&store, &FixedClock, swap.clone()).await.unwrap();
+        assert_eq!(previewed.delta.cash, "0");
+        assert_eq!(previewed.delta.capital, "0");
+        assert_eq!(previewed.delta.realized_pnl, "97.5");
+        assert_eq!(
+            previewed.delta.positions,
+            vec![
+                PositionDeltaDto {
+                    asset: "ETH".into(),
+                    quantity: "-0.5".into(),
+                    cost: "-600".into(),
+                },
+                PositionDeltaDto {
+                    asset: "ADA".into(),
+                    quantity: "400".into(),
+                    cost: "697.5".into(),
+                },
+            ]
+        );
+
+        let recorded = record_input(&store, swap).await.unwrap();
+        assert_eq!(recorded.seq, 4);
+        assert_eq!(recorded.event_type, "SWAP");
+        assert_eq!(recorded.asset.as_deref(), Some("ETH"));
+        assert_eq!(recorded.quantity.as_deref(), Some("0.5"));
+        assert_eq!(recorded.price_usd, None);
+        assert_eq!(recorded.to_asset.as_deref(), Some("ADA"));
+        assert_eq!(recorded.to_quantity.as_deref(), Some("400"));
+        assert_eq!(recorded.hash_version, 2);
+
+        let filtered = event_page(
+            &store,
+            EventFilterInput {
+                asset: Some("ada".into()),
+                ..Default::default()
+            },
+            1,
+            10,
+        )
+        .await
+        .unwrap();
+        assert_eq!(filtered.total, 1);
+        assert_eq!(filtered.items[0].seq, 4);
+
+        let rev_preview = reversal_preview(&store, &FixedClock, 4, "undo swap".into())
+            .await
+            .unwrap();
+        assert_eq!(rev_preview.delta.cash, "0");
+        assert_eq!(rev_preview.delta.realized_pnl, "-97.5");
+        assert_eq!(
+            rev_preview.delta.positions,
+            vec![
+                PositionDeltaDto {
+                    asset: "ADA".into(),
+                    quantity: "-400".into(),
+                    cost: "-697.5".into(),
+                },
+                PositionDeltaDto {
+                    asset: "ETH".into(),
+                    quantity: "0.5".into(),
+                    cost: "600".into(),
+                },
+            ]
+        );
+        let reversed = reverse_with(&store, 4, "manual").await.unwrap();
+        assert_eq!(reversed.reverses_seq, Some(4));
+        assert_eq!(reversed.hash_version, 2);
+    });
+}
+
+#[test]
+fn swap_rule_rejections_map_and_serialize_all_four_reasons() {
+    block_on(async {
+        let store = sample_store().await;
+        let cases = [
+            (
+                swap_input("ETH", "0.5", "BTC", "0.01", "500", "500"),
+                RejectionReason::SwapFeeNotBelowAmount,
+                "swap_fee_not_below_amount",
+            ),
+            (
+                swap_input("ETH", "0.5", "USDT", "500", "500", "1"),
+                RejectionReason::SwapCashAsset,
+                "swap_cash_asset",
+            ),
+            (
+                swap_input("ETH", "0.5", "ETH", "0.5", "500", "1"),
+                RejectionReason::SwapSameAsset,
+                "swap_same_asset",
+            ),
+            (
+                EventDraftInput {
+                    price_usd: Some("1000".into()),
+                    ..swap_input("ETH", "0.5", "BTC", "0.01", "500", "1")
+                },
+                RejectionReason::SwapPriceNotAllowed,
+                "swap_price_not_allowed",
+            ),
+        ];
+        for (draft, reason, expected_name) in cases {
+            assert_rejected(
+                preview(&store, &FixedClock, draft.clone()).await,
+                reason,
+                4,
+                4,
+            );
+            assert_rejected(record_input(&store, draft).await, reason, 4, 4);
+            let serialized =
+                serde_json::to_value(CommandError::rejected("x", reason, Some(4))).unwrap();
+            assert_eq!(serialized["reason"], expected_name);
+        }
+        assert_eq!(event_count(&store).await, 3);
+    });
+}
