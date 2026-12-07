@@ -100,3 +100,40 @@ fn page_request_accepts_supported_sizes_only() {
         );
     }
 }
+
+#[test]
+fn delta_places_outgoing_legs_before_incoming_and_zero_quantity_with_asset_tie_break() {
+    let before = ledger(
+        "0",
+        "1000",
+        "0",
+        vec![
+            holding("ETH", "2", "4000"),
+            holding("SOL", "10", "1500"),
+            holding("MID", "5", "500"),
+        ],
+    );
+    let after = ledger(
+        "0",
+        "1000",
+        "100",
+        vec![
+            holding("ADA", "100", "50"),
+            holding("BTC", "0.05", "3000"),
+            holding("ETH", "1", "2000"),
+            holding("MID", "5", "550"),
+            holding("SOL", "4", "600"),
+        ],
+    );
+    let delta = summary_delta(&before, &after).unwrap();
+    assert_eq!(
+        delta.positions,
+        vec![
+            moved("ETH", "-1", "-2000"),
+            moved("SOL", "-6", "-900"),
+            moved("ADA", "100", "50"),
+            moved("BTC", "0.05", "3000"),
+            moved("MID", "0", "50"),
+        ]
+    );
+}
