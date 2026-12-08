@@ -17,6 +17,10 @@ export type {
   CommandError_Serialize as LedgerCommandError,
   DemoStatusDto,
   EventDraftInput_Deserialize as EventDraftInput,
+  ExchangeCursorDto,
+  ExchangeErrorReason,
+  ExchangeKeyInfoDto_Serialize as ExchangeKeyInfoDto,
+  ExchangeStatusDto_Serialize as ExchangeStatusDto,
   HealthDto_Serialize as HealthDto,
   HealthStatus,
   HoldingDto_Serialize as HoldingDto,
@@ -27,6 +31,8 @@ export type {
   PreviewDto_Serialize as PreviewDto,
   QuickPromptIdDto,
   RejectionReason,
+  SyncProgressDto,
+  SyncStreamDto,
   ValuationDto_Serialize as ValuationDto,
 } from "@/bindings";
 
@@ -41,6 +47,7 @@ const ledgerQueryKeys = [
   ["allocation-backtest"],
   ["asset-chart"],
   ["proposals", "preview"],
+  ["reconcile"],
 ];
 
 export function invalidateLedger(queryClient: QueryClient) {
@@ -70,6 +77,29 @@ export const pendingProposalCountQueryOptions = queryOptions({
   refetchInterval: 30_000,
   refetchIntervalInBackground: false,
 });
+
+export const reconcileQueryKey = ["reconcile"] as const;
+
+export const reconcileOpenCountQueryOptions = queryOptions({
+  queryKey: [...reconcileQueryKey, "open-count"],
+  queryFn: () => commands.countOpenReconciliationFindings(),
+  refetchInterval: 30_000,
+  refetchIntervalInBackground: false,
+});
+
+export const exchangeStatusQueryOptions = queryOptions({
+  queryKey: ["exchange-status"],
+  queryFn: () => commands.getExchangeStatus(),
+});
+
+export function invalidateReconciliation(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: reconcileQueryKey }),
+    queryClient.invalidateQueries({
+      queryKey: exchangeStatusQueryOptions.queryKey,
+    }),
+  ]);
+}
 
 export const aiSettingsQueryOptions = queryOptions({
   queryKey: ["ai-settings"],

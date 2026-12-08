@@ -26,6 +26,7 @@ use crate::{
     market::MarketServices,
     news::NewsServices,
     proposals::ImportServices,
+    reconcile::ReconcileServices,
     settings::{self, ConnectionSettingsInput},
 };
 
@@ -122,6 +123,7 @@ pub struct AppState {
     pub(crate) backup: BackupServices,
     pub(crate) ai: AiServices,
     pub(crate) imports: ImportServices,
+    pub(crate) reconcile: ReconcileServices,
 }
 
 impl AppState {
@@ -136,6 +138,7 @@ impl AppState {
             backup: BackupServices::new(),
             ai: AiServices::new(),
             imports: ImportServices::new(),
+            reconcile: ReconcileServices::new(),
         }
     }
 

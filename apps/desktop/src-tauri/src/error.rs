@@ -2,7 +2,10 @@ use std::time::Duration;
 
 use adapter_secrets::SecretError;
 use backup::BackupError;
-use ledger_app::{AppError, DraftRejection, LlmClientError, LlmErrorKind, PriceFailureKind};
+use ledger_app::{
+    AppError, DraftRejection, ExchangeClientError, ExchangeErrorKind, LlmClientError, LlmErrorKind,
+    PriceFailureKind,
+};
 use ledger_core::LedgerError;
 use serde::Serialize;
 use specta_typescript::Number;
@@ -31,6 +34,23 @@ pub enum CommandErrorKind {
     LlmQuotaExhausted,
     LlmUnavailable,
     ProposalConflict,
+    ExchangeNotConfigured,
+    ExchangeKeyRejected,
+    ExchangeAuth,
+    ExchangeRateLimited,
+    ExchangeUnavailable,
+    SyncInProgress,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ExchangeErrorReason {
+    NotReadOnly,
+    WithdrawPermission,
+    Expired,
+    NotUnified,
+    ClockSkew,
+    Rejected,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -61,6 +81,7 @@ pub struct CommandError {
     #[specta(type = Option<Number>)]
     pub new_seq: Option<u64>,
     pub retry_after_seconds: Option<u32>,
+    pub exchange_reason: Option<ExchangeErrorReason>,
 }
 
 impl CommandError {
@@ -72,7 +93,22 @@ impl CommandError {
             seq: None,
             new_seq: None,
             retry_after_seconds: None,
+            exchange_reason: None,
         }
+    }
+
+    pub fn exchange_not_configured() -> Self {
+        Self::new(
+            CommandErrorKind::ExchangeNotConfigured,
+            "Bybit API key is not configured",
+        )
+    }
+
+    pub fn sync_in_progress() -> Self {
+        Self::new(
+            CommandErrorKind::SyncInProgress,
+            "an exchange sync is already running",
+        )
     }
 
     pub fn ai_not_configured() -> Self {
@@ -155,6 +191,55 @@ fn llm_failure(error: &LlmClientError) -> CommandError {
     }
 }
 
+fn exchange_failure(error: &ExchangeClientError) -> CommandError {
+    use CommandErrorKind as Kind;
+    use ExchangeErrorReason as Reason;
+    let with_reason = |kind: Kind, message: &str, reason: Reason| CommandError {
+        exchange_reason: Some(reason),
+        ..CommandError::new(kind, message)
+    };
+    let rejected_key = "Bybit API key is not an accepted read-only key";
+    match error.kind {
+        ExchangeErrorKind::KeyNotReadOnly => {
+            with_reason(Kind::ExchangeKeyRejected, rejected_key, Reason::NotReadOnly)
+        }
+        ExchangeErrorKind::KeyWithdrawPermission => with_reason(
+            Kind::ExchangeKeyRejected,
+            rejected_key,
+            Reason::WithdrawPermission,
+        ),
+        ExchangeErrorKind::KeyExpired => {
+            with_reason(Kind::ExchangeKeyRejected, rejected_key, Reason::Expired)
+        }
+        ExchangeErrorKind::AccountNotUnified => {
+            with_reason(Kind::ExchangeKeyRejected, rejected_key, Reason::NotUnified)
+        }
+        ExchangeErrorKind::ClockSkew => with_reason(
+            Kind::ExchangeAuth,
+            "device clock differs from the exchange",
+            Reason::ClockSkew,
+        ),
+        ExchangeErrorKind::Auth => with_reason(
+            Kind::ExchangeAuth,
+            "exchange rejected the key or request signature",
+            Reason::Rejected,
+        ),
+        ExchangeErrorKind::RateLimited => CommandError {
+            retry_after_seconds: error.retry_after.map(whole_seconds),
+            ..CommandError::new(
+                Kind::ExchangeRateLimited,
+                "exchange is rate limiting requests; try again shortly",
+            )
+        },
+        ExchangeErrorKind::Network
+        | ExchangeErrorKind::Status(_)
+        | ExchangeErrorKind::Malformed
+        | ExchangeErrorKind::ResponseTooLarge => {
+            CommandError::new(Kind::ExchangeUnavailable, "exchange request failed")
+        }
+    }
+}
+
 pub fn draft_rejection(rejection: DraftRejection) -> CommandError {
     match rejection {
         DraftRejection::Rule(error) => {
@@ -213,6 +298,7 @@ impl From<AppError> for CommandError {
                 Self::new(Kind::ProposalConflict, "proposal batch was already decided")
             }
             AppError::Import(_) => Self::new(Kind::InvalidQuery, "import file was rejected"),
+            AppError::Exchange(error) => exchange_failure(&error),
         }
     }
 }
@@ -252,7 +338,8 @@ mod tests {
     use std::time::Duration;
 
     use ledger_app::{
-        ImportErrorCode, ImportFailure, LlmClientError, LlmErrorKind, PrivacyBlockReason,
+        ExchangeClientError, ExchangeErrorKind, ImportErrorCode, ImportFailure, LlmClientError,
+        LlmErrorKind, PrivacyBlockReason,
     };
     use ledger_core::EventType;
     use ledger_hash::HashError;
@@ -365,7 +452,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             json,
-            r#"{"kind":"db_unavailable","message":"x","reason":null,"seq":null,"new_seq":null,"retry_after_seconds":null}"#
+            r#"{"kind":"db_unavailable","message":"x","reason":null,"seq":null,"new_seq":null,"retry_after_seconds":null,"exchange_reason":null}"#
         );
     }
 
@@ -379,10 +466,157 @@ mod tests {
             (CommandErrorKind::LlmQuotaExhausted, "llm_quota_exhausted"),
             (CommandErrorKind::LlmUnavailable, "llm_unavailable"),
             (CommandErrorKind::ProposalConflict, "proposal_conflict"),
+            (
+                CommandErrorKind::ExchangeNotConfigured,
+                "exchange_not_configured",
+            ),
+            (
+                CommandErrorKind::ExchangeKeyRejected,
+                "exchange_key_rejected",
+            ),
+            (CommandErrorKind::ExchangeAuth, "exchange_auth"),
+            (
+                CommandErrorKind::ExchangeRateLimited,
+                "exchange_rate_limited",
+            ),
+            (
+                CommandErrorKind::ExchangeUnavailable,
+                "exchange_unavailable",
+            ),
+            (CommandErrorKind::SyncInProgress, "sync_in_progress"),
         ];
         for (kind, name) in kinds {
             assert_eq!(serde_json::to_value(kind).unwrap(), name);
         }
+    }
+
+    #[test]
+    fn every_exchange_error_reason_serializes_as_snake_case() {
+        let reasons = [
+            (ExchangeErrorReason::NotReadOnly, "not_read_only"),
+            (
+                ExchangeErrorReason::WithdrawPermission,
+                "withdraw_permission",
+            ),
+            (ExchangeErrorReason::Expired, "expired"),
+            (ExchangeErrorReason::NotUnified, "not_unified"),
+            (ExchangeErrorReason::ClockSkew, "clock_skew"),
+            (ExchangeErrorReason::Rejected, "rejected"),
+        ];
+        for (reason, name) in reasons {
+            assert_eq!(serde_json::to_value(reason).unwrap(), name);
+        }
+    }
+
+    fn exchange_error(kind: ExchangeErrorKind, retry_after: Option<Duration>) -> AppError {
+        AppError::Exchange(ExchangeClientError {
+            kind,
+            retry_after,
+            detail: "X-BAPI-API-KEY hunter2 1234.56 https://api.bybit.com/secret".into(),
+        })
+    }
+
+    #[test]
+    fn every_exchange_error_kind_maps_to_kind_reason_and_retry_without_leaking_detail() {
+        let cases = [
+            (
+                ExchangeErrorKind::KeyNotReadOnly,
+                CommandErrorKind::ExchangeKeyRejected,
+                Some(ExchangeErrorReason::NotReadOnly),
+            ),
+            (
+                ExchangeErrorKind::KeyWithdrawPermission,
+                CommandErrorKind::ExchangeKeyRejected,
+                Some(ExchangeErrorReason::WithdrawPermission),
+            ),
+            (
+                ExchangeErrorKind::KeyExpired,
+                CommandErrorKind::ExchangeKeyRejected,
+                Some(ExchangeErrorReason::Expired),
+            ),
+            (
+                ExchangeErrorKind::AccountNotUnified,
+                CommandErrorKind::ExchangeKeyRejected,
+                Some(ExchangeErrorReason::NotUnified),
+            ),
+            (
+                ExchangeErrorKind::ClockSkew,
+                CommandErrorKind::ExchangeAuth,
+                Some(ExchangeErrorReason::ClockSkew),
+            ),
+            (
+                ExchangeErrorKind::Auth,
+                CommandErrorKind::ExchangeAuth,
+                Some(ExchangeErrorReason::Rejected),
+            ),
+            (
+                ExchangeErrorKind::RateLimited,
+                CommandErrorKind::ExchangeRateLimited,
+                None,
+            ),
+            (
+                ExchangeErrorKind::Network,
+                CommandErrorKind::ExchangeUnavailable,
+                None,
+            ),
+            (
+                ExchangeErrorKind::Status(502),
+                CommandErrorKind::ExchangeUnavailable,
+                None,
+            ),
+            (
+                ExchangeErrorKind::Malformed,
+                CommandErrorKind::ExchangeUnavailable,
+                None,
+            ),
+            (
+                ExchangeErrorKind::ResponseTooLarge,
+                CommandErrorKind::ExchangeUnavailable,
+                None,
+            ),
+        ];
+        for (exchange_kind, expected_kind, expected_reason) in cases {
+            let mapped = CommandError::from(exchange_error(exchange_kind, None));
+            assert_eq!(mapped.kind, expected_kind);
+            assert_eq!(mapped.exchange_reason, expected_reason);
+            assert_eq!(mapped.reason, None);
+            assert_eq!(mapped.retry_after_seconds, None);
+            assert!(!mapped.message.contains("bybit.com"), "{mapped:?}");
+            assert!(!mapped.message.contains("BAPI"), "{mapped:?}");
+            assert_no_values(&mapped);
+        }
+    }
+
+    #[test]
+    fn exchange_rate_limit_carries_rounded_retry_after_seconds() {
+        let cases = [
+            (Some(Duration::from_millis(1)), Some(1)),
+            (Some(Duration::from_secs(15)), Some(15)),
+            (Some(Duration::from_millis(15_001)), Some(16)),
+            (None, None),
+        ];
+        for (retry_after, expected) in cases {
+            let mapped =
+                CommandError::from(exchange_error(ExchangeErrorKind::RateLimited, retry_after));
+            assert_eq!(mapped.kind, CommandErrorKind::ExchangeRateLimited);
+            assert_eq!(mapped.exchange_reason, None);
+            assert_eq!(mapped.retry_after_seconds, expected);
+        }
+        let unavailable = CommandError::from(exchange_error(
+            ExchangeErrorKind::Network,
+            Some(Duration::from_secs(30)),
+        ));
+        assert_eq!(unavailable.retry_after_seconds, None);
+    }
+
+    #[test]
+    fn exchange_helper_constructors_set_expected_kinds_and_null_reason() {
+        let missing = CommandError::exchange_not_configured();
+        assert_eq!(missing.kind, CommandErrorKind::ExchangeNotConfigured);
+        assert_eq!(missing.exchange_reason, None);
+        let running = CommandError::sync_in_progress();
+        assert_eq!(running.kind, CommandErrorKind::SyncInProgress);
+        assert_eq!(running.exchange_reason, None);
     }
 
     fn llm_error(kind: LlmErrorKind, retry_after: Option<Duration>) -> AppError {
@@ -650,7 +884,7 @@ mod tests {
             assert_eq!(
                 serde_json::to_string(&error).unwrap(),
                 format!(
-                    r#"{{"kind":"rejected","message":"x","reason":"{name}","seq":4,"new_seq":null,"retry_after_seconds":null}}"#
+                    r#"{{"kind":"rejected","message":"x","reason":"{name}","seq":4,"new_seq":null,"retry_after_seconds":null,"exchange_reason":null}}"#
                 )
             );
         }

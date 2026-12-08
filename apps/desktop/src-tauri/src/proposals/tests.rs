@@ -43,6 +43,7 @@ fn made_up_proposal(batch_ord: u32, warnings: Vec<ProposalWarning>) -> Proposal 
         warnings,
         status: ProposalStatus::Pending,
         resulting_seq: None,
+        reconciliation_fingerprint: None,
     }
 }
 

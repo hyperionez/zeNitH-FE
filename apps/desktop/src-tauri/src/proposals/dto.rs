@@ -51,6 +51,8 @@ pub enum ProposalSourceDto {
     Assistant,
     #[serde(rename = "proposal:mcp")]
     Mcp,
+    #[serde(rename = "proposal:reconciliation")]
+    Reconciliation,
     #[serde(rename = "import:csv")]
     ImportCsv,
     #[serde(rename = "import:screenshot")]
@@ -62,6 +64,7 @@ impl From<ProposalSource> for ProposalSourceDto {
         match source {
             ProposalSource::Assistant => Self::Assistant,
             ProposalSource::Mcp => Self::Mcp,
+            ProposalSource::Reconciliation => Self::Reconciliation,
             ProposalSource::ImportCsv => Self::ImportCsv,
             ProposalSource::ImportScreenshot => Self::ImportScreenshot,
         }
@@ -75,6 +78,7 @@ pub enum ProposalWarningCodeDto {
     FeeInAsset,
     LowConfidence,
     Ambiguity,
+    FairValueEstimated,
 }
 
 impl From<ProposalWarningCode> for ProposalWarningCodeDto {
@@ -84,6 +88,7 @@ impl From<ProposalWarningCode> for ProposalWarningCodeDto {
             ProposalWarningCode::FeeInAsset => Self::FeeInAsset,
             ProposalWarningCode::LowConfidence => Self::LowConfidence,
             ProposalWarningCode::Ambiguity => Self::Ambiguity,
+            ProposalWarningCode::FairValueEstimated => Self::FairValueEstimated,
         }
     }
 }

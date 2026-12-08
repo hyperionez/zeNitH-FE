@@ -23,7 +23,7 @@ use crate::{
     error::{CommandError, CommandErrorKind},
 };
 
-mod dto;
+pub(crate) mod dto;
 
 #[cfg(test)]
 mod tests;

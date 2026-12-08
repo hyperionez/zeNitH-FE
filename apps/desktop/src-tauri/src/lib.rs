@@ -6,13 +6,17 @@ use tauri_specta::{Builder, collect_commands};
 mod ai;
 mod backups;
 mod commands;
-mod demo;
+#[doc(hidden)]
+pub mod demo;
 mod dto;
-mod error;
+#[doc(hidden)]
+pub mod error;
 mod live;
 mod market;
 mod news;
 mod proposals;
+#[doc(hidden)]
+pub mod reconcile;
 mod settings;
 
 #[cfg(debug_assertions)]
@@ -87,6 +91,17 @@ fn specta_builder() -> Builder<Wry> {
         proposals::choose_import_file,
         proposals::import_csv_file,
         proposals::import_screenshot_file,
+        reconcile::get_exchange_status,
+        reconcile::save_bybit_credentials,
+        reconcile::delete_bybit_credentials,
+        reconcile::sync_bybit,
+        reconcile::choose_statement_csv,
+        reconcile::import_statement_csv,
+        reconcile::get_reconciliation_diff,
+        reconcile::count_open_reconciliation_findings,
+        reconcile::resolve_reconciliation_finding,
+        reconcile::unresolve_reconciliation_finding,
+        reconcile::create_reconciliation_proposals,
     ])
 }
 

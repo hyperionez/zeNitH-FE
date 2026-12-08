@@ -205,4 +205,35 @@ export const commands = {
   importScreenshotFile: vi.fn<Commands["importScreenshotFile"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getExchangeStatus: vi.fn<Commands["getExchangeStatus"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  saveBybitCredentials: vi.fn<Commands["saveBybitCredentials"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  deleteBybitCredentials: vi.fn<Commands["deleteBybitCredentials"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  syncBybit: vi.fn<Commands["syncBybit"]>(() => Promise.reject(notConfigured)),
+  importStatementCsv: vi.fn<Commands["importStatementCsv"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getReconciliationDiff: vi.fn<Commands["getReconciliationDiff"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  resolveReconciliationFinding: vi.fn<Commands["resolveReconciliationFinding"]>(
+    () => Promise.reject(notConfigured),
+  ),
+  unresolveReconciliationFinding: vi.fn<
+    Commands["unresolveReconciliationFinding"]
+  >(() => Promise.reject(notConfigured)),
+  createReconciliationProposals: vi.fn<
+    Commands["createReconciliationProposals"]
+  >(() => Promise.reject(notConfigured)),
+  chooseStatementCsv: vi.fn<Commands["chooseStatementCsv"]>(() =>
+    Promise.resolve(null),
+  ),
+  countOpenReconciliationFindings: vi.fn<
+    Commands["countOpenReconciliationFindings"]
+  >(() => Promise.resolve(0)),
 } satisfies Commands;

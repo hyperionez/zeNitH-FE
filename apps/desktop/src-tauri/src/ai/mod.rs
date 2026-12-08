@@ -196,6 +196,7 @@ pub async fn ask_assistant(
         categories: &session.store,
         proposals: &session.store,
         clock: &SystemClock,
+        reconciliation: &session.store,
         capabilities: ToolCapabilities::full(),
         proposal_source: ProposalSource::Assistant,
     };

@@ -1,4 +1,4 @@
-import type { CommandErrorKind } from "./api";
+import type { CommandErrorKind, ExchangeErrorReason } from "./api";
 
 const messageKeys = {
   not_configured: "errors.kind.notConfigured",
@@ -22,7 +22,20 @@ const messageKeys = {
   llm_quota_exhausted: "errors.kind.llmQuotaExhausted",
   llm_unavailable: "errors.kind.llmUnavailable",
   proposal_conflict: "errors.kind.proposalConflict",
+  exchange_not_configured: "errors.kind.exchangeNotConfigured",
+  exchange_key_rejected: "errors.kind.exchangeKeyRejected",
+  exchange_auth: "errors.kind.exchangeAuth",
+  exchange_rate_limited: "errors.kind.exchangeRateLimited",
+  exchange_unavailable: "errors.kind.exchangeUnavailable",
+  sync_in_progress: "errors.kind.syncInProgress",
 } as const satisfies Record<CommandErrorKind, string>;
+
+const keyRejectionKeys = {
+  not_read_only: "errors.exchangeReason.notReadOnly",
+  withdraw_permission: "errors.exchangeReason.withdrawPermission",
+  expired: "errors.exchangeReason.expired",
+  not_unified: "errors.exchangeReason.notUnified",
+} as const satisfies Partial<Record<ExchangeErrorReason, string>>;
 
 const backupMessageKeys = {
   "backup folder is not set": "errors.backup.folderNotSet",
@@ -70,6 +83,11 @@ export function errorMessageKey(error: unknown) {
   ) {
     return "errors.remoteNotAllowed";
   }
+  if (kind === "exchange_auth") {
+    return exchangeReason(error) === "clock_skew"
+      ? "errors.exchangeReason.clockSkew"
+      : "errors.exchangeReason.rejected";
+  }
   const message = (error as { message?: unknown }).message;
   if (
     (kind === "backup" || kind === "tampered") &&
@@ -79,6 +97,32 @@ export function errorMessageKey(error: unknown) {
     return backupMessageKeys[message as keyof typeof backupMessageKeys];
   }
   return messageKeys[kind];
+}
+
+function exchangeReason(error: unknown) {
+  const reason = (error as { exchange_reason?: unknown }).exchange_reason;
+  return typeof reason === "string" ? reason : null;
+}
+
+export function exchangeReasonKey(error: unknown) {
+  if (errorKind(error) !== "exchange_key_rejected") {
+    return null;
+  }
+  const reason = exchangeReason(error);
+  return reason !== null && Object.hasOwn(keyRejectionKeys, reason)
+    ? keyRejectionKeys[reason as keyof typeof keyRejectionKeys]
+    : "errors.exchangeReason.unknown";
+}
+
+export function retryAfterSeconds(error: unknown) {
+  if (typeof error !== "object" || error === null) {
+    return null;
+  }
+  const value: unknown = (error as { retry_after_seconds?: unknown })
+    .retry_after_seconds;
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.ceil(value)
+    : null;
 }
 
 export function isNotConfigured(error: unknown) {
