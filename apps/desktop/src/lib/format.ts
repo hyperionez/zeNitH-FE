@@ -87,6 +87,12 @@ export function formatDateTime(rfc3339: string) {
   }).format(new Date(rfc3339));
 }
 
+export function formatDate(rfc3339: string) {
+  return new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(
+    new Date(rfc3339),
+  );
+}
+
 export function formatList(items: string[]) {
   return new Intl.ListFormat(locale(), { type: "conjunction" }).format(items);
 }
