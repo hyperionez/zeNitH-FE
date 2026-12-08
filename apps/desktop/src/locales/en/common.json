@@ -10,7 +10,8 @@
     "assistant": "Assistant",
     "proposals": "Proposals",
     "pendingCount_one": "{{count}} awaiting review",
-    "pendingCount_other": "{{count}} awaiting review"
+    "pendingCount_other": "{{count}} awaiting review",
+    "reconcile": "Reconciliation"
   },
   "dock": {
     "open": "Helper menu and quick actions",
@@ -21,7 +22,9 @@
     "recordEvent": "Record event",
     "importCsv": "Import CSV",
     "importScreenshot": "Import screenshot",
-    "hideAmounts": "Hide amounts"
+    "hideAmounts": "Hide amounts",
+    "reconcileCount_one": "Reconciliation, {{count}} open finding",
+    "reconcileCount_other": "Reconciliation, {{count}} open findings"
   },
   "shell": {
     "skipLink": "Skip to main content"
@@ -91,7 +94,13 @@
       "llmRateLimited": "The AI provider is rate limiting requests. Try again shortly.",
       "llmQuotaExhausted": "The daily Gemini quota is used up.",
       "llmUnavailable": "The request to the AI provider failed.",
-      "proposalConflict": "This batch was already decided elsewhere."
+      "proposalConflict": "This batch was already decided elsewhere.",
+      "exchangeNotConfigured": "No Bybit key is saved yet. Connect it in Settings → Exchange.",
+      "exchangeKeyRejected": "Bybit didn't accept this as a read-only key.",
+      "exchangeAuth": "Bybit rejected the key or request signature. Check the key, then try again.",
+      "exchangeRateLimited": "Bybit is rate limiting requests. Try again shortly.",
+      "exchangeUnavailable": "Bybit couldn't be reached or returned invalid data. Try again later.",
+      "syncInProgress": "A Bybit sync is already running."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it.",
@@ -106,7 +115,17 @@
       "notBackup": "This file is not a supported zeNitH backup.",
       "damaged": "The backup file is damaged.",
       "historyBroken": "The history in the backup file failed verification: the hash chain does not match."
-    }
+    },
+    "exchangeReason": {
+      "notReadOnly": "This key has more than read permission. Create a read-only key.",
+      "withdrawPermission": "This key can withdraw or transfer between sub-accounts. Create one without those permissions.",
+      "expired": "This key has expired. Create a new one in Bybit.",
+      "notUnified": "This account isn't a Unified Trading Account. Use Import CSV statement.",
+      "clockSkew": "Your device clock differs from Bybit's servers. Sync the Windows clock, then try again.",
+      "rejected": "Bybit rejected the key or request signature. Check the key, then try again.",
+      "unknown": "Create a read-only key without withdrawal permission, then try again."
+    },
+    "exchangeRateLimitedIn": "Bybit is rate limiting requests. Try again in {{seconds}} seconds."
   },
   "settings": {
     "theme": {
@@ -183,6 +202,10 @@
       "mcp": {
         "title": "Local MCP client access",
         "description": "Connect any local MCP client on this computer to the zeNitH ledger, with no extra API cost and no data passing through Gemini."
+      },
+      "exchange": {
+        "title": "Exchange",
+        "description": "Connect Bybit with a read-only key for reconciliation."
       }
     },
     "riskFree": {
@@ -365,6 +388,44 @@
       "copy": "Copy configuration",
       "copied": "Copied",
       "copyFailed": "Copy failed"
+    },
+    "exchange": {
+      "keyTitle": "Bybit API key",
+      "notConnected": "Not connected",
+      "connected": "Connected · read-only",
+      "guideTitle": "How to create a read-only key",
+      "guide": {
+        "createKey": "In Bybit, open API Management and create a new key (system-generated).",
+        "readOnly": "Choose Read-Only permission.",
+        "readScopes": "Tick read access for Spot/Trade history and Wallet/Transfer history.",
+        "noWithdraw": "Don't tick Withdraw or sub-account transfer. zeNitH rejects keys like that.",
+        "ipLimit": "An IP restriction is recommended if your IP address is fixed."
+      },
+      "apiKey": "API key",
+      "apiSecret": "API secret",
+      "showSecret": "Show API secret",
+      "verifyAndSave": "Verify & save",
+      "verifying": "Verifying…",
+      "verifyingStatus": "Verifying the key with Bybit",
+      "verifyNote": "The key is verified with Bybit first. Keys that aren't read-only are rejected and not saved.",
+      "saved": "Bybit key saved and verified as read-only.",
+      "verifiedAt": "Verified",
+      "expires": "Expires",
+      "noExpiry": "No expiry date",
+      "ipRestriction": "IP restriction",
+      "ipOn": "On",
+      "ipOff": "Off",
+      "account": "Account",
+      "unifiedAccount": "Unified Trading Account",
+      "expiresSoon": "The key expires on {{date}}. Create a new read-only key in Bybit, then replace it here.",
+      "replaceKey": "Replace key",
+      "deleteKey": "Delete key",
+      "deleteTitle": "Delete the Bybit key?",
+      "deleteBody": "The key is removed from Windows Credential Manager. Exchange data already synced stays available for reconciliation.",
+      "deleted": "Bybit key deleted.",
+      "demoBlocked": "The Bybit key and sync aren't available in demo mode, so real account data never mixes with demo data. Sample CSV statement import still works on the Reconciliation page.",
+      "demoKeyKept": "The saved key stays safe and works again when demo mode is turned off.",
+      "openReconcile": "Open Reconciliation"
     }
   },
   "pagination": {
@@ -1018,7 +1079,8 @@
       "screenshot": "Screenshot import",
       "mcp": "MCP client",
       "assistant": "From the assistant",
-      "other": "Other source"
+      "other": "Other source",
+      "reconciliation": "Reconciliation"
     },
     "status": {
       "pending": "Awaiting review",
@@ -1058,7 +1120,8 @@
       "amountRecomputedTo": "to",
       "feeInAsset": "Fee recorded in {{asset}}, not USDT; check before approving",
       "lowConfidence": "Read from the screenshot with low confidence: {{part}}",
-      "ambiguity": "Needs a check: {{text}}"
+      "ambiguity": "Needs a check: {{text}}",
+      "fair_value_estimated": "Fair value was estimated from the nearest closing price; check it before approving."
     },
     "table": {
       "caption": "Drafts in this batch",
@@ -1133,7 +1196,8 @@
       "discardBody": "Changes to this draft are not saved yet.",
       "discard": "Discard changes",
       "keepEditing": "Keep editing"
-    }
+    },
+    "rationaleReconciliation": "Reconciliation note"
   },
   "imports": {
     "csv": {
@@ -1317,6 +1381,295 @@
       "tamperedTitle": "Ledger history failed verification",
       "tamperedLink": "Open Summary",
       "dbTitle": "Not connected yet"
+    },
+    "prefill": {
+      "reconciliation": "Explain my latest reconciliation differences and what to fix."
+    }
+  },
+  "reconcile": {
+    "integrityLink": "Open Summary to check integrity",
+    "empty": "No exchange data to match yet.",
+    "connectBybit": "Connect Bybit",
+    "allMatched": "Every transaction in range matches the ledger.",
+    "exchanges": {
+      "bybit": "Bybit",
+      "binance": "Binance"
+    },
+    "channels": {
+      "api": "API",
+      "csv": "CSV"
+    },
+    "families": {
+      "action": "Needs action",
+      "minor": "Small difference",
+      "info": "Info"
+    },
+    "kinds": {
+      "unmatched_exchange_fill": {
+        "label": "Not in the ledger",
+        "explanation": "This transaction is on the exchange but has no match in the ledger."
+      },
+      "unmatched_ledger_event": {
+        "label": "Only in the ledger",
+        "explanation": "This event is inside the synced range but wasn't found on the exchange."
+      },
+      "duplicate_ledger_event": {
+        "label": "Possible duplicate",
+        "explanation": "Two ledger events match one exchange transaction. The proposal reverses one of them."
+      },
+      "missing_cash_leg_or_type_mismatch": {
+        "label": "Missing cash leg or type mismatch",
+        "explanation": "The ledger records a fiat buy/sell, but the exchange shows a trade against USDT."
+      },
+      "wallet_balance_gap": {
+        "label": "Wallet balance differs",
+        "explanation": "The ledger balance differs from the UNIFIED + FUND snapshot."
+      },
+      "base_fee_quantity_delta": {
+        "label": "Coin fee not deducted",
+        "explanation": "The ledger records the gross amount; the exchange took the fee from the coin bought."
+      },
+      "fee_mismatch": {
+        "label": "Fee differs",
+        "explanation": "The ledger fee differs from the exchange fee."
+      },
+      "amount_mismatch": {
+        "label": "Amount differs",
+        "explanation": "The USD amount in the ledger differs from the exchange."
+      },
+      "timestamp_drift": {
+        "label": "Time differs",
+        "explanation": "The ledger time differs from the exchange by more than 2 minutes."
+      },
+      "unrecorded_fee_drift": {
+        "label": "Unrecorded fees in total",
+        "explanation": "Total trading fees on the exchange that aren't in the ledger yet."
+      }
+    },
+    "fills": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "trade": "Trade",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "convert": "Convert",
+      "internal_transfer": "Internal transfer",
+      "distribution": "Distribution",
+      "other": "Other"
+    },
+    "status": {
+      "active": "Open",
+      "ignored": "Ignored",
+      "resolved": "Resolved",
+      "pending": "Proposal pending"
+    },
+    "sources": {
+      "title": "Sources & coverage",
+      "sync": "Sync Bybit",
+      "import": "Import CSV statement",
+      "syncing": "Syncing…",
+      "retryIn": "Try again in {{seconds}} s",
+      "connectLink": "Connect Bybit in Settings",
+      "demoNote": "API sync isn't available in demo mode. Use Import CSV statement with sample data.",
+      "noCoverage": "No exchange data synced or imported yet.",
+      "coverageLine": "{{exchange}} · {{channel}} {{from}}–{{to}}",
+      "snapshot": "Balance snapshot: {{time}} (UNIFIED + FUND)",
+      "snapshotUnified": "Balance snapshot: {{time}} (UNIFIED only)",
+      "noSnapshot": "No balance snapshot yet. Run an API sync.",
+      "snapshotFund": "Balance snapshot: {{time}} (FUND only)"
+    },
+    "sync": {
+      "title": "Sync Bybit",
+      "range": "Time range",
+      "days_one": "Last {{count}} day",
+      "days_other": "Last {{count}} days",
+      "custom": "Custom",
+      "from": "From",
+      "to": "To",
+      "readOnlyNote": "Read only. zeNitH can never place orders, transfer, or withdraw funds.",
+      "durationNote": "Long ranges can take a few minutes because of Bybit's rate limits.",
+      "start": "Start sync",
+      "started": "Bybit sync started.",
+      "done": "Bybit sync finished: {{inserted}} new transactions, {{skipped}} already present.",
+      "failed": "Bybit sync failed",
+      "partialKept": "Finished parts are kept; run it again to continue.",
+      "keyExpiresSoon": "The Bybit key expires soon. Replace it in Settings → Exchange.",
+      "progressLabel": "Bybit sync",
+      "preparing": "Preparing…",
+      "slice": "Part {{index}} of {{total}} · {{stream}}",
+      "streams": {
+        "spot_executions": "Spot trade history",
+        "uta_tx_log": "UTA transaction log",
+        "deposits": "Deposits",
+        "internal_deposits": "Internal deposits",
+        "withdrawals": "Withdrawals",
+        "convert": "Convert",
+        "wallet_balances": "Wallet balances",
+        "unknown": "Exchange data"
+      },
+      "errors": {
+        "missing": "Enter a start and an end date.",
+        "order": "The end date must be on or after the start date.",
+        "tooLong": "The range can be at most 730 days.",
+        "outside": "Pick dates within the last 730 days, no later than today."
+      }
+    },
+    "import": {
+      "title": "Import CSV statement",
+      "format": "File format",
+      "presets": {
+        "auto": "Detect automatically",
+        "bybit_spot": "Bybit — Spot trade history",
+        "bybit_uta_log": "Bybit — UTA transaction log",
+        "binance_spot": "Binance — Spot trade history",
+        "binance_statements": "Binance — All statements (Generate All Statements)"
+      },
+      "chooseFile": "Choose file…",
+      "noFile": "No file yet",
+      "limits": "Up to 10 MB or 20,000 rows. The file is read on this device and sent nowhere.",
+      "pickFirst": "Choose a file first.",
+      "submit": "Import",
+      "importing": "Importing…",
+      "done": "{{inserted}} new rows, {{skipped}} duplicates skipped.",
+      "coverage": "Coverage {{from}}–{{to}} ({{format}}).",
+      "codes": {
+        "csv_too_large": "The file is larger than 10 MB.",
+        "csv_too_many_rows": "The file has more than 20,000 rows.",
+        "csv_not_utf8": "The file isn't UTF-8 text.",
+        "csv_unknown_format": "The column format isn't recognized. Choose the matching file format.",
+        "csv_empty": "The file has no transactions.",
+        "csv_row_validation_failed": "Some rows aren't valid.",
+        "image_unsupported": "This file isn't a CSV.",
+        "image_too_large": "This file isn't a CSV.",
+        "image_no_transactions": "The file has no transactions."
+      }
+    },
+    "summary": {
+      "title": "Reconciliation summary",
+      "matched": "Matched",
+      "mismatched": "Mismatched",
+      "notInLedger": "Not in ledger",
+      "onlyInLedger": "Only in ledger",
+      "duplicates": "Possible duplicates",
+      "unrecordedFees": "Unrecorded fees",
+      "footnote": "{{resolved}} handled · {{outside}} ledger events outside the synced range"
+    },
+    "wallet": {
+      "title": "Wallet balance vs ledger",
+      "caption": "Wallet balance (UNIFIED + FUND) vs ledger, as of {{time}}",
+      "asset": "Asset",
+      "ledger": "Ledger",
+      "unified": "UNIFIED",
+      "fund": "FUND",
+      "exchange": "Exchange total",
+      "delta": "Difference",
+      "allEqual": "Every asset balance matches the latest snapshot.",
+      "noSnapshot": "No balance snapshot yet. Run an API sync to compare balances.",
+      "noSnapshotDemo": "No balance snapshot yet. Balance snapshots only come from an API sync."
+    },
+    "coverage": {
+      "title": "Coverage details",
+      "fills": "Exchange transactions loaded",
+      "aggregated": "Combined orders (multi-fill)",
+      "internalTransfers": "Internal transfers (FUND ↔ UNIFIED) set aside",
+      "activeEvents": "Active ledger events",
+      "activeEventsUntil_one": "{{count}} (up to #{{seq}})",
+      "activeEventsUntil_other": "{{count}} (up to #{{seq}})",
+      "outside": "Ledger events outside coverage",
+      "outsideHint": "Events before or after the synced range aren't matched."
+    },
+    "filters": {
+      "label": "Filter findings",
+      "kinds": "Finding type",
+      "allKinds": "All types",
+      "kindsSelected_one": "{{count}} type selected",
+      "kindsSelected_other": "{{count}} types selected",
+      "asset": "Asset",
+      "exchange": "Exchange",
+      "allExchanges": "All",
+      "resolved": "Show handled findings",
+      "resolvedHint": "Includes findings that were ignored or marked resolved.",
+      "reset": "Reset filters"
+    },
+    "findings": {
+      "title": "Findings",
+      "caption": "Reconciliation findings",
+      "columns": {
+        "kind": "Type",
+        "asset": "Asset",
+        "time": "Time",
+        "exchange": "Exchange",
+        "ledger": "Ledger",
+        "impact": "Impact (USD)",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "select": "Select finding {{kind}} {{asset}} {{time}}",
+      "selectAll": "Select all that can be proposed",
+      "details": "Details",
+      "propose": "Create proposal",
+      "resolve": "Handle…",
+      "reopen": "Reopen",
+      "reopened": "Finding reopened.",
+      "reopenFailed": "Couldn't reopen the finding",
+      "askAssistant": "Ask the assistant",
+      "loadMore": "Load 30 more",
+      "loadingMore": "Loading…",
+      "retryLoadMore": "Try again",
+      "loadMoreFailed": "Couldn't load more findings.",
+      "showing": "Showing {{shown}} of {{total}} findings",
+      "pendingProposal": "Proposal pending",
+      "viewProposal": "View proposal",
+      "notOnExchange": "Not on the exchange",
+      "notInLedger": "Not in the ledger",
+      "conflict": "Some findings already have a pending proposal. The list was refreshed.",
+      "estimated": "Estimated",
+      "noMatch": "No findings match the filters.",
+      "showResolved_one": "Show {{count}} handled finding",
+      "showResolved_other": "Show {{count}} handled findings"
+    },
+    "detail": {
+      "onExchange": "On the exchange",
+      "inLedger": "In the ledger",
+      "kind": "Type",
+      "quantity": "Quantity",
+      "received": "Received",
+      "price": "Price (USD)",
+      "amount": "Amount (USD)",
+      "fee": "Fee",
+      "feeUsd": "Fee (USD)",
+      "time": "Time",
+      "reference": "Exchange ref",
+      "copyReference": "Copy ref",
+      "seq": "Ledger seq",
+      "ignoredAt": "Ignored on {{time}}",
+      "resolvedAt": "Marked resolved on {{time}}",
+      "showAmounts": "Show amounts",
+      "assistantBlocked": "The assistant isn't available for real data on the free tier.",
+      "mcpLink": "Analyze real data through an MCP client"
+    },
+    "selection": {
+      "label": "Finding selection",
+      "count_one": "{{count}} finding selected",
+      "count_other": "{{count}} findings selected",
+      "max": "Up to 50 findings per proposal.",
+      "creating": "Creating proposal…",
+      "clear": "Clear selection",
+      "created_one": "Proposal created from {{count}} finding. Review it before approving.",
+      "created_other": "Proposal created from {{count}} findings. Review it before approving.",
+      "failed": "Couldn't create the proposal"
+    },
+    "resolve": {
+      "title": "Handle finding",
+      "status": "Status",
+      "ignored": "Ignore: this difference is expected",
+      "resolved": "Mark resolved: already fixed",
+      "note": "Reason",
+      "noteError": "Write a short reason.",
+      "counter_one": "{{count}}/{{max}}",
+      "counter_other": "{{count}}/{{max}}",
+      "submit": "Save",
+      "done": "Finding marked {{status}}."
     }
   }
 }
