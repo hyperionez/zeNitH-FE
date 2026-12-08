@@ -10,7 +10,8 @@
     "assistant": "Asisten",
     "proposals": "Usulan",
     "pendingCount_one": "{{count}} menunggu tinjauan",
-    "pendingCount_other": "{{count}} menunggu tinjauan"
+    "pendingCount_other": "{{count}} menunggu tinjauan",
+    "reconcile": "Rekonsiliasi"
   },
   "dock": {
     "open": "Menu helper dan aksi cepat",
@@ -21,7 +22,9 @@
     "recordEvent": "Catat event",
     "importCsv": "Impor CSV",
     "importScreenshot": "Impor Screenshot",
-    "hideAmounts": "Sembunyikan nominal"
+    "hideAmounts": "Sembunyikan nominal",
+    "reconcileCount_one": "Rekonsiliasi, {{count}} temuan belum ditangani",
+    "reconcileCount_other": "Rekonsiliasi, {{count}} temuan belum ditangani"
   },
   "shell": {
     "skipLink": "Lewati ke konten utama"
@@ -91,7 +94,13 @@
       "llmRateLimited": "Penyedia AI membatasi permintaan sesaat. Coba lagi sebentar lagi.",
       "llmQuotaExhausted": "Kuota harian Gemini sudah habis.",
       "llmUnavailable": "Permintaan ke penyedia AI gagal.",
-      "proposalConflict": "Batch ini sudah diputuskan di tempat lain."
+      "proposalConflict": "Batch ini sudah diputuskan di tempat lain.",
+      "exchangeNotConfigured": "Kunci Bybit belum disimpan. Sambungkan di Pengaturan → Exchange.",
+      "exchangeKeyRejected": "Bybit tidak menerima kunci ini sebagai kunci hanya-baca.",
+      "exchangeAuth": "Bybit menolak kunci atau tanda tangan permintaan. Periksa kunci, lalu coba lagi.",
+      "exchangeRateLimited": "Bybit membatasi permintaan sesaat. Coba lagi sebentar lagi.",
+      "exchangeUnavailable": "Bybit tidak dapat dihubungi atau mengirim data yang tidak sah. Coba lagi nanti.",
+      "syncInProgress": "Sinkronisasi Bybit sedang berjalan."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya.",
@@ -106,7 +115,17 @@
       "notBackup": "File ini bukan backup zeNitH yang didukung.",
       "damaged": "File backup rusak.",
       "historyBroken": "Riwayat di file backup gagal diverifikasi: rantai hash tidak cocok."
-    }
+    },
+    "exchangeReason": {
+      "notReadOnly": "Kunci ini punya izin selain baca. Buat kunci hanya-baca.",
+      "withdrawPermission": "Kunci ini punya izin penarikan atau transfer sub-akun. Buat kunci tanpa izin itu.",
+      "expired": "Kunci ini sudah kedaluwarsa. Buat kunci baru di Bybit.",
+      "notUnified": "Akun ini bukan Unified Trading Account. Pakai Impor CSV Statement.",
+      "clockSkew": "Jam perangkat berbeda dengan server Bybit. Sinkronkan jam Windows, lalu coba lagi.",
+      "rejected": "Bybit menolak kunci atau tanda tangan permintaan. Periksa kunci, lalu coba lagi.",
+      "unknown": "Buat kunci hanya-baca tanpa izin penarikan, lalu coba lagi."
+    },
+    "exchangeRateLimitedIn": "Bybit membatasi permintaan sesaat. Coba lagi dalam {{seconds}} detik."
   },
   "settings": {
     "theme": {
@@ -183,6 +202,10 @@
       "mcp": {
         "title": "Akses klien MCP lokal",
         "description": "Hubungkan klien MCP lokal apa pun di komputer ini ke ledger zeNitH, tanpa biaya API tambahan dan tanpa data melewati Gemini."
+      },
+      "exchange": {
+        "title": "Exchange",
+        "description": "Sambungkan Bybit dengan kunci hanya-baca untuk rekonsiliasi."
       }
     },
     "riskFree": {
@@ -362,6 +385,44 @@
       "copy": "Salin konfigurasi",
       "copied": "Tersalin",
       "copyFailed": "Gagal menyalin"
+    },
+    "exchange": {
+      "keyTitle": "Kunci API Bybit",
+      "notConnected": "Belum tersambung",
+      "connected": "Terhubung · hanya-baca",
+      "guideTitle": "Panduan membuat kunci hanya-baca",
+      "guide": {
+        "createKey": "Di Bybit, buka Manajemen API lalu buat kunci baru (dibuat sistem).",
+        "readOnly": "Pilih izin Hanya-baca (Read-Only).",
+        "readScopes": "Centang izin baca untuk Spot/Riwayat trade dan Dompet/Riwayat transfer.",
+        "noWithdraw": "Jangan centang Penarikan (Withdraw) atau transfer sub-akun. zeNitH menolak kunci seperti itu.",
+        "ipLimit": "Batasan IP disarankan bila alamat IP Anda tetap."
+      },
+      "apiKey": "API Key",
+      "apiSecret": "API Secret",
+      "showSecret": "Tampilkan API Secret",
+      "verifyAndSave": "Verifikasi & simpan",
+      "verifying": "Memverifikasi…",
+      "verifyingStatus": "Memverifikasi kunci ke Bybit",
+      "verifyNote": "Kunci diverifikasi ke Bybit dulu. Kunci yang bukan hanya-baca ditolak dan tidak disimpan.",
+      "saved": "Kunci Bybit tersimpan dan terverifikasi hanya-baca.",
+      "verifiedAt": "Diverifikasi",
+      "expires": "Kedaluwarsa",
+      "noExpiry": "Tanpa tanggal kedaluwarsa",
+      "ipRestriction": "Batasan IP",
+      "ipOn": "Aktif",
+      "ipOff": "Tidak aktif",
+      "account": "Akun",
+      "unifiedAccount": "Unified Trading Account",
+      "expiresSoon": "Kunci kedaluwarsa pada {{date}}. Buat kunci hanya-baca baru di Bybit, lalu ganti di sini.",
+      "replaceKey": "Ganti kunci",
+      "deleteKey": "Hapus kunci",
+      "deleteTitle": "Hapus kunci Bybit?",
+      "deleteBody": "Kunci dihapus dari Windows Credential Manager. Data exchange yang sudah disinkronkan tetap ada untuk rekonsiliasi.",
+      "deleted": "Kunci Bybit dihapus.",
+      "demoBlocked": "Kunci Bybit dan sinkronisasi tidak tersedia di mode demo, supaya data akun asli tidak pernah masuk ke data demo. Impor CSV Statement contoh tetap bisa dipakai di halaman Rekonsiliasi.",
+      "demoKeyKept": "Kunci yang tersimpan tetap aman dan aktif lagi saat mode demo dimatikan.",
+      "openReconcile": "Buka Rekonsiliasi"
     }
   },
   "pagination": {
@@ -996,7 +1057,8 @@
       "screenshot": "Impor screenshot",
       "mcp": "Klien MCP",
       "assistant": "Dari asisten",
-      "other": "Sumber lain"
+      "other": "Sumber lain",
+      "reconciliation": "Rekonsiliasi"
     },
     "status": {
       "pending": "Menunggu tinjauan",
@@ -1036,7 +1098,8 @@
       "amountRecomputedTo": "menjadi",
       "feeInAsset": "Biaya tercatat dalam {{asset}}, bukan USDT; periksa sebelum menyetujui",
       "lowConfidence": "Dibaca dari screenshot dengan keyakinan rendah: {{part}}",
-      "ambiguity": "Perlu diperiksa: {{text}}"
+      "ambiguity": "Perlu diperiksa: {{text}}",
+      "fair_value_estimated": "Nilai wajar diperkirakan dari harga penutupan terdekat; periksa sebelum menyetujui."
     },
     "table": {
       "caption": "Draft dalam batch ini",
@@ -1111,7 +1174,8 @@
       "discardBody": "Perubahan pada draft ini belum disimpan.",
       "discard": "Buang perubahan",
       "keepEditing": "Lanjut mengubah"
-    }
+    },
+    "rationaleReconciliation": "Catatan rekonsiliasi"
   },
   "imports": {
     "csv": {
@@ -1295,6 +1359,295 @@
       "tamperedTitle": "Riwayat ledger gagal diverifikasi",
       "tamperedLink": "Buka Ringkasan",
       "dbTitle": "Belum terkoneksi"
+    },
+    "prefill": {
+      "reconciliation": "Jelaskan selisih rekonsiliasi terbaru saya dan apa yang perlu diperbaiki."
+    }
+  },
+  "reconcile": {
+    "integrityLink": "Buka Ringkasan untuk memeriksa integritas",
+    "empty": "Belum ada data exchange untuk dicocokkan.",
+    "connectBybit": "Sambungkan Bybit",
+    "allMatched": "Semua transaksi dalam cakupan cocok dengan buku.",
+    "exchanges": {
+      "bybit": "Bybit",
+      "binance": "Binance"
+    },
+    "channels": {
+      "api": "API",
+      "csv": "CSV"
+    },
+    "families": {
+      "action": "Perlu tindakan",
+      "minor": "Selisih kecil",
+      "info": "Info"
+    },
+    "kinds": {
+      "unmatched_exchange_fill": {
+        "label": "Belum tercatat di buku",
+        "explanation": "Transaksi ini ada di exchange tetapi tidak ada padanannya di buku."
+      },
+      "unmatched_ledger_event": {
+        "label": "Hanya ada di buku",
+        "explanation": "Event ini berada di dalam cakupan sinkronisasi tetapi tidak ditemukan di exchange."
+      },
+      "duplicate_ledger_event": {
+        "label": "Kemungkinan dobel",
+        "explanation": "Dua event buku cocok dengan satu transaksi exchange. Usulan akan membalik salah satunya."
+      },
+      "missing_cash_leg_or_type_mismatch": {
+        "label": "Kaki kas hilang atau jenis tidak cocok",
+        "explanation": "Di buku tercatat sebagai beli/jual fiat, tetapi di exchange berupa trade dengan USDT."
+      },
+      "wallet_balance_gap": {
+        "label": "Saldo dompet berbeda",
+        "explanation": "Saldo di buku berbeda dengan snapshot UNIFIED + FUND."
+      },
+      "base_fee_quantity_delta": {
+        "label": "Fee koin belum dipotong",
+        "explanation": "Buku mencatat jumlah kotor; exchange memotong fee dari koin yang dibeli."
+      },
+      "fee_mismatch": {
+        "label": "Fee berbeda",
+        "explanation": "Fee di buku berbeda dengan fee di exchange."
+      },
+      "amount_mismatch": {
+        "label": "Nilai berbeda",
+        "explanation": "Nilai USD di buku berbeda dengan exchange."
+      },
+      "timestamp_drift": {
+        "label": "Waktu bergeser",
+        "explanation": "Waktu di buku berbeda lebih dari 2 menit dari exchange."
+      },
+      "unrecorded_fee_drift": {
+        "label": "Total fee belum tercatat",
+        "explanation": "Jumlah fee trading di exchange yang belum ada di buku."
+      }
+    },
+    "fills": {
+      "buy": "Beli",
+      "sell": "Jual",
+      "trade": "Trade",
+      "deposit": "Setor",
+      "withdraw": "Tarik",
+      "convert": "Convert",
+      "internal_transfer": "Transfer internal",
+      "distribution": "Distribusi",
+      "other": "Lainnya"
+    },
+    "status": {
+      "active": "Aktif",
+      "ignored": "Diabaikan",
+      "resolved": "Selesai",
+      "pending": "Usulan menunggu"
+    },
+    "sources": {
+      "title": "Sumber & cakupan",
+      "sync": "Sinkronkan Bybit",
+      "import": "Impor CSV Statement",
+      "syncing": "Menyinkronkan…",
+      "retryIn": "Coba lagi dalam {{seconds}} dtk",
+      "connectLink": "Sambungkan Bybit di Pengaturan",
+      "demoNote": "Sinkronisasi API tidak tersedia di mode demo. Pakai Impor CSV Statement dengan data contoh.",
+      "noCoverage": "Belum ada data exchange yang disinkronkan atau diimpor.",
+      "coverageLine": "{{exchange}} · {{channel}} {{from}}–{{to}}",
+      "snapshot": "Snapshot saldo: {{time}} (UNIFIED + FUND)",
+      "snapshotUnified": "Snapshot saldo: {{time}} (hanya UNIFIED)",
+      "noSnapshot": "Belum ada snapshot saldo. Jalankan sinkronisasi API.",
+      "snapshotFund": "Snapshot saldo: {{time}} (hanya FUND)"
+    },
+    "sync": {
+      "title": "Sinkronkan Bybit",
+      "range": "Rentang waktu",
+      "days_one": "{{count}} hari terakhir",
+      "days_other": "{{count}} hari terakhir",
+      "custom": "Kustom",
+      "from": "Dari",
+      "to": "Sampai",
+      "readOnlyNote": "Hanya membaca data. zeNitH tidak pernah bisa memesan, mentransfer, atau menarik dana.",
+      "durationNote": "Rentang panjang bisa memakan beberapa menit karena batas kecepatan Bybit.",
+      "start": "Mulai sinkronisasi",
+      "started": "Sinkronisasi Bybit dimulai.",
+      "done": "Sinkronisasi Bybit selesai: {{inserted}} transaksi baru, {{skipped}} sudah ada.",
+      "failed": "Sinkronisasi Bybit gagal",
+      "partialKept": "Bagian yang sudah selesai tetap tersimpan; jalankan lagi untuk melanjutkan.",
+      "keyExpiresSoon": "Kunci Bybit segera kedaluwarsa. Ganti di Pengaturan → Exchange.",
+      "progressLabel": "Sinkronisasi Bybit",
+      "preparing": "Menyiapkan…",
+      "slice": "Bagian {{index}} dari {{total}} · {{stream}}",
+      "streams": {
+        "spot_executions": "Riwayat trade spot",
+        "uta_tx_log": "Log transaksi UTA",
+        "deposits": "Setoran",
+        "internal_deposits": "Setoran internal",
+        "withdrawals": "Penarikan",
+        "convert": "Convert",
+        "wallet_balances": "Saldo dompet",
+        "unknown": "Data exchange"
+      },
+      "errors": {
+        "missing": "Isi tanggal mulai dan tanggal akhir.",
+        "order": "Tanggal akhir harus sama atau sesudah tanggal mulai.",
+        "tooLong": "Rentang maksimal 730 hari.",
+        "outside": "Pilih tanggal dalam 730 hari terakhir, paling lambat hari ini."
+      }
+    },
+    "import": {
+      "title": "Impor CSV Statement",
+      "format": "Format file",
+      "presets": {
+        "auto": "Deteksi otomatis",
+        "bybit_spot": "Bybit — Riwayat trade spot",
+        "bybit_uta_log": "Bybit — Log transaksi UTA",
+        "binance_spot": "Binance — Riwayat trade spot",
+        "binance_statements": "Binance — Semua laporan (Generate All Statements)"
+      },
+      "chooseFile": "Pilih file…",
+      "noFile": "Belum ada file",
+      "limits": "Maks 10 MB atau 20.000 baris. File dibaca di perangkat ini dan tidak dikirim ke mana pun.",
+      "pickFirst": "Pilih file dulu.",
+      "submit": "Impor",
+      "importing": "Mengimpor…",
+      "done": "{{inserted}} baris baru, {{skipped}} duplikat dilewati.",
+      "coverage": "Cakupan {{from}}–{{to}} ({{format}}).",
+      "codes": {
+        "csv_too_large": "File lebih besar dari 10 MB.",
+        "csv_too_many_rows": "File berisi lebih dari 20.000 baris.",
+        "csv_not_utf8": "File bukan teks UTF-8.",
+        "csv_unknown_format": "Format kolom tidak dikenali. Pilih format file yang sesuai.",
+        "csv_empty": "File tidak berisi transaksi.",
+        "csv_row_validation_failed": "Ada baris yang tidak valid.",
+        "image_unsupported": "File ini bukan CSV.",
+        "image_too_large": "File ini bukan CSV.",
+        "image_no_transactions": "File tidak berisi transaksi."
+      }
+    },
+    "summary": {
+      "title": "Ringkasan rekonsiliasi",
+      "matched": "Cocok",
+      "mismatched": "Selisih",
+      "notInLedger": "Belum di buku",
+      "onlyInLedger": "Hanya di buku",
+      "duplicates": "Kemungkinan dobel",
+      "unrecordedFees": "Fee belum tercatat",
+      "footnote": "{{resolved}} sudah ditangani · {{outside}} event buku di luar cakupan sinkronisasi"
+    },
+    "wallet": {
+      "title": "Saldo dompet vs buku",
+      "caption": "Saldo dompet (UNIFIED + FUND) dibanding buku, per {{time}}",
+      "asset": "Aset",
+      "ledger": "Buku",
+      "unified": "UNIFIED",
+      "fund": "FUND",
+      "exchange": "Total exchange",
+      "delta": "Selisih",
+      "allEqual": "Saldo semua aset sama dengan snapshot terakhir.",
+      "noSnapshot": "Belum ada snapshot saldo. Jalankan sinkronisasi API untuk membandingkan saldo.",
+      "noSnapshotDemo": "Belum ada snapshot saldo. Snapshot saldo hanya didapat dari sinkronisasi API."
+    },
+    "coverage": {
+      "title": "Rincian cakupan",
+      "fills": "Transaksi exchange dimuat",
+      "aggregated": "Order gabungan (multi-fill)",
+      "internalTransfers": "Transfer internal (FUND ↔ UNIFIED) dipisahkan",
+      "activeEvents": "Event buku aktif",
+      "activeEventsUntil_one": "{{count}} (sampai #{{seq}})",
+      "activeEventsUntil_other": "{{count}} (sampai #{{seq}})",
+      "outside": "Event buku di luar cakupan",
+      "outsideHint": "Event sebelum atau sesudah rentang sinkronisasi tidak dicocokkan."
+    },
+    "filters": {
+      "label": "Filter temuan",
+      "kinds": "Jenis temuan",
+      "allKinds": "Semua jenis",
+      "kindsSelected_one": "{{count}} jenis dipilih",
+      "kindsSelected_other": "{{count}} jenis dipilih",
+      "asset": "Aset",
+      "exchange": "Exchange",
+      "allExchanges": "Semua",
+      "resolved": "Tampilkan yang sudah ditangani",
+      "resolvedHint": "Termasuk temuan yang diabaikan atau ditandai selesai.",
+      "reset": "Reset filter"
+    },
+    "findings": {
+      "title": "Temuan",
+      "caption": "Temuan rekonsiliasi",
+      "columns": {
+        "kind": "Jenis",
+        "asset": "Aset",
+        "time": "Waktu",
+        "exchange": "Exchange",
+        "ledger": "Buku",
+        "impact": "Dampak (USD)",
+        "status": "Status",
+        "actions": "Aksi"
+      },
+      "select": "Pilih temuan {{kind}} {{asset}} {{time}}",
+      "selectAll": "Pilih semua yang bisa diusulkan",
+      "details": "Rincian",
+      "propose": "Buat usulan",
+      "resolve": "Tangani…",
+      "reopen": "Buka kembali",
+      "reopened": "Temuan dibuka kembali.",
+      "reopenFailed": "Temuan gagal dibuka kembali",
+      "askAssistant": "Tanya Asisten",
+      "loadMore": "Muat 30 lagi",
+      "loadingMore": "Memuat…",
+      "retryLoadMore": "Coba lagi",
+      "loadMoreFailed": "Temuan berikutnya gagal dimuat.",
+      "showing": "Menampilkan {{shown}} dari {{total}} temuan",
+      "pendingProposal": "Usulan menunggu",
+      "viewProposal": "Lihat usulan",
+      "notOnExchange": "Tidak ada di exchange",
+      "notInLedger": "Tidak ada di buku",
+      "conflict": "Sebagian temuan sudah punya usulan yang menunggu. Daftar diperbarui.",
+      "estimated": "Estimasi",
+      "noMatch": "Tidak ada temuan yang cocok dengan filter.",
+      "showResolved_one": "Tampilkan {{count}} yang sudah ditangani",
+      "showResolved_other": "Tampilkan {{count}} yang sudah ditangani"
+    },
+    "detail": {
+      "onExchange": "Di exchange",
+      "inLedger": "Di buku",
+      "kind": "Jenis",
+      "quantity": "Jumlah",
+      "received": "Diterima",
+      "price": "Harga (USD)",
+      "amount": "Nilai (USD)",
+      "fee": "Fee",
+      "feeUsd": "Fee (USD)",
+      "time": "Waktu",
+      "reference": "Ref exchange",
+      "copyReference": "Salin ref",
+      "seq": "Seq buku",
+      "ignoredAt": "Diabaikan pada {{time}}",
+      "resolvedAt": "Ditandai selesai pada {{time}}",
+      "showAmounts": "Tampilkan nominal",
+      "assistantBlocked": "Asisten tidak tersedia untuk data asli dengan kuota gratis.",
+      "mcpLink": "Analisis data asli lewat klien MCP"
+    },
+    "selection": {
+      "label": "Pilihan temuan",
+      "count_one": "{{count}} temuan dipilih",
+      "count_other": "{{count}} temuan dipilih",
+      "max": "Maksimal 50 temuan per usulan.",
+      "creating": "Membuat usulan…",
+      "clear": "Batal pilih",
+      "created_one": "Usulan dibuat dari {{count}} temuan. Tinjau sebelum menyetujui.",
+      "created_other": "Usulan dibuat dari {{count}} temuan. Tinjau sebelum menyetujui.",
+      "failed": "Usulan gagal dibuat"
+    },
+    "resolve": {
+      "title": "Tangani temuan",
+      "status": "Status",
+      "ignored": "Abaikan: selisih ini memang wajar",
+      "resolved": "Tandai selesai: sudah diperbaiki",
+      "note": "Alasan",
+      "noteError": "Tulis alasan singkat.",
+      "counter_one": "{{count}}/{{max}}",
+      "counter_other": "{{count}}/{{max}}",
+      "submit": "Simpan",
+      "done": "Temuan ditandai {{status}}."
     }
   }
 }
