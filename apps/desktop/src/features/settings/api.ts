@@ -8,9 +8,16 @@ import {
   aiSettingsQueryOptions,
   backupStatusQueryOptions,
   demoModeMutationKey,
+  exchangeStatusQueryOptions,
+  invalidateReconciliation,
 } from "@/app/api";
 import { clearConversation } from "@/app/conversation";
-import type { AiSettingsDto, BackupStatusDto, HealthDto } from "@/app/types";
+import type {
+  AiSettingsDto,
+  BackupStatusDto,
+  ExchangeStatusDto,
+  HealthDto,
+} from "@/app/types";
 import {
   commands,
   type ConnectionSettingsInput,
@@ -241,6 +248,48 @@ export function useSaveAiSettings() {
       mutate({}, options);
     },
   };
+}
+
+export { exchangeStatusQueryOptions };
+
+function useStoreExchangeStatus() {
+  const queryClient = useQueryClient();
+  return (status: ExchangeStatusDto) => {
+    queryClient.setQueryData(exchangeStatusQueryOptions.queryKey, status);
+    void invalidateReconciliation(queryClient);
+  };
+}
+
+export function useSaveBybitCredentials() {
+  const store = useStoreExchangeStatus();
+  const credentials = useRef<{ key: string; secret: string } | null>(null);
+  const { mutate, ...mutation } = useMutation({
+    mutationFn: () => {
+      const sent = credentials.current;
+      credentials.current = null;
+      return commands.saveBybitCredentials(sent?.key ?? "", sent?.secret ?? "");
+    },
+    onSuccess: store,
+  });
+  return {
+    ...mutation,
+    submit: (
+      key: string,
+      secret: string,
+      options?: { onSuccess?: () => void },
+    ) => {
+      credentials.current = { key, secret };
+      mutate(undefined, options);
+    },
+  };
+}
+
+export function useDeleteBybitCredentials() {
+  const store = useStoreExchangeStatus();
+  return useMutation({
+    mutationFn: () => commands.deleteBybitCredentials(),
+    onSuccess: store,
+  });
 }
 
 export function useDeleteAiApiKey() {
