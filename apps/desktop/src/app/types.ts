@@ -4,6 +4,8 @@ export type {
   BackupCheckDto,
   BackupStatusDto,
   EventDraftInput,
+  ExchangeKeyInfoDto,
+  ExchangeStatusDto,
   HealthDto,
   HealthStatus,
   HoldingDto,
