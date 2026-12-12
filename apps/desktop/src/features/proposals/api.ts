@@ -14,7 +14,7 @@ import type {
   ProposalBatchCursorDto,
   UpdateProposalDraftInput_Deserialize,
 } from "@/bindings";
-import { invalidateLedger } from "@/app/api";
+import { invalidateLedger, invalidateReconciliation } from "@/app/api";
 import type { ProposalStatusFilter } from "./search";
 
 export type {
@@ -100,7 +100,11 @@ export function useRejectProposalBatch(batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => commands.rejectProposalBatch(batchId),
-    onSettled: () => invalidateProposals(queryClient),
+    onSettled: () =>
+      Promise.all([
+        invalidateProposals(queryClient),
+        invalidateReconciliation(queryClient),
+      ]),
   });
 }
 
