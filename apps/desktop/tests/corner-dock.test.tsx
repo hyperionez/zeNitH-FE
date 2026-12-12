@@ -10,7 +10,13 @@ import { renderAppAt } from "./render";
 
 vi.mock("@/bindings", () => import("./commands"));
 
-const helperNames = ["Asisten AI", "Usulan", "Berita", "Pengaturan"];
+const helperNames = [
+  "Asisten AI",
+  "Usulan",
+  "Rekonsiliasi",
+  "Berita",
+  "Pengaturan",
+];
 const actionNames = [
   "Catat event",
   "Impor CSV",
@@ -27,6 +33,7 @@ beforeEach(async () => {
   await i18next.changeLanguage("id");
   localStorage.clear();
   commands.countPendingProposalBatches.mockResolvedValue(0);
+  commands.countOpenReconciliationFindings.mockResolvedValue(0);
 });
 
 afterEach(() => {
@@ -77,11 +84,16 @@ describe("corner dock", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(trigger).toHaveAccessibleName("Tutup menu helper dan aksi cepat");
     const helpers = screen.getByRole("group", { name: "Tab helper" });
+    const helperLinks = within(helpers).getAllByRole("link");
+    expect(helperLinks).toHaveLength(5);
     expect(
-      within(helpers)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("aria-labelledby")),
-    ).toHaveLength(4);
+      helperLinks.map((link) => {
+        const tip = document.getElementById(
+          link.getAttribute("aria-labelledby") ?? "",
+        );
+        return tip?.textContent;
+      }),
+    ).toEqual(helperNames);
     for (const name of helperNames) {
       expect(within(helpers).getByRole("link", { name })).toBeInTheDocument();
     }
@@ -227,7 +239,72 @@ describe("pending proposals count", () => {
   });
 });
 
+describe("open reconciliation findings count", () => {
+  it("hides the count at zero and shows 1..9 with sr-only accessible count", async () => {
+    commands.countOpenReconciliationFindings.mockResolvedValue(4);
+    renderAppAt("/summary");
+    const user = userEvent.setup();
+    await user.click(await dockTrigger());
+
+    const link = await screen.findByRole("link", {
+      name: "Rekonsiliasi, 4 temuan belum ditangani",
+    });
+    expect(within(link).getByText("4")).toHaveAttribute("aria-hidden", "true");
+    const tooltip = document.getElementById(
+      link.getAttribute("aria-labelledby") ?? "",
+    );
+    expect(tooltip?.querySelector("[aria-hidden='true']")).toHaveTextContent(
+      "Rekonsiliasi",
+    );
+    expect(tooltip?.querySelector(".sr-only")).toHaveTextContent(
+      "Rekonsiliasi, 4 temuan belum ditangani",
+    );
+  });
+
+  it("caps the reconciliation count at 9+ and keeps it visible under Ctrl+H", async () => {
+    commands.countOpenReconciliationFindings.mockResolvedValue(14);
+    setAmountsHidden(true);
+    renderAppAt("/summary");
+    const user = userEvent.setup();
+    await user.click(await dockTrigger());
+
+    const link = await screen.findByRole("link", {
+      name: "Rekonsiliasi, 14 temuan belum ditangani",
+    });
+    expect(within(link).getByText("9+")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("shows no count when zero or when the count query fails", async () => {
+    commands.countOpenReconciliationFindings.mockRejectedValue({
+      kind: "db_unavailable",
+      message: "database request failed",
+    });
+    renderAppAt("/summary");
+    const user = userEvent.setup();
+    await user.click(await dockTrigger());
+
+    await waitFor(() => {
+      expect(commands.countOpenReconciliationFindings).toHaveBeenCalled();
+    });
+    const link = screen.getByRole("link", { name: "Rekonsiliasi" });
+    expect(link.querySelector(".nav-count")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("active helper pill", () => {
+  it("names Reconciliation when visiting /reconcile while the dock is closed", async () => {
+    renderAppAt("/reconcile");
+    await dockTrigger();
+
+    const pill = await waitFor(() => {
+      const element = document.querySelector("[data-active-helper]");
+      expect(element).not.toBeNull();
+      return element;
+    });
+    expect(pill).toHaveTextContent("Rekonsiliasi");
+  });
+
   it("names the helper page while the dock is closed", async () => {
     renderAppAt("/news");
     const user = userEvent.setup();

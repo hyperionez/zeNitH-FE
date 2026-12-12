@@ -8,6 +8,7 @@ import {
   Inbox,
   Newspaper,
   Plus,
+  Scale,
   Settings,
   Sparkles,
   SquarePen,
@@ -15,7 +16,10 @@ import {
 } from "lucide-react";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { useTranslation } from "react-i18next";
-import { pendingProposalCountQueryOptions } from "@/app/api";
+import {
+  pendingProposalCountQueryOptions,
+  reconcileOpenCountQueryOptions,
+} from "@/app/api";
 import { announce } from "@/app/notifications";
 import { toggleAmountsHidden, useAmountsHidden } from "@/app/privacy";
 import { ActiveHelperPill } from "./ActiveHelperPill";
@@ -25,6 +29,7 @@ import { NavCount } from "./NavCount";
 const helperPages = [
   { to: "/assistant", label: "dock.assistant", icon: Sparkles },
   { to: "/proposals", label: "nav.proposals", icon: Inbox },
+  { to: "/reconcile", label: "nav.reconcile", icon: Scale },
   { to: "/news", label: "nav.news", icon: Newspaper },
   { to: "/settings", label: "nav.settings", icon: Settings },
 ] as const satisfies readonly {
@@ -90,6 +95,7 @@ export function CornerDock({
   const scrimRef = useRef<HTMLDivElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
   const pending = useQuery(pendingProposalCountQueryOptions).data;
+  const openFindings = useQuery(reconcileOpenCountQueryOptions).data;
   const amountsHidden = useAmountsHidden();
   const { triggerProps, tooltipProps, dismiss, hide } = useDockTooltips();
   const armsId = `${id}-arms`;
@@ -97,6 +103,10 @@ export function CornerDock({
   const pendingText =
     pending !== undefined && pending > 0
       ? t("nav.pendingCount", { count: pending })
+      : null;
+  const openFindingsText =
+    openFindings !== undefined && openFindings > 0
+      ? t("dock.reconcileCount", { count: openFindings })
       : null;
   const current = activeHelper(pathname);
 
@@ -181,7 +191,12 @@ export function CornerDock({
         <DockArm label={t("dock.helperPages")} orientation="vertical">
           {helperPages.map(({ to, label, icon: Icon }) => {
             const tip = tooltipId(to.slice(1));
-            const count = to === "/proposals" ? pending : undefined;
+            const count =
+              to === "/proposals"
+                ? pending
+                : to === "/reconcile"
+                  ? openFindings
+                  : undefined;
             return (
               <div key={to} className="dock-item">
                 <Link
@@ -196,9 +211,20 @@ export function CornerDock({
                   <NavCount count={count} />
                 </Link>
                 <DockTooltip id={tip} {...tooltipProps()}>
-                  {count !== undefined && pendingText !== null
-                    ? `${t(label)}, ${pendingText}`
-                    : t(label)}
+                  {to === "/reconcile" ? (
+                    openFindingsText === null ? (
+                      t(label)
+                    ) : (
+                      <>
+                        <span aria-hidden="true">{t(label)}</span>
+                        <span className="sr-only">{openFindingsText}</span>
+                      </>
+                    )
+                  ) : count !== undefined && pendingText !== null ? (
+                    `${t(label)}, ${pendingText}`
+                  ) : (
+                    t(label)
+                  )}
                 </DockTooltip>
               </div>
             );
