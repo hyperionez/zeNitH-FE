@@ -15,6 +15,7 @@ import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as ProposalsRouteImport } from './routes/proposals'
+import { Route as ReconcileRouteImport } from './routes/reconcile'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
@@ -53,6 +54,11 @@ const NewsRoute = NewsRouteImport.update({
 const ProposalsRoute = ProposalsRouteImport.update({
   id: '/proposals',
   path: '/proposals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReconcileRoute = ReconcileRouteImport.update({
+  id: '/reconcile',
+  path: '/reconcile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RiskRoute = RiskRouteImport.update({
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/events': typeof EventsRouteWithChildren
   '/news': typeof NewsRoute
   '/proposals': typeof ProposalsRouteWithChildren
+  '/reconcile': typeof ReconcileRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/news': typeof NewsRoute
+  '/reconcile': typeof ReconcileRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/events': typeof EventsRouteWithChildren
   '/news': typeof NewsRoute
   '/proposals': typeof ProposalsRouteWithChildren
+  '/reconcile': typeof ReconcileRoute
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/news'
     | '/proposals'
+    | '/reconcile'
     | '/risk'
     | '/settings'
     | '/summary'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/news'
+    | '/reconcile'
     | '/risk'
     | '/settings'
     | '/summary'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/news'
     | '/proposals'
+    | '/reconcile'
     | '/risk'
     | '/settings'
     | '/summary'
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   EventsRoute: typeof EventsRouteWithChildren
   NewsRoute: typeof NewsRoute
   ProposalsRoute: typeof ProposalsRouteWithChildren
+  ReconcileRoute: typeof ReconcileRoute
   RiskRoute: typeof RiskRoute
   SettingsRoute: typeof SettingsRoute
   SummaryRoute: typeof SummaryRoute
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/proposals'
       fullPath: '/proposals'
       preLoaderRoute: typeof ProposalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reconcile': {
+      id: '/reconcile'
+      path: '/reconcile'
+      fullPath: '/reconcile'
+      preLoaderRoute: typeof ReconcileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/risk': {
@@ -370,6 +390,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventsRoute: EventsRouteWithChildren,
   NewsRoute: NewsRoute,
   ProposalsRoute: ProposalsRouteWithChildren,
+  ReconcileRoute: ReconcileRoute,
   RiskRoute: RiskRoute,
   SettingsRoute: SettingsRoute,
   SummaryRoute: SummaryRoute,

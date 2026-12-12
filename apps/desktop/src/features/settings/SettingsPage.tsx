@@ -23,6 +23,7 @@ import { AiSection } from "./AiSection";
 import { BackupSection } from "./BackupSection";
 import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
 import { DemoSection } from "./DemoSection";
+import { ExchangeSection } from "./ExchangeSection";
 import { McpAccessSection } from "./McpAccessSection";
 import { RiskFreeRateForm } from "./RiskFreeRateForm";
 import type { SettingsSectionKey } from "./search";
@@ -114,6 +115,7 @@ export function SettingsPage() {
     const sectionTitleIds: Record<SettingsSectionKey, string> = {
       ai: `${id}-ai`,
       mcp: `${id}-mcp`,
+      exchange: `${id}-exchange`,
       demo: `${id}-demo`,
     };
     const heading = document.getElementById(sectionTitleIds[section]);
@@ -225,6 +227,13 @@ export function SettingsPage() {
         description="settings.sections.mcp.description"
       >
         <McpAccessSection />
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-exchange`}
+        title="settings.sections.exchange.title"
+        description="settings.sections.exchange.description"
+      >
+        <ExchangeSection />
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-backup`}

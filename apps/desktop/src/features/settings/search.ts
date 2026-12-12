@@ -1,6 +1,6 @@
 import type { SearchSchemaInput } from "@tanstack/react-router";
 
-export const settingsSections = ["ai", "mcp", "demo"] as const;
+export const settingsSections = ["ai", "mcp", "exchange", "demo"] as const;
 
 export type SettingsSectionKey = (typeof settingsSections)[number];
 
