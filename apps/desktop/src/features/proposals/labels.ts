@@ -7,6 +7,7 @@ const sourceKeys = {
   "import:screenshot": "proposals.sources.screenshot",
   "proposal:mcp": "proposals.sources.mcp",
   "proposal:assistant": "proposals.sources.assistant",
+  "proposal:reconciliation": "proposals.sources.reconciliation",
 } as const;
 
 export function sourceLabel(t: TFunction, source: string) {
