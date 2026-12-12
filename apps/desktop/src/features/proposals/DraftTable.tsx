@@ -51,6 +51,9 @@ function WarningText({ warning }: { warning: ProposalWarningDto }) {
   if (warning.code === "fee_in_asset") {
     return t("proposals.warnings.feeInAsset", { asset: warning.asset ?? "—" });
   }
+  if (warning.code === "fair_value_estimated") {
+    return t("proposals.warnings.fair_value_estimated");
+  }
   if (hidden) {
     return t("proposals.hiddenWarnings", { count: 1 });
   }
