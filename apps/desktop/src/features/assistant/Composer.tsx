@@ -17,19 +17,21 @@ const counterFrom = 1800;
 export function Composer({
   busy,
   halted,
+  initialText = "",
   ref,
   onAsk,
   onNewConversation,
 }: {
   busy: boolean;
   halted: boolean;
+  initialText?: string;
   ref?: Ref<HTMLTextAreaElement>;
   onAsk: (question: string) => void;
   onNewConversation: () => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const formRef = useRef<HTMLFormElement>(null);
   const blank = text.trim() === "";
   const counted = text.length >= counterFrom;
