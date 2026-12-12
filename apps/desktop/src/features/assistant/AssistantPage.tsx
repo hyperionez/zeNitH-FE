@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { ArrowDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,6 +21,8 @@ import { useAsk } from "./ask";
 import { Composer } from "./Composer";
 import { answerHeadingId, quickPromptIds, Turn } from "./Turns";
 import { turnErrorView } from "./turn-errors";
+
+const assistantRoute = getRouteApi("/assistant");
 
 const nearBottom = 80;
 
@@ -175,6 +177,7 @@ function Conversation({
 function ReadyAssistant({ settings }: { settings: AiSettingsDto }) {
   const { t } = useTranslation();
   const headingPrefix = useId();
+  const { ask: prefill } = assistantRoute.useSearch();
   const turns = useConversation();
   const { ask, retry } = useAsk();
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -270,6 +273,9 @@ function ReadyAssistant({ settings }: { settings: AiSettingsDto }) {
         ref={composerRef}
         busy={busy}
         halted={halted}
+        initialText={
+          prefill === undefined ? "" : t(`assistant.prefill.${prefill}`)
+        }
         onAsk={(question) => {
           ask(question, null);
         }}
