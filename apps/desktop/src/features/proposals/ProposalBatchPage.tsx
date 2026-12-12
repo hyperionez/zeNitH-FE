@@ -154,9 +154,11 @@ function BatchReview({ batch }: { batch: ProposalBatchDto }) {
             <div className="flex flex-col gap-1">
               <p className="text-xs font-medium text-muted-foreground">
                 {t(
-                  isFromModel(batch.source)
-                    ? "proposals.rationaleAssistant"
-                    : "proposals.rationaleImport",
+                  batch.source === "proposal:reconciliation"
+                    ? "proposals.rationaleReconciliation"
+                    : isFromModel(batch.source)
+                      ? "proposals.rationaleAssistant"
+                      : "proposals.rationaleImport",
                 )}
               </p>
               <Rationale text={batch.rationale} />
