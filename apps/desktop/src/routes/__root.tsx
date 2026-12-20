@@ -20,6 +20,7 @@ import {
 import { announce, notify } from "@/app/notifications";
 import { toggleAmountsHidden } from "@/app/privacy";
 import { BackupAttentionLink } from "@/components/BackupAttentionLink";
+import { AnchorAlarmLink } from "@/components/AnchorAlarmLink";
 import { CornerDock } from "@/components/CornerDock";
 import { DemoBadge } from "@/components/DemoBadge";
 import {
@@ -205,6 +206,7 @@ function RootLayout() {
             </h1>
             <div className="flex items-center gap-3">
               <DemoBadge />
+              <AnchorAlarmLink />
               <BackupAttentionLink />
               <NotificationPanel />
             </div>
