@@ -20,6 +20,7 @@ import {
   useSaveConnectionSettings,
 } from "./api";
 import { AiSection } from "./AiSection";
+import { AnchorSection } from "./AnchorSection";
 import { BackupSection } from "./BackupSection";
 import { ConnectionForm, connectionErrorField } from "./ConnectionForm";
 import { DemoSection } from "./DemoSection";
@@ -117,6 +118,7 @@ export function SettingsPage() {
       mcp: `${id}-mcp`,
       exchange: `${id}-exchange`,
       demo: `${id}-demo`,
+      anchor: `${id}-anchor`,
     };
     const heading = document.getElementById(sectionTitleIds[section]);
     const reveal = () => {
@@ -249,6 +251,13 @@ export function SettingsPage() {
         ) : (
           <BackupSection />
         )}
+      </SettingsSection>
+      <SettingsSection
+        titleId={`${id}-anchor`}
+        title="settings.sections.anchor.title"
+        description="settings.sections.anchor.description"
+      >
+        <AnchorSection />
       </SettingsSection>
       <SettingsSection
         titleId={`${id}-privacy`}
