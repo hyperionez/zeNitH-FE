@@ -1,0 +1,53 @@
+{
+  "title": "Cek bukti zeNitH",
+  "intro": "Cek bahwa satu event ledger tidak berubah sejak di-anchor di HyperEVM. Browser-mu menghitung ulang hash event dan Merkle root, lalu membaca root yang di-anchor dari kontrak.",
+  "privacy": "File bukti tidak pernah keluar dari browser ini. Satu-satunya permintaan yang dikirim adalah eth_call baca-saja ke RPC di bawah.",
+  "language": "Bahasa",
+  "input": {
+    "legend": "Paket bukti",
+    "paste": "Tempel JSON paket bukti",
+    "file": "Atau pilih file",
+    "drop": "File .json juga bisa diseret ke kotak teks.",
+    "rpc": "RPC URL",
+    "rpcHint": "Hanya HTTPS (atau http di localhost). RPC publik HyperEVM testnet sudah terisi.",
+    "verify": "Verifikasi",
+    "checking": "Memeriksa…",
+    "clear": "Kosongkan"
+  },
+  "errors": {
+    "too_large": "File lebih dari 1 MB, terlalu besar untuk paket bukti.",
+    "not_json": "Ini bukan JSON yang sah.",
+    "unknown_version": "Versi paket bukti ini tidak didukung.",
+    "bad_field": "Ada field paket bukti yang hilang atau tidak sah.",
+    "proof_too_long": "Merkle proof lebih dari 64 langkah.",
+    "payload_mismatch": "Seq atau versi di payload tidak sama dengan paket.",
+    "rpc_url": "Isi RPC URL https:// tanpa nama pengguna atau kata sandi.",
+    "file_read": "File tidak bisa dibaca."
+  },
+  "result": {
+    "heading": "Hasil",
+    "verified": "Terverifikasi: event #{{seq}} cocok dengan batch {{batch}} yang di-anchor di chain {{chain}}.",
+    "notVerified": "Tidak terverifikasi: event #{{seq}} gagal di setidaknya satu pemeriksaan.",
+    "incomplete": "Pemeriksaan lokal sudah jalan, tapi kontrak tidak bisa dibaca.",
+    "pass": "cocok",
+    "fail": "tidak cocok",
+    "leaf": "Leaf hash dari payload dan salt",
+    "root": "Merkle root dari proof",
+    "contract": "Merkle root yang tersimpan di kontrak",
+    "range": "Event ada di rentang batch",
+    "batch": "Batch",
+    "chain": "Chain id",
+    "contractAddress": "Kontrak",
+    "block": "Di-anchor di blok",
+    "time": "Di-anchor pada",
+    "seqRange": "Batch mencakup",
+    "wrong_chain": "RPC berada di chain {{reported}}, padahal paket untuk chain {{expected}}.",
+    "not_anchored": "Kontrak tidak punya batch {{batch}} di stream ini.",
+    "failed": {
+      "network": "RPC tidak bisa dihubungi. Mungkin RPC ini menolak permintaan dari browser (CORS); coba RPC URL lain.",
+      "timeout": "RPC tidak menjawab dalam 15 detik.",
+      "rpc": "RPC mengembalikan error untuk panggilan ini.",
+      "malformed": "RPC mengirim data yang bukan jawaban LedgerAnchor."
+    }
+  }
+}
