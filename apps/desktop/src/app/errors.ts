@@ -28,6 +28,8 @@ const messageKeys = {
   exchange_rate_limited: "errors.kind.exchangeRateLimited",
   exchange_unavailable: "errors.kind.exchangeUnavailable",
   sync_in_progress: "errors.kind.syncInProgress",
+  anchor: "errors.kind.anchor",
+  anchor_alarm: "errors.kind.anchorAlarm",
 } as const satisfies Record<CommandErrorKind, string>;
 
 const keyRejectionKeys = {
@@ -48,6 +50,24 @@ const backupMessageKeys = {
   "file is not a supported backup": "errors.backup.notBackup",
   "backup file is damaged": "errors.backup.damaged",
   "backup history check failed": "errors.backup.historyBroken",
+} as const;
+
+const anchorMessageKeys = {
+  "anchoring is not configured": "errors.anchor.notConfigured",
+  "anchoring settings are not valid": "errors.anchor.invalidConfig",
+  "another anchor cycle is running": "errors.anchor.busy",
+  "event is not anchored yet": "errors.anchor.notAnchored",
+  "proof package is not valid": "errors.anchor.invalidProof",
+  "blockchain RPC is unreachable": "errors.anchor.network",
+  "blockchain RPC is rate limiting requests": "errors.anchor.rateLimited",
+  "anchor transaction was reverted": "errors.anchor.reverted",
+  "RPC is on a different chain": "errors.anchor.wrongChain",
+  "signer key is missing or invalid": "errors.anchor.signerInvalid",
+  "blockchain RPC returned unexpected data": "errors.anchor.malformed",
+  "signer key file is not set": "errors.anchor.keyFileNotSet",
+  "signer key file cannot be read": "errors.anchor.keyFileUnreadable",
+  "DEPLOYER_PRIVATE_KEY is missing in the key file": "errors.anchor.keyMissing",
+  "deployment file is not valid": "errors.anchor.deploymentInvalid",
 } as const;
 
 export const wrongPassphraseMessage = "wrong passphrase or damaged file";
@@ -95,6 +115,13 @@ export function errorMessageKey(error: unknown) {
     Object.hasOwn(backupMessageKeys, message)
   ) {
     return backupMessageKeys[message as keyof typeof backupMessageKeys];
+  }
+  if (
+    kind === "anchor" &&
+    typeof message === "string" &&
+    Object.hasOwn(anchorMessageKeys, message)
+  ) {
+    return anchorMessageKeys[message as keyof typeof anchorMessageKeys];
   }
   return messageKeys[kind];
 }

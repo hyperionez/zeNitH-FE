@@ -75,6 +75,8 @@ fn cargo_lock_pins_all_backend_crates_to_git_tag_without_local_paths() {
         "adapter-gemini",
         "adapter-prices",
         "adapter-news",
+        "adapter-exchanges",
+        "adapter-hyperevm",
         "analytics",
         "backup",
         "ledger-import",
@@ -85,8 +87,8 @@ fn cargo_lock_pins_all_backend_crates_to_git_tag_without_local_paths() {
             .unwrap_or_else(|| panic!("package {package} missing from Cargo.lock"));
         let block = &lock[start..lock.len().min(start + 260)];
         assert!(
-            block.contains("git+https://github.com/hyperionez/zeNitH-BE?tag=v0.11.0"),
-            "package {package} is not pinned to git tag v0.11.0: {block}"
+            block.contains("git+https://github.com/hyperionez/zeNitH-BE?tag=v0.12.0#"),
+            "package {package} is not pinned to git tag v0.12.0: {block}"
         );
     }
     assert!(!lock.contains("portofolio-be"));

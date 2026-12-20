@@ -16,6 +16,7 @@ use tauri::{State, async_runtime::RwLock};
 
 use crate::{
     ai::{self, AiServices},
+    anchor::AnchorServices,
     backups::BackupServices,
     demo,
     dto::{
@@ -124,6 +125,7 @@ pub struct AppState {
     pub(crate) ai: AiServices,
     pub(crate) imports: ImportServices,
     pub(crate) reconcile: ReconcileServices,
+    pub(crate) anchor: AnchorServices,
 }
 
 impl AppState {
@@ -139,6 +141,7 @@ impl AppState {
             ai: AiServices::new(),
             imports: ImportServices::new(),
             reconcile: ReconcileServices::new(),
+            anchor: AnchorServices::new(),
         }
     }
 
@@ -177,6 +180,7 @@ impl AppState {
         *self.store.write().await = None;
         *self.last_verification.write().await = None;
         self.market.forget_refresh().await;
+        self.anchor.forget().await;
     }
 
     async fn active_store(&self) -> Result<ActiveStore, CommandError> {

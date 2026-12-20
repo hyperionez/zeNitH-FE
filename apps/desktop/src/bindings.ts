@@ -77,6 +77,16 @@ export const commands = {
 	resolveReconciliationFinding: (fingerprint: string, status: ResolutionStatusDto, note: string, proposalBatchId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ReconciliationResolutionDto_Serialize>("resolve_reconciliation_finding", { fingerprint, status, note, proposalBatchId }, options),
 	unresolveReconciliationFinding: (fingerprint: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("unresolve_reconciliation_finding", { fingerprint }, options),
 	createReconciliationProposals: (fingerprints: string[], rationale: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProposalBatchDto_Serialize>("create_reconciliation_proposals", { fingerprints, rationale }, options),
+	ensureScheduledAnchor: (options?: InvokeOptions) => __TAURI_INVOKE<AnchorStatusDto_Serialize>("ensure_scheduled_anchor", undefined, options),
+	runAnchorNow: (options?: InvokeOptions) => __TAURI_INVOKE<AnchorStatusDto_Serialize>("run_anchor_now", undefined, options),
+	listAnchorBatches: (options?: InvokeOptions) => __TAURI_INVOKE<AnchorBatchDto_Serialize[]>("list_anchor_batches", undefined, options),
+	saveAnchorSettings: (settings: AnchorSettingsInput, options?: InvokeOptions) => __TAURI_INVOKE<AnchorStatusDto_Serialize>("save_anchor_settings", { settings }, options),
+	chooseAnchorEnvFile: (options?: InvokeOptions) => __TAURI_INVOKE<AnchorStatusDto_Serialize>("choose_anchor_env_file", undefined, options),
+	readAnchorDeployment: (options?: InvokeOptions) => __TAURI_INVOKE<AnchorDeploymentDto | null>("read_anchor_deployment", undefined, options),
+	getSignerBalance: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_signer_balance", undefined, options),
+	verifyEventAnchor: (seq: number, options?: InvokeOptions) => __TAURI_INVOKE<EventProofDto_Serialize>("verify_event_anchor", { seq }, options),
+	exportEventProof: (seq: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("export_event_proof", { seq }, options),
+	openAnchorExplorer: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_anchor_explorer", { url }, options),
 };
 
 /* Types */
@@ -126,6 +136,127 @@ export type AllocationDriftDto_Serialize = {
 	current_weight: string | null,
 	target_weight: string | null,
 	drift: string | null,
+};
+
+export type AnchorAlarmDto = AnchorAlarmDto_Serialize | AnchorAlarmDto_Deserialize;
+
+export type AnchorAlarmDto_Deserialize = {
+	at: string,
+	seq?: number | null,
+	detail: string,
+};
+
+export type AnchorAlarmDto_Serialize = {
+	at: string,
+	seq: number | null,
+	detail: string,
+};
+
+export type AnchorBatchDto = AnchorBatchDto_Serialize | AnchorBatchDto_Deserialize;
+
+export type AnchorBatchDto_Deserialize = {
+	batch_id: number,
+	from_seq: number,
+	to_seq: number,
+	status: AnchorBatchStatus,
+	merkle_root: string,
+	tx_hash?: string | null,
+	explorer_url?: string | null,
+	block_number?: number | null,
+	block_time?: string | null,
+	created_at: string,
+	failure?: AnchorBatchFailure | null,
+};
+
+export type AnchorBatchDto_Serialize = {
+	batch_id: number,
+	from_seq: number,
+	to_seq: number,
+	status: AnchorBatchStatus,
+	merkle_root: string,
+	tx_hash: string | null,
+	explorer_url: string | null,
+	block_number: number | null,
+	block_time: string | null,
+	created_at: string,
+	failure: AnchorBatchFailure | null,
+};
+
+export type AnchorBatchFailure = "network" | "rate_limited" | "reverted" | "wrong_chain" | "missing_signer" | "malformed" | "superseded" | "timed_out" | "interrupted" | "other";
+
+export type AnchorBatchStatus = "pending" | "submitted" | "confirmed" | "failed";
+
+export type AnchorDeploymentDto = {
+	chain_id: number,
+	contract: string,
+};
+
+export type AnchorDue = "age" | "event_count";
+
+export type AnchorRunDto = AnchorRunDto_Serialize | AnchorRunDto_Deserialize;
+
+export type AnchorRunDto_Deserialize = {
+	at: string,
+	result: AnchorRunResult,
+	batch_id?: number | null,
+	error?: CommandError_Deserialize | null,
+};
+
+export type AnchorRunDto_Serialize = {
+	at: string,
+	result: AnchorRunResult,
+	batch_id: number | null,
+	error: CommandError_Serialize | null,
+};
+
+export type AnchorRunResult = "nothing_to_anchor" | "submitted" | "confirmed" | "failed";
+
+export type AnchorSettingsDto = {
+	rpc_url: string,
+	chain_id: number,
+	contract: string,
+	perp_indices: number[],
+};
+
+export type AnchorSettingsInput = {
+	rpc_url: string,
+	chain_id: number,
+	contract: string,
+	perp_indices: number[],
+};
+
+export type AnchorStatusDto = AnchorStatusDto_Serialize | AnchorStatusDto_Deserialize;
+
+export type AnchorStatusDto_Deserialize = {
+	settings?: AnchorSettingsDto | null,
+	signer: SignerDto_Deserialize,
+	demo: boolean,
+	running: boolean,
+	ledger_head_seq: number,
+	anchored_to_seq: number,
+	unanchored_events: number,
+	oldest_unanchored_at?: string | null,
+	next_due_at?: string | null,
+	due?: AnchorDue | null,
+	last_batch?: AnchorBatchDto_Deserialize | null,
+	last_run?: AnchorRunDto_Deserialize | null,
+	alarm?: AnchorAlarmDto_Deserialize | null,
+};
+
+export type AnchorStatusDto_Serialize = {
+	settings: AnchorSettingsDto | null,
+	signer: SignerDto_Serialize,
+	demo: boolean,
+	running: boolean,
+	ledger_head_seq: number,
+	anchored_to_seq: number,
+	unanchored_events: number,
+	oldest_unanchored_at: string | null,
+	next_due_at: string | null,
+	due: AnchorDue | null,
+	last_batch: AnchorBatchDto_Serialize | null,
+	last_run: AnchorRunDto_Serialize | null,
+	alarm: AnchorAlarmDto_Serialize | null,
 };
 
 export type ApproveProposalBatchDto = {
@@ -462,7 +593,7 @@ export type CoinCandidateDto = {
 
 export type CommandError = CommandError_Serialize | CommandError_Deserialize;
 
-export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup" | "demo_mode" | "ai_not_configured" | "llm_auth" | "privacy_blocked" | "llm_rate_limited" | "llm_quota_exhausted" | "llm_unavailable" | "proposal_conflict" | "exchange_not_configured" | "exchange_key_rejected" | "exchange_auth" | "exchange_rate_limited" | "exchange_unavailable" | "sync_in_progress";
+export type CommandErrorKind = "not_configured" | "db_unavailable" | "not_found" | "invalid_query" | "invalid_settings" | "tampered" | "credential" | "internal" | "rejected" | "schema_outdated" | "price_source" | "news_source" | "backup" | "demo_mode" | "ai_not_configured" | "llm_auth" | "privacy_blocked" | "llm_rate_limited" | "llm_quota_exhausted" | "llm_unavailable" | "proposal_conflict" | "exchange_not_configured" | "exchange_key_rejected" | "exchange_auth" | "exchange_rate_limited" | "exchange_unavailable" | "sync_in_progress" | "anchor" | "anchor_alarm";
 
 export type CommandError_Deserialize = {
 	kind: CommandErrorKind,
@@ -692,6 +823,34 @@ export type EventPageDto_Serialize = {
 	total: number,
 	page: number,
 	size: number,
+};
+
+export type EventProofDto = EventProofDto_Serialize | EventProofDto_Deserialize;
+
+export type EventProofDto_Deserialize = {
+	seq: number,
+	batch_id: number,
+	chain_id: number,
+	tx_hash?: string | null,
+	explorer_url?: string | null,
+	block_number?: number | null,
+	block_time?: string | null,
+	leaf_matches: boolean,
+	root_matches: boolean,
+	on_chain: boolean,
+};
+
+export type EventProofDto_Serialize = {
+	seq: number,
+	batch_id: number,
+	chain_id: number,
+	tx_hash: string | null,
+	explorer_url: string | null,
+	block_number: number | null,
+	block_time: string | null,
+	leaf_matches: boolean,
+	root_matches: boolean,
+	on_chain: boolean,
 };
 
 export type ExchangeCursorDto = {
@@ -1679,6 +1838,22 @@ export type SaveAiSettingsInput_Serialize = {
 };
 
 export type ShockMethodDto = "benchmark" | "beta" | "assumed_beta_one" | "fixed" | "historical" | "beta_proxy" | "stable";
+
+export type SignerDto = SignerDto_Serialize | SignerDto_Deserialize;
+
+export type SignerDto_Deserialize = {
+	env_file?: string | null,
+	state: SignerKeyState,
+	address?: string | null,
+};
+
+export type SignerDto_Serialize = {
+	env_file: string | null,
+	state: SignerKeyState,
+	address: string | null,
+};
+
+export type SignerKeyState = "not_set" | "unreadable" | "missing" | "invalid" | "found";
 
 export type SourceCloseDto = {
 	hour: string,

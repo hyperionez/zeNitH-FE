@@ -145,7 +145,7 @@ fn assert_draft_rule_rejection(
 }
 
 #[test]
-fn cargo_manifest_and_lock_pin_all_backend_crates_to_v0_11_0_without_local_paths() {
+fn cargo_manifest_and_lock_pin_all_backend_crates_to_v0_12_0_without_local_paths() {
     let manifest = read_text(manifest_dir().join("Cargo.toml"));
     let lock = read_text(manifest_dir().join("Cargo.lock"));
     for package in [
@@ -157,16 +157,18 @@ fn cargo_manifest_and_lock_pin_all_backend_crates_to_v0_11_0_without_local_paths
         "adapter-gemini",
         "adapter-prices",
         "adapter-news",
+        "adapter-exchanges",
+        "adapter-hyperevm",
         "analytics",
         "backup",
         "ledger-import",
     ] {
         let manifest_line = format!(
-            "{package} = {{ git = \"https://github.com/hyperionez/zeNitH-BE\", tag = \"v0.11.0\" }}"
+            "{package} = {{ git = \"https://github.com/hyperionez/zeNitH-BE\", tag = \"v0.12.0\" }}"
         );
         assert!(
             manifest.contains(&manifest_line),
-            "Cargo.toml missing exact v0.11.0 pin for {package}"
+            "Cargo.toml missing exact v0.12.0 pin for {package}"
         );
         let needle = format!("name = \"{package}\"");
         let start = lock
@@ -174,8 +176,8 @@ fn cargo_manifest_and_lock_pin_all_backend_crates_to_v0_11_0_without_local_paths
             .unwrap_or_else(|| panic!("package {package} missing from Cargo.lock"));
         let block = &lock[start..lock.len().min(start + 280)];
         assert!(
-            block.contains("git+https://github.com/hyperionez/zeNitH-BE?tag=v0.11.0#"),
-            "package {package} not pinned to v0.11.0 in Cargo.lock: {block}"
+            block.contains("git+https://github.com/hyperionez/zeNitH-BE?tag=v0.12.0#"),
+            "package {package} not pinned to v0.12.0 in Cargo.lock: {block}"
         );
     }
     assert!(!lock.contains("portofolio-be"));

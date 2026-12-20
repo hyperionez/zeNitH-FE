@@ -4,7 +4,8 @@ use adapter_gemini::{DEFAULT_GEMINI_BASE_URL, GeminiClient};
 use adapter_postgres::PostgresLedgerStore;
 use ledger_app::{
     AskAssistantRequest, CachedLedgerStore, DatabaseClass, LlmAccess, LlmBillingTier, LlmModels,
-    LlmRuntime, ProposalSource, SystemClock, SystemSleeper, ToolCapabilities, ToolDispatcher,
+    LlmRuntime, NoKnowledgeSearch, ProposalSource, SystemClock, SystemSleeper, ToolCapabilities,
+    ToolDispatcher,
 };
 use tauri::{State, async_runtime::RwLock};
 
@@ -197,6 +198,7 @@ pub async fn ask_assistant(
         proposals: &session.store,
         clock: &SystemClock,
         reconciliation: &session.store,
+        knowledge: &NoKnowledgeSearch,
         capabilities: ToolCapabilities::full(),
         proposal_source: ProposalSource::Assistant,
     };

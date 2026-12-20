@@ -4,6 +4,8 @@ use tauri::{AppHandle, Manager, Runtime, Wry};
 use tauri_specta::{Builder, collect_commands};
 
 mod ai;
+#[doc(hidden)]
+pub mod anchor;
 mod backups;
 mod commands;
 #[doc(hidden)]
@@ -102,6 +104,16 @@ fn specta_builder() -> Builder<Wry> {
         reconcile::resolve_reconciliation_finding,
         reconcile::unresolve_reconciliation_finding,
         reconcile::create_reconciliation_proposals,
+        anchor::ensure_scheduled_anchor,
+        anchor::run_anchor_now,
+        anchor::list_anchor_batches,
+        anchor::save_anchor_settings,
+        anchor::choose_anchor_env_file,
+        anchor::read_anchor_deployment,
+        anchor::get_signer_balance,
+        anchor::verify_event_anchor,
+        anchor::export_event_proof,
+        anchor::open_anchor_explorer,
     ])
 }
 

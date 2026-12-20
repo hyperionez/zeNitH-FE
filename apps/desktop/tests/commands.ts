@@ -236,4 +236,34 @@ export const commands = {
   countOpenReconciliationFindings: vi.fn<
     Commands["countOpenReconciliationFindings"]
   >(() => Promise.resolve(0)),
+  ensureScheduledAnchor: vi.fn<Commands["ensureScheduledAnchor"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  runAnchorNow: vi.fn<Commands["runAnchorNow"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  listAnchorBatches: vi.fn<Commands["listAnchorBatches"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  saveAnchorSettings: vi.fn<Commands["saveAnchorSettings"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  chooseAnchorEnvFile: vi.fn<Commands["chooseAnchorEnvFile"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  readAnchorDeployment: vi.fn<Commands["readAnchorDeployment"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getSignerBalance: vi.fn<Commands["getSignerBalance"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  verifyEventAnchor: vi.fn<Commands["verifyEventAnchor"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  exportEventProof: vi.fn<Commands["exportEventProof"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  openAnchorExplorer: vi.fn<Commands["openAnchorExplorer"]>(() =>
+    Promise.reject(notConfigured),
+  ),
 } satisfies Commands;

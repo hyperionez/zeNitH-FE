@@ -3,8 +3,8 @@ use std::time::Duration;
 use adapter_secrets::SecretError;
 use backup::BackupError;
 use ledger_app::{
-    AppError, DraftRejection, ExchangeClientError, ExchangeErrorKind, LlmClientError, LlmErrorKind,
-    PriceFailureKind,
+    AnchorFailureKind, AppError, ChainErrorKind, DraftRejection, ExchangeClientError,
+    ExchangeErrorKind, LlmClientError, LlmErrorKind, PriceFailureKind,
 };
 use ledger_core::LedgerError;
 use serde::Serialize;
@@ -40,6 +40,8 @@ pub enum CommandErrorKind {
     ExchangeRateLimited,
     ExchangeUnavailable,
     SyncInProgress,
+    Anchor,
+    AnchorAlarm,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -240,6 +242,33 @@ fn exchange_failure(error: &ExchangeClientError) -> CommandError {
     }
 }
 
+pub fn anchor_failure(kind: AnchorFailureKind) -> CommandError {
+    use CommandErrorKind as Kind;
+    let message = match kind {
+        AnchorFailureKind::NotConfigured => "anchoring is not configured",
+        AnchorFailureKind::InvalidConfig => "anchoring settings are not valid",
+        AnchorFailureKind::Busy => "another anchor cycle is running",
+        AnchorFailureKind::Alarm => {
+            return CommandError::new(Kind::AnchorAlarm, "pre-anchor check failed");
+        }
+        AnchorFailureKind::NotAnchored => "event is not anchored yet",
+        AnchorFailureKind::InvalidProof => "proof package is not valid",
+        AnchorFailureKind::Chain(ChainErrorKind::Network) => "blockchain RPC is unreachable",
+        AnchorFailureKind::Chain(ChainErrorKind::RateLimited) => {
+            "blockchain RPC is rate limiting requests"
+        }
+        AnchorFailureKind::Chain(ChainErrorKind::Reverted) => "anchor transaction was reverted",
+        AnchorFailureKind::Chain(ChainErrorKind::WrongChain) => "RPC is on a different chain",
+        AnchorFailureKind::Chain(ChainErrorKind::MissingSigner) => {
+            "signer key is missing or invalid"
+        }
+        AnchorFailureKind::Chain(ChainErrorKind::Malformed) => {
+            "blockchain RPC returned unexpected data"
+        }
+    };
+    CommandError::new(Kind::Anchor, message)
+}
+
 pub fn draft_rejection(rejection: DraftRejection) -> CommandError {
     match rejection {
         DraftRejection::Rule(error) => {
@@ -299,6 +328,7 @@ impl From<AppError> for CommandError {
             }
             AppError::Import(_) => Self::new(Kind::InvalidQuery, "import file was rejected"),
             AppError::Exchange(error) => exchange_failure(&error),
+            AppError::Anchor(failure) => anchor_failure(failure.kind),
         }
     }
 }
