@@ -6,10 +6,13 @@ import {
 } from "@tanstack/react-query";
 import {
   aiSettingsQueryOptions,
+  anchorStatusQueryKey,
   backupStatusQueryOptions,
   demoModeMutationKey,
   exchangeStatusQueryOptions,
   invalidateReconciliation,
+  refreshAnchorData,
+  type AnchorStatusDto,
 } from "@/app/api";
 import { clearConversation } from "@/app/conversation";
 import type {
@@ -20,6 +23,7 @@ import type {
 } from "@/app/types";
 import {
   commands,
+  type AnchorSettingsInput,
   type ConnectionSettingsInput,
   type SaveAiSettingsInput_Deserialize as SaveAiSettingsInput,
 } from "@/bindings";
@@ -321,5 +325,39 @@ export function useClearLlmCache() {
     mutationFn: () => commands.clearLlmCache(),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["llm-telemetry"] }),
+  });
+}
+
+export const testnetChainId = 998;
+export const defaultRpcUrl = "https://rpc.hyperliquid-testnet.xyz/evm";
+
+function useStoreAnchorStatus() {
+  const queryClient = useQueryClient();
+  return (status: AnchorStatusDto) => {
+    queryClient.setQueryData(anchorStatusQueryKey, status);
+    void refreshAnchorData(queryClient);
+  };
+}
+
+export function useSaveAnchorSettings() {
+  const store = useStoreAnchorStatus();
+  return useMutation({
+    mutationFn: (settings: AnchorSettingsInput) =>
+      commands.saveAnchorSettings(settings),
+    onSuccess: store,
+  });
+}
+
+export function useChooseAnchorEnvFile() {
+  const store = useStoreAnchorStatus();
+  return useMutation({
+    mutationFn: () => commands.chooseAnchorEnvFile(),
+    onSuccess: store,
+  });
+}
+
+export function useReadAnchorDeployment() {
+  return useMutation({
+    mutationFn: () => commands.readAnchorDeployment(),
   });
 }
