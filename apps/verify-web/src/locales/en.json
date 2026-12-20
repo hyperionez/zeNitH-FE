@@ -1,0 +1,53 @@
+{
+  "title": "zeNitH proof check",
+  "intro": "Check that one ledger event is unchanged since it was anchored on HyperEVM. Your browser recomputes the event hash and Merkle root, then reads the anchored root from the contract.",
+  "privacy": "The proof file never leaves this browser. The only request sent is a read-only eth_call to the RPC below.",
+  "language": "Language",
+  "input": {
+    "legend": "Proof package",
+    "paste": "Paste the proof package JSON",
+    "file": "Or choose a file",
+    "drop": "You can also drop a .json file on the text box.",
+    "rpc": "RPC URL",
+    "rpcHint": "HTTPS only (or http on localhost). The public HyperEVM testnet RPC is filled in.",
+    "verify": "Verify",
+    "checking": "Checking…",
+    "clear": "Clear"
+  },
+  "errors": {
+    "too_large": "The file is larger than 1 MB, which no proof package is.",
+    "not_json": "This isn't valid JSON.",
+    "unknown_version": "This proof package version isn't supported.",
+    "bad_field": "A field in the proof package is missing or not valid.",
+    "proof_too_long": "The Merkle proof has more than 64 steps.",
+    "payload_mismatch": "The payload's seq or version doesn't match the package.",
+    "rpc_url": "Enter an https:// RPC URL without a user name or password.",
+    "file_read": "The file couldn't be read."
+  },
+  "result": {
+    "heading": "Result",
+    "verified": "Verified: event #{{seq}} matches batch {{batch}} anchored on chain {{chain}}.",
+    "notVerified": "Not verified: event #{{seq}} failed at least one check.",
+    "incomplete": "The local checks ran, but the contract couldn't be read.",
+    "pass": "matches",
+    "fail": "does not match",
+    "leaf": "Leaf hash from payload and salt",
+    "root": "Merkle root from the proof",
+    "contract": "Merkle root stored in the contract",
+    "range": "Event inside the batch range",
+    "batch": "Batch",
+    "chain": "Chain id",
+    "contractAddress": "Contract",
+    "block": "Anchored in block",
+    "time": "Anchored at",
+    "seqRange": "Batch covers",
+    "wrong_chain": "The RPC is on chain {{reported}}, but the package is for chain {{expected}}.",
+    "not_anchored": "The contract has no batch {{batch}} on this stream.",
+    "failed": {
+      "network": "The RPC couldn't be reached. It may block browser requests (CORS); try another RPC URL.",
+      "timeout": "The RPC didn't answer within 15 seconds.",
+      "rpc": "The RPC returned an error for this call.",
+      "malformed": "The RPC returned data that isn't a LedgerAnchor reply."
+    }
+  }
+}
