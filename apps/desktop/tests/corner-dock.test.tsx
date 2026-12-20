@@ -15,6 +15,7 @@ const helperNames = [
   "Usulan",
   "Rekonsiliasi",
   "Berita",
+  "Verifikasi",
   "Pengaturan",
 ];
 const actionNames = [
@@ -85,7 +86,7 @@ describe("corner dock", () => {
     expect(trigger).toHaveAccessibleName("Tutup menu helper dan aksi cepat");
     const helpers = screen.getByRole("group", { name: "Tab helper" });
     const helperLinks = within(helpers).getAllByRole("link");
-    expect(helperLinks).toHaveLength(5);
+    expect(helperLinks).toHaveLength(6);
     expect(
       helperLinks.map((link) => {
         const tip = document.getElementById(

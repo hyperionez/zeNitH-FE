@@ -10,6 +10,7 @@ import {
   Plus,
   Scale,
   Settings,
+  ShieldCheck,
   Sparkles,
   SquarePen,
   type LucideIcon,
@@ -31,6 +32,7 @@ const helperPages = [
   { to: "/proposals", label: "nav.proposals", icon: Inbox },
   { to: "/reconcile", label: "nav.reconcile", icon: Scale },
   { to: "/news", label: "nav.news", icon: Newspaper },
+  { to: "/verify", label: "nav.verify", icon: ShieldCheck },
   { to: "/settings", label: "nav.settings", icon: Settings },
 ] as const satisfies readonly {
   to: string;
