@@ -6,6 +6,7 @@ import { useDemoSwitching } from "@/app/api";
 import { errorKind } from "@/app/errors";
 import { FormSkeleton } from "@/components/Skeleton";
 import { NotFoundCard, QueryState } from "@/components/StateCards";
+import { EventAnchorCard } from "@/components/EventProof";
 import {
   eventQueryOptions,
   invalidateLedger,
@@ -78,23 +79,26 @@ export function EventDetailPage() {
     return <NotFoundCard />;
   }
   return (
-    <EventDetailView
-      blocked={blocked}
-      event={event.data}
-      isPending={event.isPending}
-      error={event.error}
-      failureReason={event.failureReason}
-      failureCount={event.failureCount}
-      onPreview={previewReversal}
-      onReverse={async (target, note, source) => {
-        const reversal = await reverseEvent(target, note, source);
-        await invalidateLedger(queryClient);
-        await navigate({
-          to: "/events/$seq",
-          params: { seq: reversal.seq },
-          search: true,
-        });
-      }}
-    />
+    <div className="flex flex-col gap-4">
+      <EventDetailView
+        blocked={blocked}
+        event={event.data}
+        isPending={event.isPending}
+        error={event.error}
+        failureReason={event.failureReason}
+        failureCount={event.failureCount}
+        onPreview={previewReversal}
+        onReverse={async (target, note, source) => {
+          const reversal = await reverseEvent(target, note, source);
+          await invalidateLedger(queryClient);
+          await navigate({
+            to: "/events/$seq",
+            params: { seq: reversal.seq },
+            search: true,
+          });
+        }}
+      />
+      {event.data === undefined ? null : <EventAnchorCard seq={seq} />}
+    </div>
   );
 }
