@@ -19,6 +19,7 @@ import { Route as ReconcileRouteImport } from './routes/reconcile'
 import { Route as RiskRouteImport } from './routes/risk'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SummaryRouteImport } from './routes/summary'
+import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as AssetsIndexRouteImport } from './routes/assets.index'
 import { Route as AssetsSymbolRouteImport } from './routes/assets.$symbol'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
@@ -76,6 +77,11 @@ const SummaryRoute = SummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerifyRoute = VerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssetsIndexRoute = AssetsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/verify': typeof VerifyRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
   '/proposals/$batchId': typeof ProposalsBatchIdRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/verify': typeof VerifyRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
   '/proposals/$batchId': typeof ProposalsBatchIdRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/risk': typeof RiskRoute
   '/settings': typeof SettingsRoute
   '/summary': typeof SummaryRoute
+  '/verify': typeof VerifyRoute
   '/assets/$symbol': typeof AssetsSymbolRoute
   '/events/$seq': typeof EventsSeqRoute
   '/proposals/$batchId': typeof ProposalsBatchIdRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/risk'
     | '/settings'
     | '/summary'
+    | '/verify'
     | '/assets/$symbol'
     | '/events/$seq'
     | '/proposals/$batchId'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/risk'
     | '/settings'
     | '/summary'
+    | '/verify'
     | '/assets/$symbol'
     | '/events/$seq'
     | '/proposals/$batchId'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/risk'
     | '/settings'
     | '/summary'
+    | '/verify'
     | '/assets/$symbol'
     | '/events/$seq'
     | '/proposals/$batchId'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   RiskRoute: typeof RiskRoute
   SettingsRoute: typeof SettingsRoute
   SummaryRoute: typeof SummaryRoute
+  VerifyRoute: typeof VerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -296,6 +309,13 @@ declare module '@tanstack/react-router' {
       path: '/summary'
       fullPath: '/summary'
       preLoaderRoute: typeof SummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify': {
+      id: '/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof VerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assets/': {
@@ -394,6 +414,7 @@ const rootRouteChildren: RootRouteChildren = {
   RiskRoute: RiskRoute,
   SettingsRoute: SettingsRoute,
   SummaryRoute: SummaryRoute,
+  VerifyRoute: VerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
