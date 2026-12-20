@@ -11,7 +11,8 @@
     "proposals": "Proposals",
     "pendingCount_one": "{{count}} awaiting review",
     "pendingCount_other": "{{count}} awaiting review",
-    "reconcile": "Reconciliation"
+    "reconcile": "Reconciliation",
+    "verify": "Verification"
   },
   "dock": {
     "open": "Helper menu and quick actions",
@@ -100,7 +101,9 @@
       "exchangeAuth": "Bybit rejected the key or request signature. Check the key, then try again.",
       "exchangeRateLimited": "Bybit is rate limiting requests. Try again shortly.",
       "exchangeUnavailable": "Bybit couldn't be reached or returned invalid data. Try again later.",
-      "syncInProgress": "A Bybit sync is already running."
+      "syncInProgress": "A Bybit sync is already running.",
+      "anchor": "Anchoring failed.",
+      "anchorAlarm": "The pre-anchor check failed: the ledger history no longer matches."
     },
     "passwordRequired": "Enter the password because the connection target changed.",
     "remoteNotAllowed": "This host is not a local server. Turn on “Allow remote server” to use it.",
@@ -125,7 +128,24 @@
       "rejected": "Bybit rejected the key or request signature. Check the key, then try again.",
       "unknown": "Create a read-only key without withdrawal permission, then try again."
     },
-    "exchangeRateLimitedIn": "Bybit is rate limiting requests. Try again in {{seconds}} seconds."
+    "exchangeRateLimitedIn": "Bybit is rate limiting requests. Try again in {{seconds}} seconds.",
+    "anchor": {
+      "notConfigured": "Anchoring is not set up yet. Fill in the RPC, chain id and contract in Settings.",
+      "invalidConfig": "The anchoring settings are not valid.",
+      "busy": "Another anchor run is already in progress.",
+      "notAnchored": "This event is not anchored yet.",
+      "invalidProof": "The proof package is not valid.",
+      "network": "The blockchain RPC can't be reached.",
+      "rateLimited": "The blockchain RPC is rate limiting requests. Try again shortly.",
+      "reverted": "The anchor transaction was reverted on chain.",
+      "wrongChain": "The RPC is on a different chain than the settings.",
+      "signerInvalid": "The signer key is missing or not a valid private key.",
+      "malformed": "The blockchain RPC returned unexpected data.",
+      "keyFileNotSet": "No signer key file is chosen yet.",
+      "keyFileUnreadable": "The signer key file can't be read.",
+      "keyMissing": "DEPLOYER_PRIVATE_KEY isn't in the key file.",
+      "deploymentInvalid": "This isn't a valid deployment file."
+    }
   },
   "settings": {
     "theme": {
@@ -206,6 +226,10 @@
       "exchange": {
         "title": "Exchange",
         "description": "Connect Bybit with a read-only key for reconciliation."
+      },
+      "anchor": {
+        "title": "Blockchain anchoring",
+        "description": "Where the ledger's Merkle roots are anchored, and the testnet key that signs them."
       }
     },
     "riskFree": {
@@ -426,6 +450,34 @@
       "demoBlocked": "The Bybit key and sync aren't available in demo mode, so real account data never mixes with demo data. Sample CSV statement import still works on the Reconciliation page.",
       "demoKeyKept": "The saved key stays safe and works again when demo mode is turned off.",
       "openReconcile": "Open Reconciliation"
+    },
+    "anchor": {
+      "rpcUrl": "RPC URL",
+      "chainId": "Chain id",
+      "contract": "Contract address",
+      "fromDeployment": "Fill from deployment file",
+      "deploymentFailed": "The deployment file couldn't be read",
+      "perps": "Perp indices for price snapshots",
+      "perpsHint": "Optional. Comma-separated HyperCore perp indices, at most 16.",
+      "save": "Save anchoring settings",
+      "saved": "Anchoring settings saved",
+      "signer": {
+        "label": "Signer key",
+        "hint": "Read from DEPLOYER_PRIVATE_KEY in a .env file on every run and never stored. Use a testnet-only wallet.",
+        "choose": "Choose .env file",
+        "chooseFailed": "The key file couldn't be chosen",
+        "file": "File: {{path}}",
+        "address": "Signer address:",
+        "balance": "Testnet balance:",
+        "hype": "{{amount}} HYPE",
+        "state": {
+          "not_set": "No key file chosen",
+          "unreadable": "The key file can't be read",
+          "missing": "DEPLOYER_PRIVATE_KEY isn't in the file",
+          "invalid": "The key in the file isn't a valid private key",
+          "found": "Key found"
+        }
+      }
     }
   },
   "pagination": {
@@ -999,6 +1051,332 @@
       "trading": "Trades and deposits",
       "compounding": "Compounding",
       "total": "Time-weighted return"
+    },
+    "forecast": {
+      "title": "Model forecast for today",
+      "description": "Daily volatility and VaR from the champion model of each coin, made in the background just after 00:00 UTC and anchored to the blockchain while the app is open.",
+      "noForecasts": "No forecasts yet. They appear after the background forecast service runs (daily at 00:10 UTC while Docker is on).",
+      "noneToday": "No forecast covers today yet.",
+      "missing": "No forecast for today: {{assets}}. The coin may lack two years of Binance history, or today's run has not finished.",
+      "portfolioEmpty": "No held coin has a forecast for today.",
+      "portfolioUnavailable": "Portfolio VaR cannot be computed yet: price history for the forecast coins is incomplete.",
+      "volatilityToday": "Volatility today",
+      "valueAtRisk": "VaR {{level}}%",
+      "expectedShortfall": "ES {{level}}%",
+      "coveredWeight": "Weight covered",
+      "uncovered": "Not covered by a forecast: {{assets}}.",
+      "assetsTitle": "Forecast per coin",
+      "asset": "Coin",
+      "model": "Model",
+      "volatility1d": "Volatility 1 day",
+      "volatility7d": "Volatility 7 days",
+      "anchorColumn": "Blockchain",
+      "anchor": {
+        "pending": "Not anchored yet",
+        "beforeEnd": "Anchored {{time}}",
+        "afterEnd": "Anchored late {{time}}"
+      },
+      "trackTitle": "Track record (last 90 days)",
+      "trackEmpty": "The track record starts once the first forecast day has ended.",
+      "verifiedDays": "Verified days",
+      "verifiedOf": "{{verified}} of {{total}}",
+      "breachColumn": "VaR {{level}}% breaches",
+      "breaches": "{{violations}} of {{observations}}",
+      "kupiec": "Kupiec p ({{level}}%)",
+      "christoffersen": "Christoffersen p ({{level}}%)",
+      "fz0": "FZ0 score ({{level}}%)",
+      "fz0Value_one": "{{score}} ({{count}} day)",
+      "fz0Value_other": "{{score}} ({{count}} days)",
+      "lastDay": "Last day",
+      "lastDayValue": "{{day}}: forecast {{forecast}}, actual {{realized}}",
+      "trackNote": "Only forecasts anchored before their day ended count as verified. An anchor shows the forecast existed at that block time; it does not prove it was made before the day started.",
+      "fz0Note": "The FZ0 score rates VaR and ES together; lower is better and it is only meaningful when comparing coins or models. Only days whose VaR and ES were anchored before the day ended count.",
+      "models": {
+        "ewma": "EWMA",
+        "ewma_short_history": "EWMA (short history)",
+        "garch11_t": "GARCH(1,1)",
+        "har_rv": "HAR-RV",
+        "lightgbm_har": "LightGBM",
+        "other": "Other model"
+      },
+      "loading": "Loading risk forecast",
+      "covariance": {
+        "summary": "Covariance: {{model}} · FHS mode: {{fhsMode}} · As of {{date}}",
+        "fallbackNotice": "Dynamic correlation is unavailable today — temporarily using 90-day sample correlation (FHS mode: {{fhsMode}}).",
+        "autoFallback": "(automatically {{model}})",
+        "models": {
+          "dcc_garch_lw_cc": "DCC-GARCH (LW-CC)",
+          "lw_cc": "Ledoit-Wolf CC",
+          "sample_90d": "90-day sample"
+        },
+        "fhsModes": {
+          "cholesky_recolored": "Dynamic Cholesky",
+          "direct": "Direct residuals"
+        }
+      },
+      "scopes": {
+        "volTitle": "Volatility & diversification",
+        "volBadge": "{{weight}} covered · ≥ 60d",
+        "volNote": "Includes full and short-history coins (≥ 60 days). Basis for MCTR and ENB.",
+        "tailTitle": "Tail risk (VaR & ES)",
+        "tailBadge": "{{weight}} covered · ≥ 281d",
+        "tailNote": "Only coins with ≥ 281 days of history. Basis for Component ES (Euler).",
+        "tailUnavailable": "No coins with ≥ 281 days of history yet to compute portfolio VaR & ES.",
+        "smallTailWarning": "{{level}}% tail sample: {{tail}} of {{sample}} days (< 10) — use 95% as the primary reference."
+      },
+      "enb": {
+        "title": "True diversification (ENB)",
+        "scopeLabel": "≥ 60d · ex-cash",
+        "unit": "effective bets",
+        "ofAssets": "across {{count}} risky assets",
+        "efficiency": "Efficiency",
+        "factorLabel": "Factor {{index}}",
+        "otherFactors": "Other",
+        "concentrated": "Risk is concentrated in few shared factors — most coins move together.",
+        "moderate": "Moderate diversification; meaningful exposure to the main market factor remains.",
+        "diversified": "Risk is fairly well spread across independent drivers.",
+        "singleAsset": "Only one risky asset is active in this scope.",
+        "empty": "Unavailable — portfolio is all cash or has no coins with ≥ 60 days of history."
+      },
+      "btcFactor": {
+        "title": "BTC factor exposure",
+        "scopeLabel": "risky weights",
+        "beta": "BTC Beta",
+        "rSquared": "Explained by BTC (R²)",
+        "systematic": "Systematic volatility (BTC)",
+        "idiosyncratic": "Idiosyncratic volatility",
+        "empty": "BTC exposure cannot be computed yet (insufficient BTC price history or all-cash portfolio)."
+      },
+      "attribution": {
+        "title": "Risk attribution by asset",
+        "description": "Sorted by largest volatility risk share.",
+        "esToggleLabel": "Component ES confidence level",
+        "esOption": "ES {{level}}%",
+        "smallSample": "small tail sample",
+        "weight": "Weight",
+        "mctr": "MCTR",
+        "volContribution": "Vol share",
+        "componentEs": "Component ES {{level}}%",
+        "btcBeta": "BTC Beta",
+        "hedge": "Hedge",
+        "outsideTailScope": "Outside ≥ 281d",
+        "tierShort": "Short history",
+        "tierCash": "Cash",
+        "totalRow": "Covered total",
+        "smallPositions": "{{count}} smaller positions (< 0.05%) hidden.",
+        "noEs99": "No ES 99% data"
+      },
+      "uncoveredDisclosure": {
+        "summary": "{{count}} assets outside full coverage — view scope details",
+        "volOnlyHeading": "Included in Volatility, MCTR & ENB only (60–280 days · needs ≥ 281 days for VaR & ES)",
+        "noneHeading": "Outside all portfolio risk metrics (no Binance market or < 60 days history)"
+      },
+      "regime": {
+        "title": "Market regime ({{asset}})",
+        "asOf": "As of {{date}}",
+        "stressProb": "Stress probability",
+        "states": {
+          "calm": "Calm",
+          "bull": "Bull",
+          "stress": "Stress",
+          "missing": "No data"
+        },
+        "streak_one": "Running for {{count}} day",
+        "streak_other": "Running for {{count}} consecutive days",
+        "staleNotice_one": "Latest regime snapshot is from {{date}} ({{count}} day ago) — the background service may not have run.",
+        "staleNotice_other": "Latest regime snapshot is from {{date}} ({{count}} days ago) — the background service may not have run.",
+        "historyLabel": "90-day market regime history",
+        "summaryPrefix": "Last 90 days:",
+        "summaryPart": "{{count}} {{state}}",
+        "recordedOf": "{{recorded}}/{{total}} days recorded",
+        "inspectDay": "{{date}} · {{state}} · Stress probability {{prob}}",
+        "inspectMissing": "{{date}} · No data (background service did not run)",
+        "slotLabel": "{{date}}, {{state}}, stress probability {{prob}}",
+        "slotMissingLabel": "{{date}}, no data",
+        "disclaimer": "BTC market-condition signal based on daily volatility and trend — not buy or sell advice.",
+        "empty": "No BTC market regime snapshot yet. Data will appear once BTC price history is available and the background forecast service has run.",
+        "disclosureSummary": "About market regime & methodology",
+        "explanation": "Market regime classifies daily BTC conditions into behavioral phases using return trends, downside deviation, and realized volatility. Updates run causally each day so past labels never repaint. This signal reflects general BTC market conditions only — not your portfolio and not trading advice.",
+        "meta": {
+          "asset": "Reference asset",
+          "model": "Active model",
+          "states": "State count",
+          "statesTwo": "2 states (Calm · Stress)",
+          "statesThree": "3 states (Calm · Bull · Stress)",
+          "jumpPenalty": "Jump penalty (λ)",
+          "transitions": "90-day transitions"
+        },
+        "models": {
+          "jump_model_k2": "Statistical Jump Model (2-state)",
+          "jump_model_k3": "Statistical Jump Model (3-state)",
+          "hmm_causal_k2": "Causal Gaussian HMM (2-state)",
+          "vol_threshold_k2": "Volatility threshold (2-state)"
+        },
+        "episodesTitle": "90-day phase summary",
+        "episodePeriod": "Period",
+        "episodePeriodRange": "{{start}} – {{end}}",
+        "episodeState": "Regime",
+        "episodeDuration": "Duration",
+        "episodeDays_one": "{{count}} day",
+        "episodeDays_other": "{{count}} days",
+        "episodePeakStress": "Peak P(Stress)"
+      }
+    },
+    "anomalies": {
+      "title": "Anomalies & transaction verification",
+      "description": "Active ledger transaction checks and market anomalies from the last 30 days.",
+      "loading": "Loading anomaly report",
+      "retry": "Reload",
+      "updatedAt": "Updated {{time}}",
+      "summary": {
+        "txPending_one": "{{count}} transaction needs review",
+        "txPending_other": "{{count}} transactions need review",
+        "txConfirmedSuffix": "· {{count}} confirmed",
+        "txNeedsCorrection_one": "{{count}} transaction marked for correction",
+        "txNeedsCorrection_other": "{{count}} transactions marked for correction",
+        "txAllConfirmed": "All transaction anomalies confirmed",
+        "txClear": "No transaction anomalies",
+        "marketCount_one": "{{count}} market anomaly (30d)",
+        "marketCount_other": "{{count}} market anomalies (30d)",
+        "marketClear": "Normal market over the last 30 days",
+        "marketNoData": "Market anomaly data unavailable"
+      },
+      "tx": {
+        "title": "Transaction anomalies",
+        "subtitle": "Automatic rule checks and statistical outliers on active transactions requiring confirmation.",
+        "filterLabel": "Filter transaction anomaly status",
+        "filters": {
+          "unconfirmed": "Needs review ({{count}})",
+          "confirmed": "Confirmed ({{count}})",
+          "all": "All ({{count}})"
+        },
+        "ecodInactiveAll": "Statistical pattern detection is not active yet — requires at least 30 transactions per group (buy, sell, swap, or cash flow). Rule checks remain active.",
+        "ecodPartial": "Statistical detection active for: {{groups}}. Other groups activate automatically at 30 transactions.",
+        "groups": {
+          "trade_buy": "Buy",
+          "trade_sell": "Sell",
+          "swap": "Swap",
+          "cash_flow": "Cash flow"
+        },
+        "groupActive": "Active",
+        "groupInactive": "Inactive (< 30 transactions)",
+        "tableCaption": "Ledger transaction anomalies",
+        "columns": {
+          "event": "Event",
+          "finding": "Finding",
+          "observed": "Observed / Limit",
+          "status": "Status",
+          "action": "Confirmation"
+        },
+        "eventLink": "#{{seq}}",
+        "eventLinkLabel": "Open event #{{seq}} details",
+        "peerLink": "Near #{{seq}}",
+        "peerLinkLabel": "Open matching event #{{seq}}",
+        "layer": {
+          "rule": "Rule",
+          "ecod": "Statistical"
+        },
+        "codes": {
+          "price_deviation": "Price deviation",
+          "excessive_fee": "Excessive fee",
+          "near_duplicate": "Near duplicate",
+          "ecod_outlier": "Unusual pattern"
+        },
+        "features": {
+          "notional_usd": "Transaction notional",
+          "fee_ratio": "Fee ratio",
+          "price_deviation": "Price deviation",
+          "time_gap_seconds": "Time gap between events"
+        },
+        "topFeatureHint": "Top factor: {{feature}}",
+        "limitValue": "Limit {{limit}}",
+        "ecodTail": "{{value}} tail",
+        "ecodTailSubTenth": "< 0.1% tail",
+        "ecodScore": "Score {{score}} · limit {{limit}}",
+        "gapSeconds_one": "{{count}} s",
+        "gapSeconds_other": "{{count}} s",
+        "gapMinutes_one": "{{count}} min",
+        "gapMinutes_other": "{{count}} min",
+        "gapMinutesSeconds": "{{minutes}} min {{seconds}} s",
+        "status": {
+          "unconfirmed": "Unreviewed",
+          "confirmed_valid": "Valid",
+          "confirmed_valid_hint": "Not an error",
+          "needs_correction": "Needs correction"
+        },
+        "openToCorrect": "Open to correct",
+        "actions": {
+          "markValid": "Valid",
+          "markValidLabel": "Mark event #{{seq}} as valid, not an error",
+          "markError": "Error",
+          "markErrorLabel": "Mark event #{{seq}} as an error to correct",
+          "change": "Change",
+          "changeLabel": "Change confirmation status for event #{{seq}}",
+          "switchToValid": "Valid, not an error",
+          "switchToError": "Error, will correct",
+          "resetUnconfirmed": "Reset to unreviewed",
+          "retry": "Try again"
+        },
+        "saving": "Saving…",
+        "confirmedAnnounce": "Event #{{seq}} marked as {{status}}.",
+        "emptyAll": "No transaction anomalies detected in the active ledger.",
+        "emptyUnconfirmed": "All transaction anomalies have been confirmed.",
+        "viewConfirmed_one": "View {{count}} confirmed",
+        "viewConfirmed_other": "View {{count}} confirmed",
+        "emptyConfirmed": "No confirmed transaction anomalies yet.",
+        "disclosureSummary": "About transaction checks & confirmation status",
+        "explanation": "Checks run locally on your device in two layers: explicit rules (price deviation > 5% for exchange assets or > 15% for non-exchange assets, fees > 2% on transactions of at least $10, and near-duplicates within 5 minutes) and ECOD statistical tail detection per transaction group (active once a group reaches 30 transactions). Reversed events are excluded automatically. Because the ledger is append-only, errors are corrected by recording a reversal on the event detail page.",
+        "ecodGroupsHeading": "Statistical detection status (ECOD)",
+        "noteLabel": "Note (optional)",
+        "saveNote": "Save note"
+      },
+      "market": {
+        "title": "Market anomalies (last 30 days)",
+        "subtitle": "Days where daily return or realized variance exceeded adaptive extreme thresholds.",
+        "countSummary_one": "{{count}} event · {{assets}} asset",
+        "countSummary_other": "{{count}} events · {{assets}} assets",
+        "countZero": "0 events",
+        "stripLabel": "30-day market anomaly timeline",
+        "stripIdle": "Hover or select a day to inspect market anomaly details.",
+        "stripQuiet": "{{date}} · No market anomaly",
+        "stripHit_one": "{{date}} · {{count}} anomaly: {{summary}}",
+        "stripHit_other": "{{date}} · {{count}} anomalies: {{summary}}",
+        "slotQuietLabel": "{{date}}, no market anomaly",
+        "slotHitLabel": "{{date}}, {{summary}}",
+        "tableCaption": "Market anomalies in the last 30 days",
+        "columns": {
+          "day": "Day",
+          "asset": "Asset",
+          "signal": "Signal",
+          "observed": "Observed",
+          "threshold": "Threshold",
+          "excess": "Excess"
+        },
+        "signals": {
+          "abs_return_up": "Return spike (up)",
+          "abs_return_down": "Return drop (down)",
+          "variance_surprise": "Variance surprise"
+        },
+        "multiplier": "{{value}}×",
+        "signedPositive": "+{{value}}",
+        "signedNegative": "−{{value}}",
+        "emptyNoData": "Market anomaly data is not available yet. Results will appear once daily price history reaches at least 281 days and the background forecast service has run.",
+        "emptyClear": "No extreme market anomalies in the last 30 days (last checked {{date}}).",
+        "emptyUnknown": "No market anomalies recorded in the last 30 days. If the background forecast service has not run anomaly detection yet, results will appear after the next daily run.",
+        "disclaimer": "Public market statistical signal — not buy or sell advice.",
+        "disclosureSummary": "About market anomaly detection & methodology",
+        "explanation": "Market anomaly detection monitors daily absolute returns and realized-to-EWMA forecast variance ratios using adaptive Peaks-Over-Threshold models (SPOT/DSPOT) at a target tail rate of q = 1%. Scans run daily on assets with at least 281 complete days of history (300 days for variance surprise) without accessing your private ledger data.",
+        "meta": {
+          "window": "Display window",
+          "windowValue": "Last 30 days (UTC)",
+          "tailRate": "Target tail rate (q)",
+          "methodsUsed": "Methods recorded"
+        },
+        "methods": {
+          "spot": "SPOT (Peaks-Over-Threshold)",
+          "dspot": "DSPOT (drift-adjusted)"
+        }
+      }
     }
   },
   "assets": {
@@ -1670,6 +2048,101 @@
       "counter_other": "{{count}}/{{max}}",
       "submit": "Save",
       "done": "Finding marked {{status}}."
+    }
+  },
+  "verify": {
+    "alarm": {
+      "short": "Anchor check failed",
+      "shortAt": "Ledger changed at #{{seq}}",
+      "title": "The pre-anchor check failed",
+      "titleAt": "The pre-anchor check failed at event #{{seq}}",
+      "stopped": "Anchoring is paused until the ledger history matches again.",
+      "detail": "Detail: {{detail}} ({{at}})",
+      "openEvent": "Open event #{{seq}}"
+    },
+    "summary": {
+      "title": "Anchoring status",
+      "notConfigured": "Anchoring is not set up yet.",
+      "target": "Chain {{chain}}, contract {{contract}}",
+      "lastBatch": "Last batch",
+      "batchRange": "Batch {{batch}}: #{{from}}–#{{to}}",
+      "anchoredTo": "Anchored up to",
+      "unanchored": "Not anchored yet",
+      "next": "Next anchor",
+      "upToDate": "Up to date",
+      "dueNow": "Due now",
+      "openSettings": "Set up anchoring",
+      "setSigner": "Choose the signer key",
+      "schedule": "While the app is open it checks every hour and anchors when the oldest unanchored event is 24 hours old or 20 events are waiting.",
+      "demoHint": "Demo mode: the demo database needs its own contract, separate from the real ledger's."
+    },
+    "run": {
+      "now": "Anchor now",
+      "running": "Anchoring… this can take a few minutes while the transaction is confirmed.",
+      "startFailed": "Anchoring couldn't start",
+      "failed": "Last run {{at}} failed: {{reason}}",
+      "nothing_to_anchor": "Last run {{at}}: nothing new to anchor.",
+      "submitted": "Last run {{at}}: batch {{batch}} sent, waiting for confirmation.",
+      "confirmed": "Last run {{at}}: batch {{batch}} confirmed."
+    },
+    "batches": {
+      "title": "Batches",
+      "caption": "Anchored batches, newest first",
+      "empty": "No batches yet.",
+      "batch": "Batch",
+      "range": "Events",
+      "statusColumn": "Status",
+      "block": "Block",
+      "time": "Time",
+      "tx": "Transaction",
+      "openTx": "View {{tx}} in explorer",
+      "openFailed": "The explorer couldn't be opened",
+      "status": {
+        "pending": "Pending",
+        "submitted": "Submitted",
+        "confirmed": "Confirmed",
+        "failed": "Failed"
+      },
+      "failure": {
+        "network": "The RPC couldn't be reached.",
+        "rate_limited": "The RPC was rate limiting requests.",
+        "reverted": "The transaction was reverted on chain.",
+        "wrong_chain": "The RPC was on a different chain.",
+        "missing_signer": "The signer key was missing or invalid.",
+        "malformed": "The RPC returned unexpected data.",
+        "superseded": "Another transaction anchored this batch.",
+        "timed_out": "The transaction was not found on chain in time.",
+        "interrupted": "The previous run stopped before sending.",
+        "other": "The anchor run failed."
+      }
+    },
+    "event": {
+      "title": "Verify an event",
+      "cardTitle": "Blockchain proof",
+      "description": "Rebuilds the event's leaf and Merkle proof from the ledger and checks it against the contract with eth_call.",
+      "label": "Event #",
+      "choose": "Check",
+      "notConfigured": "Anchoring is not set up yet.",
+      "notAnchored": "Event #{{seq}} is not anchored yet.",
+      "anchoredInBatch": "Event #{{seq}} is anchored in batch {{batch}}.",
+      "anchored": "Event #{{seq}} is anchored in batch {{batch}}, block {{block}}."
+    },
+    "proof": {
+      "verify": "Verify on chain",
+      "export": "Export proof package",
+      "exported": "Proof saved as {{name}}",
+      "exportFailed": "The proof package couldn't be exported",
+      "privacyHint": "The proof package contains the event's full content, amounts included. Share it only with people who may see them.",
+      "checking": "Checking against the contract…",
+      "valid": "Event #{{seq}} is verified in batch {{batch}}.",
+      "invalid": "Event #{{seq}} did not pass every check in batch {{batch}}.",
+      "leaf": "Leaf from payload and salt",
+      "root": "Merkle root from proof",
+      "contract": "Contract verifyLeaf",
+      "match": "matches",
+      "mismatch": "does not match",
+      "batchOnly": "Batch {{batch}}",
+      "block": "Batch {{batch}}, block {{block}}"
     }
   }
 }

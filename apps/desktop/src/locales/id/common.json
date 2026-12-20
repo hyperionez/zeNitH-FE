@@ -11,7 +11,8 @@
     "proposals": "Usulan",
     "pendingCount_one": "{{count}} menunggu tinjauan",
     "pendingCount_other": "{{count}} menunggu tinjauan",
-    "reconcile": "Rekonsiliasi"
+    "reconcile": "Rekonsiliasi",
+    "verify": "Verifikasi"
   },
   "dock": {
     "open": "Menu helper dan aksi cepat",
@@ -100,7 +101,9 @@
       "exchangeAuth": "Bybit menolak kunci atau tanda tangan permintaan. Periksa kunci, lalu coba lagi.",
       "exchangeRateLimited": "Bybit membatasi permintaan sesaat. Coba lagi sebentar lagi.",
       "exchangeUnavailable": "Bybit tidak dapat dihubungi atau mengirim data yang tidak sah. Coba lagi nanti.",
-      "syncInProgress": "Sinkronisasi Bybit sedang berjalan."
+      "syncInProgress": "Sinkronisasi Bybit sedang berjalan.",
+      "anchor": "Anchoring gagal.",
+      "anchorAlarm": "Pemeriksaan sebelum anchor gagal: riwayat ledger tidak lagi cocok."
     },
     "passwordRequired": "Masukkan password karena target koneksi berubah.",
     "remoteNotAllowed": "Host ini bukan server lokal. Aktifkan “Izinkan server remote” untuk memakainya.",
@@ -125,7 +128,24 @@
       "rejected": "Bybit menolak kunci atau tanda tangan permintaan. Periksa kunci, lalu coba lagi.",
       "unknown": "Buat kunci hanya-baca tanpa izin penarikan, lalu coba lagi."
     },
-    "exchangeRateLimitedIn": "Bybit membatasi permintaan sesaat. Coba lagi dalam {{seconds}} detik."
+    "exchangeRateLimitedIn": "Bybit membatasi permintaan sesaat. Coba lagi dalam {{seconds}} detik.",
+    "anchor": {
+      "notConfigured": "Anchoring belum diatur. Isi RPC, chain id, dan kontrak di Pengaturan.",
+      "invalidConfig": "Pengaturan anchoring tidak sah.",
+      "busy": "Proses anchor lain sedang berjalan.",
+      "notAnchored": "Event ini belum di-anchor.",
+      "invalidProof": "Paket bukti tidak sah.",
+      "network": "RPC blockchain tidak bisa dihubungi.",
+      "rateLimited": "RPC blockchain sedang membatasi permintaan. Coba lagi sebentar lagi.",
+      "reverted": "Transaksi anchor dibatalkan (revert) di chain.",
+      "wrongChain": "RPC berada di chain yang berbeda dari pengaturan.",
+      "signerInvalid": "Kunci signer tidak ada atau bukan private key yang sah.",
+      "malformed": "RPC blockchain mengirim data yang tidak terduga.",
+      "keyFileNotSet": "File kunci signer belum dipilih.",
+      "keyFileUnreadable": "File kunci signer tidak bisa dibaca.",
+      "keyMissing": "DEPLOYER_PRIVATE_KEY tidak ada di file kunci.",
+      "deploymentInvalid": "Ini bukan file deployment yang sah."
+    }
   },
   "settings": {
     "theme": {
@@ -206,6 +226,10 @@
       "exchange": {
         "title": "Exchange",
         "description": "Sambungkan Bybit dengan kunci hanya-baca untuk rekonsiliasi."
+      },
+      "anchor": {
+        "title": "Anchoring blockchain",
+        "description": "Tempat Merkle root ledger di-anchor, dan kunci testnet yang menandatanganinya."
       }
     },
     "riskFree": {
@@ -423,6 +447,34 @@
       "demoBlocked": "Kunci Bybit dan sinkronisasi tidak tersedia di mode demo, supaya data akun asli tidak pernah masuk ke data demo. Impor CSV Statement contoh tetap bisa dipakai di halaman Rekonsiliasi.",
       "demoKeyKept": "Kunci yang tersimpan tetap aman dan aktif lagi saat mode demo dimatikan.",
       "openReconcile": "Buka Rekonsiliasi"
+    },
+    "anchor": {
+      "rpcUrl": "RPC URL",
+      "chainId": "Chain id",
+      "contract": "Alamat kontrak",
+      "fromDeployment": "Ambil dari file deploy",
+      "deploymentFailed": "File deploy tidak bisa dibaca",
+      "perps": "Indeks perps untuk snapshot harga",
+      "perpsHint": "Opsional. Indeks perps HyperCore dipisah koma, maksimal 16.",
+      "save": "Simpan pengaturan anchoring",
+      "saved": "Pengaturan anchoring tersimpan",
+      "signer": {
+        "label": "Kunci signer",
+        "hint": "Dibaca dari DEPLOYER_PRIVATE_KEY di file .env setiap kali anchor berjalan dan tidak pernah disimpan. Pakai wallet khusus testnet.",
+        "choose": "Pilih file .env",
+        "chooseFailed": "File kunci tidak bisa dipilih",
+        "file": "File: {{path}}",
+        "address": "Alamat signer:",
+        "balance": "Saldo testnet:",
+        "hype": "{{amount}} HYPE",
+        "state": {
+          "not_set": "File kunci belum dipilih",
+          "unreadable": "File kunci tidak bisa dibaca",
+          "missing": "DEPLOYER_PRIVATE_KEY tidak ada di file",
+          "invalid": "Kunci di file bukan private key yang sah",
+          "found": "Kunci ditemukan"
+        }
+      }
     }
   },
   "pagination": {
@@ -978,6 +1030,320 @@
       "trading": "Transaksi dan setoran",
       "compounding": "Compounding",
       "total": "Return time-weighted"
+    },
+    "forecast": {
+      "title": "Ramalan model untuk hari ini",
+      "description": "Volatilitas dan VaR harian dari model juara tiap koin, dibuat di latar belakang sesaat setelah 00:00 UTC dan di-anchor ke blockchain saat app terbuka.",
+      "noForecasts": "Belum ada ramalan. Ramalan muncul setelah layanan ramalan latar berjalan (tiap hari pukul 00:10 UTC selama Docker menyala).",
+      "noneToday": "Belum ada ramalan yang berlaku untuk hari ini.",
+      "missing": "Tanpa ramalan hari ini: {{assets}}. Koin mungkin belum punya riwayat Binance dua tahun, atau proses hari ini belum selesai.",
+      "portfolioEmpty": "Tidak ada koin yang dipegang punya ramalan hari ini.",
+      "portfolioUnavailable": "VaR portofolio belum bisa dihitung: riwayat harga koin yang diramal belum lengkap.",
+      "volatilityToday": "Volatilitas hari ini",
+      "valueAtRisk": "VaR {{level}}%",
+      "expectedShortfall": "ES {{level}}%",
+      "coveredWeight": "Bobot tercakup",
+      "uncovered": "Tidak tercakup ramalan: {{assets}}.",
+      "assetsTitle": "Ramalan per koin",
+      "asset": "Koin",
+      "model": "Model",
+      "volatility1d": "Volatilitas 1 hari",
+      "volatility7d": "Volatilitas 7 hari",
+      "anchorColumn": "Blockchain",
+      "anchor": {
+        "pending": "Belum di-anchor",
+        "beforeEnd": "Di-anchor {{time}}",
+        "afterEnd": "Di-anchor terlambat {{time}}"
+      },
+      "trackTitle": "Rekam jejak (90 hari terakhir)",
+      "trackEmpty": "Rekam jejak mulai terisi setelah hari ramalan pertama berakhir.",
+      "verifiedDays": "Hari terverifikasi",
+      "verifiedOf": "{{verified}} dari {{total}}",
+      "breachColumn": "Pelanggaran VaR {{level}}%",
+      "breaches": "{{violations}} dari {{observations}}",
+      "kupiec": "Kupiec p ({{level}}%)",
+      "christoffersen": "Christoffersen p ({{level}}%)",
+      "fz0": "Skor FZ0 ({{level}}%)",
+      "fz0Value_other": "{{score}} ({{count}} hari)",
+      "lastDay": "Hari terakhir",
+      "lastDayValue": "{{day}}: ramalan {{forecast}}, aktual {{realized}}",
+      "trackNote": "Hanya ramalan yang di-anchor sebelum harinya berakhir yang dihitung terverifikasi. Anchor membuktikan ramalan sudah ada pada waktu blok itu; anchor tidak membuktikan ramalan dibuat sebelum harinya dimulai.",
+      "fz0Note": "Skor FZ0 menilai VaR dan ES sekaligus; makin kecil makin baik dan hanya berguna untuk membandingkan koin atau model. Hanya hari yang VaR dan ES-nya ter-anchor sebelum hari berakhir yang dihitung.",
+      "models": {
+        "ewma": "EWMA",
+        "ewma_short_history": "EWMA (riwayat pendek)",
+        "garch11_t": "GARCH(1,1)",
+        "har_rv": "HAR-RV",
+        "lightgbm_har": "LightGBM",
+        "other": "Model lain"
+      },
+      "loading": "Memuat ramalan risiko",
+      "covariance": {
+        "summary": "Kovarians: {{model}} · Mode FHS: {{fhsMode}} · Per {{date}}",
+        "fallbackNotice": "Korelasi dinamis belum tersedia hari ini — perhitungan sementara memakai korelasi sampel 90 hari (Mode FHS: {{fhsMode}}).",
+        "autoFallback": "(otomatis ke {{model}})",
+        "models": {
+          "dcc_garch_lw_cc": "DCC-GARCH (LW-CC)",
+          "lw_cc": "Ledoit-Wolf CC",
+          "sample_90d": "Sampel 90 hari"
+        },
+        "fhsModes": {
+          "cholesky_recolored": "Cholesky dinamis",
+          "direct": "Residual langsung"
+        }
+      },
+      "scopes": {
+        "volTitle": "Volatilitas & diversifikasi",
+        "volBadge": "Cakupan {{weight}} · ≥ 60 hari",
+        "volNote": "Mencakup koin riwayat penuh & pendek (≥ 60 hari). Dasar untuk MCTR dan ENB.",
+        "tailTitle": "Risiko ekor (VaR & ES)",
+        "tailBadge": "Cakupan {{weight}} · ≥ 281 hari",
+        "tailNote": "Hanya koin dengan riwayat ≥ 281 hari. Dasar untuk Component ES (Euler).",
+        "tailUnavailable": "Belum ada koin berriwayat ≥ 281 hari untuk menghitung VaR & ES portofolio.",
+        "smallTailWarning": "Sampel ekor {{level}}%: {{tail}} dari {{sample}} hari (< 10) — gunakan 95% sebagai acuan utama."
+      },
+      "enb": {
+        "title": "Diversifikasi sejati (ENB)",
+        "scopeLabel": "≥ 60 hari · tanpa kas",
+        "unit": "taruhan efektif",
+        "ofAssets": "dari {{count}} koin berisiko",
+        "efficiency": "Efisiensi",
+        "factorLabel": "Faktor {{index}}",
+        "otherFactors": "Lainnya",
+        "concentrated": "Risiko terkonsentrasi pada sedikit faktor bersama — sebagian besar koin bergerak searah.",
+        "moderate": "Diversifikasi moderat; masih ada ketergantungan pada faktor pasar utama.",
+        "diversified": "Risiko tersebar cukup merata di beberapa sumber gerak independen.",
+        "singleAsset": "Hanya satu koin berisiko aktif di cakupan ini.",
+        "empty": "Belum tersedia — portofolio seluruhnya kas atau belum ada koin berriwayat ≥ 60 hari."
+      },
+      "btcFactor": {
+        "title": "Eksposur faktor BTC",
+        "scopeLabel": "bobot berisiko",
+        "beta": "Beta BTC",
+        "rSquared": "Dijelaskan BTC (R²)",
+        "systematic": "Volatilitas sistematis (BTC)",
+        "idiosyncratic": "Volatilitas idiosinkratik",
+        "empty": "Eksposur BTC belum bisa dihitung (riwayat harga BTC belum cukup atau portofolio seluruhnya kas)."
+      },
+      "attribution": {
+        "title": "Atribusi risiko per koin",
+        "description": "Diurutkan berdasarkan porsi kontribusi volatilitas terbesar.",
+        "esToggleLabel": "Tingkat Component ES",
+        "esOption": "ES {{level}}%",
+        "smallSample": "sampel ekor kecil",
+        "weight": "Bobot",
+        "mctr": "MCTR",
+        "volContribution": "Kontribusi vol",
+        "componentEs": "Component ES {{level}}%",
+        "btcBeta": "Beta BTC",
+        "hedge": "Hedge",
+        "outsideTailScope": "Di luar ≥ 281H",
+        "tierShort": "Riwayat pendek",
+        "tierCash": "Kas",
+        "totalRow": "Total tercakup",
+        "smallPositions": "{{count}} posisi kecil lainnya (< 0,05%) tidak ditampilkan.",
+        "noEs99": "Tidak ada data ES 99%"
+      },
+      "uncoveredDisclosure": {
+        "summary": "{{count}} aset tidak tercakup penuh — lihat rincian cakupan",
+        "volOnlyHeading": "Masuk Volatilitas, MCTR, & ENB saja (riwayat 60–280 hari · butuh ≥ 281 hari untuk VaR & ES)",
+        "noneHeading": "Di luar seluruh metrik portofolio (tanpa pasar Binance atau riwayat < 60 hari)"
+      },
+      "regime": {
+        "title": "Regime pasar ({{asset}})",
+        "asOf": "Per {{date}}",
+        "stressProb": "Probabilitas stres",
+        "states": {
+          "calm": "Tenang",
+          "bull": "Bull",
+          "stress": "Stres",
+          "missing": "Tanpa data"
+        },
+        "streak_other": "Berlangsung {{count}} hari berturut-turut",
+        "staleNotice_other": "Data regime terakhir tercatat {{date}} ({{count}} hari lalu) — layanan latar mungkin belum berjalan.",
+        "historyLabel": "Riwayat regime pasar 90 hari terakhir",
+        "summaryPrefix": "90 hari terakhir:",
+        "summaryPart": "{{count}} {{state}}",
+        "recordedOf": "{{recorded}}/{{total}} hari tercatat",
+        "inspectDay": "{{date}} · {{state}} · Probabilitas stres {{prob}}",
+        "inspectMissing": "{{date}} · Tidak ada data (layanan latar tidak berjalan)",
+        "slotLabel": "{{date}}, {{state}}, probabilitas stres {{prob}}",
+        "slotMissingLabel": "{{date}}, tidak ada data",
+        "disclaimer": "Sinyal kondisi pasar BTC berdasarkan volatilitas dan tren harian — bukan saran beli atau jual.",
+        "empty": "Belum ada snapshot regime pasar BTC. Data akan muncul setelah riwayat harga BTC tersedia dan layanan ramalan latar selesai berjalan.",
+        "disclosureSummary": "Tentang regime pasar & metodologi",
+        "explanation": "Regime pasar mengelompokkan kondisi harian BTC ke dalam fase perilaku berdasarkan tren return, penurunan harian, dan volatilitas terealisasi. Pembaruan berjalan kausal setiap hari sehingga label masa lalu tidak berubah surut. Sinyal ini hanya mencerminkan kondisi pasar BTC secara umum, bukan komposisi portofolio Anda dan bukan saran transaksi.",
+        "meta": {
+          "asset": "Aset acuan",
+          "model": "Model aktif",
+          "states": "Jumlah fase",
+          "statesTwo": "2 fase (Tenang · Stres)",
+          "statesThree": "3 fase (Tenang · Bull · Stres)",
+          "jumpPenalty": "Penalti transisi (λ)",
+          "transitions": "Transisi 90 hari"
+        },
+        "models": {
+          "jump_model_k2": "Statistical Jump Model (2 fase)",
+          "jump_model_k3": "Statistical Jump Model (3 fase)",
+          "hmm_causal_k2": "Gaussian HMM kausal (2 fase)",
+          "vol_threshold_k2": "Ambang volatilitas (2 fase)"
+        },
+        "episodesTitle": "Ringkasan fase 90 hari terakhir",
+        "episodePeriod": "Periode",
+        "episodePeriodRange": "{{start}} – {{end}}",
+        "episodeState": "Regime",
+        "episodeDuration": "Durasi",
+        "episodeDays_other": "{{count}} hari",
+        "episodePeakStress": "Puncak P(Stres)"
+      }
+    },
+    "anomalies": {
+      "title": "Anomali & verifikasi transaksi",
+      "description": "Pemeriksaan transaksi ledger aktif dan anomali pasar 30 hari terakhir.",
+      "loading": "Memuat laporan anomali",
+      "retry": "Muat ulang",
+      "updatedAt": "Diperbarui {{time}}",
+      "summary": {
+        "txPending_other": "{{count}} transaksi perlu ditinjau",
+        "txConfirmedSuffix": "· {{count}} terkonfirmasi",
+        "txNeedsCorrection_other": "{{count}} transaksi ditandai perlu koreksi",
+        "txAllConfirmed": "Semua anomali transaksi terkonfirmasi",
+        "txClear": "Tidak ada anomali transaksi",
+        "marketCount_other": "{{count}} anomali pasar (30H)",
+        "marketClear": "Pasar normal 30 hari terakhir",
+        "marketNoData": "Data anomali pasar belum tersedia"
+      },
+      "tx": {
+        "title": "Anomali transaksi",
+        "subtitle": "Temuan aturan otomatis dan pola statistik pada transaksi aktif yang perlu dikonfirmasi.",
+        "filterLabel": "Filter status anomali transaksi",
+        "filters": {
+          "unconfirmed": "Perlu ditinjau ({{count}})",
+          "confirmed": "Terkonfirmasi ({{count}})",
+          "all": "Semua ({{count}})"
+        },
+        "ecodInactiveAll": "Deteksi pola statistik belum aktif — butuh minimal 30 transaksi per jenis (beli, jual, swap, atau arus kas). Pemeriksaan aturan tetap berjalan.",
+        "ecodPartial": "Pola statistik aktif untuk: {{groups}}. Grup lain aktif otomatis setelah mencapai 30 transaksi.",
+        "groups": {
+          "trade_buy": "Beli",
+          "trade_sell": "Jual",
+          "swap": "Swap",
+          "cash_flow": "Arus kas"
+        },
+        "groupActive": "Aktif",
+        "groupInactive": "Belum aktif (< 30 transaksi)",
+        "tableCaption": "Daftar anomali transaksi ledger",
+        "columns": {
+          "event": "Event",
+          "finding": "Temuan",
+          "observed": "Teramati / Batas",
+          "status": "Status",
+          "action": "Konfirmasi"
+        },
+        "eventLink": "#{{seq}}",
+        "eventLinkLabel": "Buka detail event #{{seq}}",
+        "peerLink": "Mirip #{{seq}}",
+        "peerLinkLabel": "Buka event pembanding #{{seq}}",
+        "layer": {
+          "rule": "Aturan",
+          "ecod": "Statistik"
+        },
+        "codes": {
+          "price_deviation": "Deviasi harga",
+          "excessive_fee": "Biaya berlebih",
+          "near_duplicate": "Hampir duplikat",
+          "ecod_outlier": "Pola tidak biasa"
+        },
+        "features": {
+          "notional_usd": "Nominal transaksi",
+          "fee_ratio": "Rasio biaya",
+          "price_deviation": "Deviasi harga",
+          "time_gap_seconds": "Jeda antar transaksi"
+        },
+        "topFeatureHint": "Faktor utama: {{feature}}",
+        "limitValue": "Batas {{limit}}",
+        "ecodTail": "Ekor {{value}}",
+        "ecodTailSubTenth": "Ekor < 0,1%",
+        "ecodScore": "Skor {{score}} · batas {{limit}}",
+        "gapSeconds_other": "{{count}} dtk",
+        "gapMinutes_other": "{{count}} mnt",
+        "gapMinutesSeconds": "{{minutes}} mnt {{seconds}} dtk",
+        "status": {
+          "unconfirmed": "Belum ditinjau",
+          "confirmed_valid": "Benar",
+          "confirmed_valid_hint": "Bukan kesalahan",
+          "needs_correction": "Perlu koreksi"
+        },
+        "openToCorrect": "Buka untuk koreksi",
+        "actions": {
+          "markValid": "Benar",
+          "markValidLabel": "Tandai event #{{seq}} sebagai benar, bukan kesalahan",
+          "markError": "Salah",
+          "markErrorLabel": "Tandai event #{{seq}} sebagai salah, akan dikoreksi",
+          "change": "Ubah",
+          "changeLabel": "Ubah status konfirmasi event #{{seq}}",
+          "switchToValid": "Benar, bukan kesalahan",
+          "switchToError": "Salah, akan dikoreksi",
+          "resetUnconfirmed": "Kembalikan ke belum ditinjau",
+          "retry": "Coba lagi"
+        },
+        "saving": "Menyimpan…",
+        "confirmedAnnounce": "Event #{{seq}} ditandai {{status}}.",
+        "emptyAll": "Tidak ada anomali transaksi terdeteksi pada ledger aktif.",
+        "emptyUnconfirmed": "Semua anomali transaksi sudah dikonfirmasi.",
+        "viewConfirmed_other": "Lihat {{count}} terkonfirmasi",
+        "emptyConfirmed": "Belum ada anomali transaksi yang dikonfirmasi.",
+        "disclosureSummary": "Tentang pemeriksaan transaksi & status konfirmasi",
+        "explanation": "Pemeriksaan berjalan lokal di perangkat Anda dalam dua lapis: aturan eksplisit (deviasi harga > 5% untuk aset bursa atau > 15% untuk aset non-bursa, biaya > 2% untuk transaksi minimal $10, serta hampir duplikat dalam 5 menit) dan deteksi ekor statistik ECOD per kelompok jenis transaksi (aktif setelah minimal 30 transaksi). Event yang sudah dibalik (reversal) otomatis dikecualikan. Karena ledger bersifat append-only, koreksi kesalahan dilakukan dengan mencatat pembalikan di halaman detail event.",
+        "ecodGroupsHeading": "Status deteksi statistik (ECOD)",
+        "noteLabel": "Catatan (opsional)",
+        "saveNote": "Simpan catatan"
+      },
+      "market": {
+        "title": "Anomali pasar (30 hari terakhir)",
+        "subtitle": "Hari dengan return atau lonjakan varians terealisasi di atas ambang ekstrem adaptif.",
+        "countSummary_other": "{{count}} kejadian · {{assets}} aset",
+        "countZero": "0 kejadian",
+        "stripLabel": "Kronologi anomali pasar 30 hari terakhir",
+        "stripIdle": "Sorot atau pilih hari untuk melihat rincian anomali pasar.",
+        "stripQuiet": "{{date}} · Tidak ada anomali pasar",
+        "stripHit_other": "{{date}} · {{count}} anomali: {{summary}}",
+        "slotQuietLabel": "{{date}}, tidak ada anomali pasar",
+        "slotHitLabel": "{{date}}, {{summary}}",
+        "tableCaption": "Daftar anomali pasar 30 hari terakhir",
+        "columns": {
+          "day": "Hari",
+          "asset": "Aset",
+          "signal": "Sinyal",
+          "observed": "Teramati",
+          "threshold": "Ambang",
+          "excess": "Pelampauan"
+        },
+        "signals": {
+          "abs_return_up": "Return naik",
+          "abs_return_down": "Return turun",
+          "variance_surprise": "Kejutan varians"
+        },
+        "multiplier": "{{value}}×",
+        "signedPositive": "+{{value}}",
+        "signedNegative": "−{{value}}",
+        "emptyNoData": "Data deteksi anomali pasar belum tersedia. Hasil akan muncul setelah riwayat harga harian mencukupi (minimal 281 hari) dan layanan ramalan latar selesai berjalan.",
+        "emptyClear": "Tidak ada anomali pasar ekstrem dalam 30 hari terakhir (terakhir diperiksa {{date}}).",
+        "emptyUnknown": "Belum ada anomali pasar tercatat dalam 30 hari terakhir. Jika layanan ramalan latar belum menjalankan deteksi anomali, hasil akan muncul setelah pembaruan harian berikutnya.",
+        "disclaimer": "Sinyal statistik pergerakan pasar publik — bukan saran beli atau jual.",
+        "disclosureSummary": "Tentang deteksi anomali pasar & metodologi",
+        "explanation": "Deteksi anomali pasar memantau return absolut harian dan rasio varians terealisasi terhadap varians ramalan EWMA memakai metode Peaks-Over-Threshold adaptif (SPOT/DSPOT) dengan target tingkat ekor q = 1%. Pemindaian berjalan harian pada aset dengan minimal 281 hari riwayat lengkap (300 hari untuk kejutan varians) tanpa menyentuh data transaksi pribadi Anda.",
+        "meta": {
+          "window": "Jendela tampilan",
+          "windowValue": "30 hari terakhir (UTC)",
+          "tailRate": "Target ekor (q)",
+          "methodsUsed": "Metode tercatat"
+        },
+        "methods": {
+          "spot": "SPOT (Peaks-Over-Threshold)",
+          "dspot": "DSPOT (dengan penyesuaian drift)"
+        }
+      }
     }
   },
   "assets": {
@@ -1648,6 +2014,101 @@
       "counter_other": "{{count}}/{{max}}",
       "submit": "Simpan",
       "done": "Temuan ditandai {{status}}."
+    }
+  },
+  "verify": {
+    "alarm": {
+      "short": "Cek anchor gagal",
+      "shortAt": "Ledger berubah di #{{seq}}",
+      "title": "Pemeriksaan sebelum anchor gagal",
+      "titleAt": "Pemeriksaan sebelum anchor gagal di event #{{seq}}",
+      "stopped": "Anchoring dihentikan sampai riwayat ledger cocok lagi.",
+      "detail": "Detail: {{detail}} ({{at}})",
+      "openEvent": "Buka event #{{seq}}"
+    },
+    "summary": {
+      "title": "Status anchoring",
+      "notConfigured": "Anchoring belum diatur.",
+      "target": "Chain {{chain}}, kontrak {{contract}}",
+      "lastBatch": "Batch terakhir",
+      "batchRange": "Batch {{batch}}: #{{from}}–#{{to}}",
+      "anchoredTo": "Ter-anchor sampai",
+      "unanchored": "Belum di-anchor",
+      "next": "Anchor berikutnya",
+      "upToDate": "Sudah terbaru",
+      "dueNow": "Jatuh tempo sekarang",
+      "openSettings": "Atur anchoring",
+      "setSigner": "Pilih kunci signer",
+      "schedule": "Selama app terbuka, app mengecek tiap jam dan meng-anchor saat event tertua yang belum di-anchor sudah 24 jam atau ada 20 event menunggu.",
+      "demoHint": "Mode demo: database demo perlu kontrak sendiri, terpisah dari kontrak ledger asli."
+    },
+    "run": {
+      "now": "Anchor sekarang",
+      "running": "Sedang meng-anchor… bisa beberapa menit sampai transaksinya terkonfirmasi.",
+      "startFailed": "Anchoring tidak bisa dimulai",
+      "failed": "Proses terakhir {{at}} gagal: {{reason}}",
+      "nothing_to_anchor": "Proses terakhir {{at}}: tidak ada yang baru untuk di-anchor.",
+      "submitted": "Proses terakhir {{at}}: batch {{batch}} terkirim, menunggu konfirmasi.",
+      "confirmed": "Proses terakhir {{at}}: batch {{batch}} terkonfirmasi."
+    },
+    "batches": {
+      "title": "Batch",
+      "caption": "Batch yang di-anchor, terbaru di atas",
+      "empty": "Belum ada batch.",
+      "batch": "Batch",
+      "range": "Event",
+      "statusColumn": "Status",
+      "block": "Blok",
+      "time": "Waktu",
+      "tx": "Transaksi",
+      "openTx": "Lihat {{tx}} di explorer",
+      "openFailed": "Explorer tidak bisa dibuka",
+      "status": {
+        "pending": "Menunggu",
+        "submitted": "Terkirim",
+        "confirmed": "Terkonfirmasi",
+        "failed": "Gagal"
+      },
+      "failure": {
+        "network": "RPC tidak bisa dihubungi.",
+        "rate_limited": "RPC sedang membatasi permintaan.",
+        "reverted": "Transaksi dibatalkan (revert) di chain.",
+        "wrong_chain": "RPC berada di chain yang berbeda.",
+        "missing_signer": "Kunci signer tidak ada atau tidak sah.",
+        "malformed": "RPC mengirim data yang tidak terduga.",
+        "superseded": "Batch ini di-anchor oleh transaksi lain.",
+        "timed_out": "Transaksi tidak ditemukan di chain dalam batas waktu.",
+        "interrupted": "Proses sebelumnya berhenti sebelum transaksi terkirim.",
+        "other": "Proses anchor gagal."
+      }
+    },
+    "event": {
+      "title": "Verifikasi event",
+      "cardTitle": "Bukti blockchain",
+      "description": "Menyusun ulang leaf dan Merkle proof event dari ledger, lalu mencocokkannya ke kontrak lewat eth_call.",
+      "label": "Event #",
+      "choose": "Cek",
+      "notConfigured": "Anchoring belum diatur.",
+      "notAnchored": "Event #{{seq}} belum di-anchor.",
+      "anchoredInBatch": "Event #{{seq}} ter-anchor di batch {{batch}}.",
+      "anchored": "Event #{{seq}} ter-anchor di batch {{batch}}, blok {{block}}."
+    },
+    "proof": {
+      "verify": "Verifikasi di chain",
+      "export": "Ekspor paket bukti",
+      "exported": "Bukti disimpan sebagai {{name}}",
+      "exportFailed": "Paket bukti tidak bisa diekspor",
+      "privacyHint": "Paket bukti berisi isi lengkap event, termasuk nominalnya. Bagikan hanya ke orang yang boleh melihatnya.",
+      "checking": "Mencocokkan ke kontrak…",
+      "valid": "Event #{{seq}} terverifikasi di batch {{batch}}.",
+      "invalid": "Event #{{seq}} tidak lolos semua pemeriksaan di batch {{batch}}.",
+      "leaf": "Leaf dari payload dan salt",
+      "root": "Merkle root dari proof",
+      "contract": "verifyLeaf di kontrak",
+      "match": "cocok",
+      "mismatch": "tidak cocok",
+      "batchOnly": "Batch {{batch}}",
+      "block": "Batch {{batch}}, blok {{block}}"
     }
   }
 }
