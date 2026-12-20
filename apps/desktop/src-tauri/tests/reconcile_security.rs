@@ -1307,8 +1307,9 @@ fn ipc_boundary_seams_enforce_fingerprints_limit_unknown_fields_and_restore_rule
         }
 
         let services = ReconcileServices::new();
-        let first_path = PathBuf::from("C:\\madeup-dir\\first-statement.csv");
-        let second_path = PathBuf::from("C:\\madeup-dir\\second-statement.csv");
+        let statement_dir = std::env::temp_dir().join("madeup-dir");
+        let first_path = statement_dir.join("first-statement.csv");
+        let second_path = statement_dir.join("second-statement.csv");
         let shown = services.remember(Some(first_path.clone())).await;
         assert_eq!(shown.as_deref(), Some("first-statement.csv"));
         let taken = services
