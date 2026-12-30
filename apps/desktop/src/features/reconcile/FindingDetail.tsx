@@ -101,7 +101,7 @@ function ExchangeSide({ finding }: { finding: ReconciliationFindingDto }) {
           {finding.exchange_ref === null ? null : (
             <Row label={t("reconcile.detail.reference")}>
               <span className="flex flex-col items-start gap-1">
-                <code className="font-mono text-xs [overflow-wrap:anywhere]">
+                <code className="font-sans text-xs [overflow-wrap:anywhere] tabular-nums">
                   {finding.exchange_ref}
                 </code>
                 <CopyButton
