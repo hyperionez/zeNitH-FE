@@ -3,21 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { cn } from "cn";
 import { errorMessageKey } from "@/app/errors";
 import type { HoldingDto } from "@/app/types";
 import { Amount } from "@/components/Amount";
-import { CategoryBadge } from "@/components/CategoryBadge";
-import { ChangeCue } from "@/components/ChangeCue";
 import { SegmentedChoice } from "@/components/charts";
-import { Skeleton } from "@/components/Skeleton";
+import { Skeleton, TableSkeleton } from "@/components/Skeleton";
 import { TableRegion } from "@/components/TableRegion";
 import {
   formatDateTime,
   formatPercent,
-  formatPrice,
   formatSignedPercent,
-  signOf,
 } from "@/lib/format";
 import {
   assetChartQueryOptions,
@@ -25,9 +20,9 @@ import {
   summaryQueryOptions,
   valuationQueryOptions,
   type AssetChartPeriod,
-  type AssetMarketStatsDto,
   type CostBasisPointDto,
 } from "./api";
+import { AssetRolodex, changeClass } from "./AssetRolodex";
 import { chartPeriods, readStoredChartPeriod, storeChartPeriod } from "./prefs";
 
 const AssetPriceChart = lazy(async () => ({
@@ -72,81 +67,26 @@ function ChangeFigure({
   label: string;
   value: string | null;
 }) {
-  const sign = value === null ? "zero" : signOf(value);
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "tabular-nums",
-          sign === "positive" && "text-gain",
-          sign === "negative" && "text-loss",
-        )}
-      >
+      <dd className={changeClass(value)}>
         {value === null ? "—" : formatSignedPercent(value)}
       </dd>
     </div>
   );
 }
 
-function MarketHeader({
-  symbol,
-  holding,
-  stats,
-}: {
-  symbol: string;
-  holding?: HoldingDto;
-  stats?: AssetMarketStatsDto;
-}) {
-  const { t } = useTranslation();
-  const price = stats?.last_price ?? holding?.price ?? null;
-  const pricedAt = stats?.priced_at ?? holding?.priced_at ?? null;
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
-          {symbol}
-          {holding?.category ? <CategoryBadge code={holding.category} /> : null}
-        </h2>
-        <p className="flex flex-wrap items-baseline gap-2">
-          <span className="text-xl tabular-nums">
-            {price === null ? (
-              t("summary.holdings.unpriced")
-            ) : (
-              <ChangeCue value={price}>{formatPrice(price)}</ChangeCue>
-            )}
-          </span>
-          {pricedAt === null ? null : (
-            <span className="text-xs text-muted-foreground">
-              {t("summary.holdings.stale", { time: formatDateTime(pricedAt) })}
-            </span>
-          )}
-        </p>
-      </div>
-      <dl className="grid grid-cols-3 gap-6">
-        <ChangeFigure
-          label={t("assets.market.change24h")}
-          value={stats?.change_24h ?? null}
-        />
-        <ChangeFigure
-          label={t("assets.market.change7d")}
-          value={stats?.change_7d ?? null}
-        />
-        <ChangeFigure
-          label={t("assets.market.change30d")}
-          value={stats?.change_30d ?? null}
-        />
-      </dl>
-    </header>
-  );
-}
-
 function PositionCard({
   holding,
   averageCost,
+  pending,
+  error,
 }: {
   holding?: HoldingDto;
   averageCost: string | null;
+  pending: boolean;
+  error: unknown;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -182,11 +122,17 @@ function PositionCard({
   return (
     <article
       aria-labelledby={id}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5 text-sm text-card-foreground"
+      aria-busy={pending}
+      className="flex flex-col gap-4 text-sm"
     >
       <h2 id={id} className="text-base font-medium">
         {t("assets.position.title")}
       </h2>
+      {holding && error ? (
+        <p role="alert" className="text-muted-foreground">
+          {t(errorMessageKey(error))}
+        </p>
+      ) : null}
       {holding ? (
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           {figures.map((figure) => (
@@ -196,6 +142,12 @@ function PositionCard({
             </div>
           ))}
         </dl>
+      ) : pending ? (
+        <Skeleton className="h-10 w-full" />
+      ) : error ? (
+        <p role="alert" className="text-muted-foreground">
+          {t(errorMessageKey(error))}
+        </p>
       ) : (
         <p className="text-muted-foreground">{t("assets.position.notHeld")}</p>
       )}
@@ -313,52 +265,97 @@ export function AssetDetailPage() {
     summary.data?.positions.find((position) => position.asset === symbol)
       ?.average_cost ?? null;
   const chartTitle = t("assets.chart.title", { asset: symbol });
+  const assetStats = stats.data?.find((entry) => entry.asset === symbol);
+  const price = assetStats?.last_price ?? holding?.price ?? null;
+  const pricedAt = assetStats?.priced_at ?? holding?.priced_at ?? null;
+  const symbols = new Set(
+    valuation.data?.holdings.map((entry) => entry.asset) ?? [],
+  ).add(symbol);
+  const assets = [...symbols]
+    .sort((left, right) => left.localeCompare(right))
+    .map((asset) => ({
+      symbol: asset,
+      change:
+        stats.data?.find((entry) => entry.asset === asset)?.change_24h ?? null,
+    }));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <Breadcrumbs symbol={symbol} />
-      <MarketHeader
+      <AssetRolodex
         symbol={symbol}
-        holding={holding}
-        stats={stats.data?.find((entry) => entry.asset === symbol)}
-      />
-      <PositionCard holding={holding} averageCost={averageCost} />
-      <section
-        aria-labelledby={chartId}
-        aria-busy={chart.isPending}
-        className="chart-section flex flex-col gap-4"
+        assets={assets}
+        category={holding?.category ?? null}
+        price={price}
+        pricePending={
+          price === null && (stats.isPending || valuation.isPending)
+        }
+        change={assetStats?.change_24h ?? null}
+        quantity={holding?.quantity ?? null}
+        averageCost={averageCost}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={chartId} className="text-lg font-medium">
-            {chartTitle}
-          </h2>
-          <SegmentedChoice
-            legend={t("assets.chart.period")}
-            value={period}
-            onChange={(next) => {
-              setPeriod(next);
-              storeChartPeriod(next);
-            }}
-            options={chartPeriods.map((value) => ({
-              value,
-              label: t(`assets.chart.periods.${value}`),
-            }))}
-          />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <dl className="flex gap-6">
+            <ChangeFigure
+              label={t("assets.market.change7d")}
+              value={assetStats?.change_7d ?? null}
+            />
+            <ChangeFigure
+              label={t("assets.market.change30d")}
+              value={assetStats?.change_30d ?? null}
+            />
+          </dl>
+          {pricedAt === null ? null : (
+            <p className="text-xs text-muted-foreground">
+              {t("summary.holdings.stale", { time: formatDateTime(pricedAt) })}
+            </p>
+          )}
         </div>
-        {chart.error ? (
-          <p role="alert" className="text-sm text-muted-foreground">
-            {t(errorMessageKey(chart.error))}
-          </p>
-        ) : chart.data === undefined ? (
-          <Skeleton className="h-80 w-full" />
-        ) : (
-          <Suspense fallback={<Skeleton className="h-80 w-full" />}>
-            <AssetPriceChart chart={chart.data} title={chartTitle} />
-          </Suspense>
-        )}
-      </section>
-      {chart.data === undefined ? null : (
-        <TradesTable symbol={symbol} trades={chart.data.trades} />
-      )}
+        <PositionCard
+          holding={holding}
+          averageCost={averageCost}
+          pending={valuation.isPending}
+          error={valuation.error ?? summary.error}
+        />
+        <section
+          aria-labelledby={chartId}
+          aria-busy={chart.isPending}
+          className="chart-section flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id={chartId} className="text-lg font-medium">
+              {chartTitle}
+            </h2>
+            <SegmentedChoice
+              legend={t("assets.chart.period")}
+              value={period}
+              onChange={(next) => {
+                setPeriod(next);
+                storeChartPeriod(next);
+              }}
+              options={chartPeriods.map((value) => ({
+                value,
+                label: t(`assets.chart.periods.${value}`),
+              }))}
+            />
+          </div>
+          {chart.error ? (
+            <p role="alert" className="text-sm text-muted-foreground">
+              {t(errorMessageKey(chart.error))}
+            </p>
+          ) : chart.data === undefined ? (
+            <Skeleton className="h-80 w-full" />
+          ) : (
+            <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+              <AssetPriceChart chart={chart.data} title={chartTitle} />
+            </Suspense>
+          )}
+        </section>
+        {chart.data !== undefined ? (
+          <TradesTable symbol={symbol} trades={chart.data.trades} />
+        ) : chart.isPending ? (
+          <TableSkeleton columns={6} />
+        ) : null}
+      </AssetRolodex>
     </div>
   );
 }
