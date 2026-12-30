@@ -148,3 +148,176 @@ fn price_coverage_passes_closes_as_unchanged_strings_with_route_and_status() {
     assert_eq!(routed.source, PriceRouteDto::Coingecko);
     assert_eq!(routed.status, CoverageStatusDto::Gaps);
 }
+
+#[test]
+fn daily_dto_maps_held_at_cost_and_carried_prices_in_order_and_serializes_causes() {
+    let dto = performance_overview_dto(PerformanceOverview {
+        as_of: at("2026-02-01T10:20:30Z"),
+        benchmark_asset: "BTC".into(),
+        value_now: decimal("500"),
+        held_at_cost: vec!["AAA".into(), "BBB".into()],
+        periods: Vec::new(),
+        daily: vec![CoveredDailyReturn {
+            day: day("2026-01-31"),
+            value: Ok(decimal("500")),
+            flow: Ok(Decimal::ZERO),
+            daily_return: Ok(decimal("0.015")),
+            held_at_cost: vec!["AAA".into(), "BBB".into()],
+            carried_prices: vec![
+                CarriedPrice {
+                    asset: "CCC".into(),
+                    close_day: day("2026-01-29"),
+                    age_days: 2,
+                },
+                CarriedPrice {
+                    asset: "DDD".into(),
+                    close_day: day("2026-01-30"),
+                    age_days: 1,
+                },
+            ],
+        }],
+    });
+    let daily = &dto.daily[0];
+    assert!(daily.partial);
+    assert_eq!(
+        daily.partial_causes,
+        vec![
+            PartialCauseDto {
+                asset: "AAA".into(),
+                reason: PartialReasonDto::HeldAtCost,
+                close_day: None,
+                age_days: None,
+            },
+            PartialCauseDto {
+                asset: "BBB".into(),
+                reason: PartialReasonDto::HeldAtCost,
+                close_day: None,
+                age_days: None,
+            },
+            PartialCauseDto {
+                asset: "CCC".into(),
+                reason: PartialReasonDto::CarriedPrice,
+                close_day: Some("2026-01-29".into()),
+                age_days: Some(2),
+            },
+            PartialCauseDto {
+                asset: "DDD".into(),
+                reason: PartialReasonDto::CarriedPrice,
+                close_day: Some("2026-01-30".into()),
+                age_days: Some(1),
+            },
+        ]
+    );
+    let json = serde_json::to_value(daily).unwrap();
+    assert_eq!(json["partial"], serde_json::json!(true));
+    assert_eq!(
+        json["partial_causes"],
+        serde_json::json!([
+            {
+                "asset": "AAA",
+                "reason": "held_at_cost",
+                "close_day": null,
+                "age_days": null
+            },
+            {
+                "asset": "BBB",
+                "reason": "held_at_cost",
+                "close_day": null,
+                "age_days": null
+            },
+            {
+                "asset": "CCC",
+                "reason": "carried_price",
+                "close_day": "2026-01-29",
+                "age_days": 2
+            },
+            {
+                "asset": "DDD",
+                "reason": "carried_price",
+                "close_day": "2026-01-30",
+                "age_days": 1
+            }
+        ])
+    );
+}
+
+#[test]
+fn daily_dto_omits_partial_causes_from_serialized_json_when_complete() {
+    let dto = performance_overview_dto(PerformanceOverview {
+        as_of: at("2026-02-01T10:20:30Z"),
+        benchmark_asset: "BTC".into(),
+        value_now: decimal("500"),
+        held_at_cost: Vec::new(),
+        periods: Vec::new(),
+        daily: vec![CoveredDailyReturn {
+            day: day("2026-01-31"),
+            value: Ok(decimal("500")),
+            flow: Ok(Decimal::ZERO),
+            daily_return: Ok(decimal("0.01")),
+            held_at_cost: Vec::new(),
+            carried_prices: Vec::new(),
+        }],
+    });
+    let daily = &dto.daily[0];
+    assert!(!daily.partial);
+    assert!(daily.partial_causes.is_empty());
+    let json = serde_json::to_value(daily).unwrap();
+    let object = json.as_object().unwrap();
+    assert!(!object.contains_key("partial_causes"));
+    assert_eq!(object.get("partial"), Some(&serde_json::json!(false)));
+}
+
+#[test]
+fn daily_dto_handles_single_reason_and_undefined_figures_with_causes() {
+    let dto = performance_overview_dto(PerformanceOverview {
+        as_of: at("2026-02-01T10:20:30Z"),
+        benchmark_asset: "BTC".into(),
+        value_now: decimal("500"),
+        held_at_cost: vec!["AAA".into()],
+        periods: Vec::new(),
+        daily: vec![
+            CoveredDailyReturn {
+                day: day("2026-01-30"),
+                value: Err(Undefined::NoHistory),
+                flow: Ok(Decimal::ZERO),
+                daily_return: Err(Undefined::NotComputable),
+                held_at_cost: vec!["AAA".into()],
+                carried_prices: Vec::new(),
+            },
+            CoveredDailyReturn {
+                day: day("2026-01-31"),
+                value: Ok(decimal("500")),
+                flow: Ok(Decimal::ZERO),
+                daily_return: Ok(decimal("-0.02")),
+                held_at_cost: Vec::new(),
+                carried_prices: vec![CarriedPrice {
+                    asset: "BBB".into(),
+                    close_day: day("2026-01-30"),
+                    age_days: 1,
+                }],
+            },
+        ],
+    });
+    assert!(dto.daily[0].partial);
+    assert_eq!(dto.daily[0].value, None);
+    assert_eq!(dto.daily[0].daily_return, None);
+    assert_eq!(
+        dto.daily[0].partial_causes,
+        vec![PartialCauseDto {
+            asset: "AAA".into(),
+            reason: PartialReasonDto::HeldAtCost,
+            close_day: None,
+            age_days: None,
+        }]
+    );
+    assert!(dto.daily[1].partial);
+    assert_eq!(
+        dto.daily[1].partial_causes,
+        vec![PartialCauseDto {
+            asset: "BBB".into(),
+            reason: PartialReasonDto::CarriedPrice,
+            close_day: Some("2026-01-30".into()),
+            age_days: Some(1),
+        }]
+    );
+}
