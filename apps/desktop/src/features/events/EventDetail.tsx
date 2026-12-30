@@ -180,7 +180,7 @@ export function EventDetail({ event }: { event: EventDto }) {
                   {hash.copy}
                 </Button>
               </dt>
-              <dd className="rounded-lg bg-muted p-2 font-mono text-xs break-all">
+              <dd className="rounded-lg bg-muted p-2 text-xs break-all tabular-nums">
                 {hash.value}
               </dd>
             </div>
