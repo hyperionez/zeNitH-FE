@@ -124,37 +124,45 @@ function HistoryCharts({ history }: { history: PerformanceHistoryDto }) {
   const volatility = t("risk.metrics.volatility");
   const drawdown = t("risk.history.drawdown");
   return (
-    <div className="flex flex-col gap-10">
-      <div className="grid gap-10 xl:grid-cols-2">
-        <DaySeriesChart
-          title={t("risk.history.rollingTitle")}
-          summary={t("risk.history.rollingSummary")}
-          valueLabel={volatility}
-          signed={false}
-          points={history.rolling.map((point) => ({
-            day: point.day,
-            value:
-              point.annualized_volatility === null
-                ? null
-                : Number(point.annualized_volatility),
-            text: percent(point.annualized_volatility),
-          }))}
-        />
-        <DaySeriesChart
-          title={t("risk.history.drawdownTitle")}
-          summary={t("risk.history.drawdownSummary")}
-          valueLabel={drawdown}
-          signed
-          points={history.drawdown.map((point) => ({
-            day: point.day,
-            value: point.drawdown === null ? null : Number(point.drawdown),
-            text: signedPercent(point.drawdown),
-          }))}
-        />
+    <div className="flex flex-col gap-4">
+      <div className="masonry-grid split-even">
+        <div className="zenith-card min-w-0 p-4">
+          <DaySeriesChart
+            title={t("risk.history.rollingTitle")}
+            summary={t("risk.history.rollingSummary")}
+            valueLabel={volatility}
+            signed={false}
+            points={history.rolling.map((point) => ({
+              day: point.day,
+              value:
+                point.annualized_volatility === null
+                  ? null
+                  : Number(point.annualized_volatility),
+              text: percent(point.annualized_volatility),
+            }))}
+          />
+        </div>
+        <div className="zenith-card min-w-0 p-4">
+          <DaySeriesChart
+            title={t("risk.history.drawdownTitle")}
+            summary={t("risk.history.drawdownSummary")}
+            valueLabel={drawdown}
+            signed
+            points={history.drawdown.map((point) => ({
+              day: point.day,
+              value: point.drawdown === null ? null : Number(point.drawdown),
+              text: signedPercent(point.drawdown),
+            }))}
+          />
+        </div>
       </div>
-      <div className="grid gap-10 xl:grid-cols-2">
-        <MonthlyTable history={history} />
-        <ReturnHistogram history={history} />
+      <div className="masonry-grid split-even">
+        <div className="zenith-card min-w-0 p-4">
+          <MonthlyTable history={history} />
+        </div>
+        <div className="zenith-card min-w-0 p-4">
+          <ReturnHistogram history={history} />
+        </div>
       </div>
     </div>
   );
@@ -290,6 +298,7 @@ export function HistoryRisk({ window }: { window: RiskWindowInput }) {
         )}
       </Section>
       <Section
+        card
         id={`${id}-attribution`}
         title={t("risk.attribution.sectionTitle")}
         description={t("risk.attribution.description")}
