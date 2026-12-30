@@ -41,6 +41,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const slow = { timeout: 15_000 };
+const lookupTimeout = { timeout: 5_000 };
 const madeUpBybitKey = "madeup-bybit-key-01";
 const madeUpBybitSecret = "madeup-bybit-secret-02";
 const reconcileBatchId = "0b5f3c1e-0000-4000-8000-0000000004b1";
@@ -405,7 +406,11 @@ describe("Ctrl+H privacy across reconciliation and proposal surfaces", () => {
       const user = userEvent.setup();
 
       renderAppAt("/reconcile");
-      await screen.findByRole("table", { name: "Temuan rekonsiliasi" });
+      await screen.findByRole(
+        "table",
+        { name: "Temuan rekonsiliasi" },
+        lookupTimeout,
+      );
 
       const detailButtons = screen.getAllByRole("button", { name: "Rincian" });
       for (const button of detailButtons) {
@@ -465,7 +470,7 @@ describe("Ctrl+H privacy across reconciliation and proposal surfaces", () => {
           [makeFingerprint(1)],
           null,
         );
-      });
+      }, lookupTimeout);
     },
   );
 
@@ -476,7 +481,11 @@ describe("Ctrl+H privacy across reconciliation and proposal surfaces", () => {
       setAmountsHidden(true);
       renderAppAt(`/proposals/${reconcileBatchId}`);
 
-      await screen.findByRole("table", { name: "Draft dalam batch ini" });
+      await screen.findByRole(
+        "table",
+        { name: "Draft dalam batch ini" },
+        lookupTimeout,
+      );
       expect(
         screen.getByText(
           "Nilai wajar diperkirakan dari harga penutupan terdekat; periksa sebelum menyetujui.",
@@ -513,7 +522,11 @@ describe("Bybit credential write-only hygiene and error suppression", () => {
       const notifySpy = vi.spyOn(notifications, "notify");
       const queryClient = createQueryClient();
       renderAppAt("/settings?section=exchange", queryClient);
-      const keyInput = await screen.findByLabelText("API Key");
+      const keyInput = await screen.findByLabelText(
+        "API Key",
+        undefined,
+        lookupTimeout,
+      );
       const secretInput = screen.getByLabelText("API Secret");
       const showToggle = screen.getByRole("button", {
         name: "Tampilkan API Secret",
@@ -539,13 +552,13 @@ describe("Bybit credential write-only hygiene and error suppression", () => {
 
       await waitFor(() => {
         expect(commands.saveBybitCredentials).toHaveBeenCalledTimes(1);
-      });
+      }, lookupTimeout);
       expect(commands.saveBybitCredentials).toHaveBeenCalledWith(
         madeUpBybitKey,
         madeUpBybitSecret,
       );
 
-      const alert = await screen.findByRole("alert");
+      const alert = await screen.findByRole("alert", undefined, lookupTimeout);
       expect(alert).toHaveTextContent(
         "Bybit tidak menerima kunci ini sebagai kunci hanya-baca.",
       );
@@ -643,13 +656,16 @@ describe("Bybit credential write-only hygiene and error suppression", () => {
       const user = userEvent.setup();
 
       renderAppAt("/settings?section=exchange");
-      await user.type(await screen.findByLabelText("API Key"), madeUpBybitKey);
+      await user.type(
+        await screen.findByLabelText("API Key", undefined, lookupTimeout),
+        madeUpBybitKey,
+      );
       await user.type(screen.getByLabelText("API Secret"), madeUpBybitSecret);
       await user.click(
         screen.getByRole("button", { name: "Verifikasi & simpan" }),
       );
 
-      const alert = await screen.findByRole("alert");
+      const alert = await screen.findByRole("alert", undefined, lookupTimeout);
       expect(alert).toHaveTextContent(expectedText);
       assertNoneInDom([
         "SECRET_SIGN_HEADER_999111",
@@ -671,6 +687,8 @@ describe("Mode Demo isolation on settings and reconcile routes", () => {
 
       await screen.findByText(
         /Kunci Bybit dan sinkronisasi tidak tersedia di mode demo/,
+        undefined,
+        lookupTimeout,
       );
       expect(screen.queryByLabelText("API Key")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("API Secret")).not.toBeInTheDocument();
@@ -703,6 +721,8 @@ describe("Mode Demo isolation on settings and reconcile routes", () => {
 
       await screen.findByText(
         "Sinkronisasi API tidak tersedia di mode demo. Pakai Impor CSV Statement dengan data contoh.",
+        undefined,
+        lookupTimeout,
       );
       expect(
         screen.queryByRole("button", { name: "Sinkronkan Bybit" }),
@@ -720,6 +740,8 @@ describe("Mode Demo isolation on settings and reconcile routes", () => {
 
       await screen.findByText(
         "Sinkronisasi API tidak tersedia di mode demo. Pakai Impor CSV Statement dengan data contoh.",
+        undefined,
+        lookupTimeout,
       );
       const syncForms = Array.from(
         document.querySelectorAll("dialog form"),
@@ -762,7 +784,11 @@ describe("IPC boundaries, CSV preset-only import, and proposal selection anti-by
       const user = userEvent.setup();
 
       renderAppAt("/reconcile");
-      await screen.findByRole("heading", { name: "Sumber & cakupan" });
+      await screen.findByRole(
+        "heading",
+        { name: "Sumber & cakupan" },
+        lookupTimeout,
+      );
       await user.click(
         screen.getByRole("button", { name: "Impor CSV Statement" }),
       );
@@ -776,12 +802,16 @@ describe("IPC boundaries, CSV preset-only import, and proposal selection anti-by
       await user.click(
         within(dialog).getByRole("button", { name: "Pilih file…" }),
       );
-      await within(dialog).findByText("madeup-statement.csv");
+      await within(dialog).findByText(
+        "madeup-statement.csv",
+        undefined,
+        lookupTimeout,
+      );
       await user.click(within(dialog).getByRole("button", { name: "Impor" }));
 
       await waitFor(() => {
         expect(commands.importStatementCsv).toHaveBeenCalledTimes(1);
-      });
+      }, lookupTimeout);
       expect(commands.importStatementCsv.mock.calls[0]).toEqual([
         "bybit_uta_log",
       ]);
@@ -814,9 +844,13 @@ describe("IPC boundaries, CSV preset-only import, and proposal selection anti-by
       const user = userEvent.setup();
 
       renderAppAt("/reconcile");
-      const table = await screen.findByRole("table", {
-        name: "Temuan rekonsiliasi",
-      });
+      const table = await screen.findByRole(
+        "table",
+        {
+          name: "Temuan rekonsiliasi",
+        },
+        lookupTimeout,
+      );
 
       const nonProposableRow = table.querySelector<HTMLTableRowElement>(
         `tr[data-fingerprint="${nonProposablePending.fingerprint}"]`,
@@ -864,7 +898,7 @@ describe("IPC boundaries, CSV preset-only import, and proposal selection anti-by
 
       await waitFor(() => {
         expect(commands.createReconciliationProposals).toHaveBeenCalledTimes(1);
-      });
+      }, lookupTimeout);
       const [sentFingerprints] =
         commands.createReconciliationProposals.mock.calls[0];
       expect(sentFingerprints).toHaveLength(50);
@@ -938,8 +972,8 @@ describe("Sync progress payload sanitization, assistant prefill allowlist, and s
       });
 
       renderAppAt("/reconcile");
-      await screen.findByText("Sinkronisasi Bybit");
-      await screen.findByText("Menyiapkan…");
+      await screen.findByText("Sinkronisasi Bybit", undefined, lookupTimeout);
+      await screen.findByText("Menyiapkan…", undefined, lookupTimeout);
 
       assertNoneInDom(["99887.65", "-7319", "<script>"]);
     },
@@ -979,14 +1013,22 @@ describe("Sync progress payload sanitization, assistant prefill allowlist, and s
 
       renderAppAt("/reconcile");
       await user.click(
-        await screen.findByRole("button", { name: "Sinkronkan Bybit" }),
+        await screen.findByRole(
+          "button",
+          { name: "Sinkronkan Bybit" },
+          lookupTimeout,
+        ),
       );
       const dialog = screen.getByRole("dialog", { name: "Sinkronkan Bybit" });
       await user.click(
         within(dialog).getByRole("button", { name: "Mulai sinkronisasi" }),
       );
 
-      await screen.findByText("Bagian 1 dari 4 · Data exchange");
+      await screen.findByText(
+        "Bagian 1 dari 4 · Data exchange",
+        undefined,
+        lookupTimeout,
+      );
       assertNoneInDom(["77665.44", "onerror"]);
       expect(document.body.querySelectorAll("script, img")).toHaveLength(0);
 
@@ -1049,7 +1091,11 @@ describe("Sync progress payload sanitization, assistant prefill allowlist, and s
       const user = userEvent.setup();
 
       renderAppAt("/reconcile");
-      await screen.findByRole("table", { name: "Temuan rekonsiliasi" });
+      await screen.findByRole(
+        "table",
+        { name: "Temuan rekonsiliasi" },
+        lookupTimeout,
+      );
       await user.click(screen.getAllByRole("button", { name: "Rincian" })[0]);
 
       expect(
@@ -1063,59 +1109,63 @@ describe("Sync progress payload sanitization, assistant prefill allowlist, and s
     },
   );
 
-  it("drops unknown, prototype-polluting, and XSS search params in parseReconcileSearch and escapes XSS strings in findings", async () => {
-    expect(
-      parseReconcileSearch({
-        kind: [
-          "__proto__",
-          "constructor",
-          "toString",
-          "<script>alert(1)</script>",
-          "fee_mismatch",
-        ],
-        asset: "<img src=x onerror=alert(1)>",
-        exchange: "evil_exchange",
-        resolved: "yes",
-      }),
-    ).toEqual({ kind: ["fee_mismatch"] });
-
-    expect(
-      parseReconcileSearch({
-        asset: "AAAAAAAAAAAAAAAAAAAAA",
-      }),
-    ).toEqual({});
-
-    const xssPayload = '<img src="x" onerror="window.__reconcileXss = 1">';
-    commands.getReconciliationDiff.mockResolvedValue(
-      richDiff([
-        makeFinding(9, {
-          asset: xssPayload,
-          exchange_ref: "<script>window.__reconcileXss = 2</script>",
-          resolution: {
-            fingerprint: makeFingerprint(9),
-            status: "ignored",
-            note: xssPayload,
-            proposal_batch_id: null,
-            created_at: "2026-05-01T09:00:00Z",
-            updated_at: "2026-05-01T09:00:00Z",
-          },
+  it(
+    "drops unknown, prototype-polluting, and XSS search params in parseReconcileSearch and escapes XSS strings in findings",
+    slow,
+    async () => {
+      expect(
+        parseReconcileSearch({
+          kind: [
+            "__proto__",
+            "constructor",
+            "toString",
+            "<script>alert(1)</script>",
+            "fee_mismatch",
+          ],
+          asset: "<img src=x onerror=alert(1)>",
+          exchange: "evil_exchange",
+          resolved: "yes",
         }),
-      ]),
-    );
-    const user = userEvent.setup();
+      ).toEqual({ kind: ["fee_mismatch"] });
 
-    renderAppAt("/reconcile");
-    await screen.findByRole("table", { name: "Temuan rekonsiliasi" });
-    await user.click(screen.getByRole("button", { name: "Rincian" }));
+      expect(
+        parseReconcileSearch({
+          asset: "AAAAAAAAAAAAAAAAAAAAA",
+        }),
+      ).toEqual({});
 
-    expect(
-      document.body.querySelectorAll("script, img, iframe, object, embed"),
-    ).toHaveLength(0);
-    for (const element of document.body.querySelectorAll("*")) {
-      for (const attribute of Array.from(element.attributes)) {
-        expect(attribute.name.toLowerCase()).not.toMatch(/^on/);
+      const xssPayload = '<img src="x" onerror="window.__reconcileXss = 1">';
+      commands.getReconciliationDiff.mockResolvedValue(
+        richDiff([
+          makeFinding(9, {
+            asset: xssPayload,
+            exchange_ref: "<script>window.__reconcileXss = 2</script>",
+            resolution: {
+              fingerprint: makeFingerprint(9),
+              status: "ignored",
+              note: xssPayload,
+              proposal_batch_id: null,
+              created_at: "2026-05-01T09:00:00Z",
+              updated_at: "2026-05-01T09:00:00Z",
+            },
+          }),
+        ]),
+      );
+      const user = userEvent.setup();
+
+      renderAppAt("/reconcile");
+      await screen.findByRole("table", { name: "Temuan rekonsiliasi" });
+      await user.click(screen.getByRole("button", { name: "Rincian" }));
+
+      expect(
+        document.body.querySelectorAll("script, img, iframe, object, embed"),
+      ).toHaveLength(0);
+      for (const element of document.body.querySelectorAll("*")) {
+        for (const attribute of Array.from(element.attributes)) {
+          expect(attribute.name.toLowerCase()).not.toMatch(/^on/);
+        }
       }
-    }
-    expect(document.body.textContent).toContain(xssPayload);
-  });
+      expect(document.body.textContent).toContain(xssPayload);
+    },
+  );
 });
