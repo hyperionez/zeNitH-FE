@@ -10,6 +10,7 @@ export const targetScale = 1000;
 export const maxSlices = 7;
 export const cashAsset = "USDT";
 export const restKey = "rest";
+export const unallocatedKey = "unallocated";
 
 export interface WeightEntry {
   key: string;
@@ -45,6 +46,29 @@ export function categoryWeights(valuation: ValuationDto): WeightEntry[] {
       basisPoints: basisPoints(holding.weight),
     })),
     { key: "stablecoin", basisPoints: basisPoints(valuation.cash_weight) },
+  ];
+}
+
+export function targetWeights(
+  target: TargetAllocation,
+  valuation: ValuationDto,
+  byCategory: boolean,
+): WeightEntry[] {
+  const categories = new Map(
+    valuation.holdings.map((holding) => [holding.asset, holding.category]),
+  );
+  const entries = Object.entries(target).map(([asset, weight]) => ({
+    key: !byCategory
+      ? asset
+      : asset === cashAsset
+        ? "stablecoin"
+        : categoryOf(categories.get(asset) ?? null),
+    basisPoints: basisPoints(weight),
+  }));
+  const assigned = entries.reduce((sum, entry) => sum + entry.basisPoints, 0);
+  return [
+    ...entries,
+    { key: unallocatedKey, basisPoints: Math.max(0, 10_000 - assigned) },
   ];
 }
 
