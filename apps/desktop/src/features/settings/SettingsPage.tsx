@@ -28,6 +28,7 @@ import { ExchangeSection } from "./ExchangeSection";
 import { McpAccessSection } from "./McpAccessSection";
 import { RiskFreeRateForm } from "./RiskFreeRateForm";
 import type { SettingsSectionKey } from "./search";
+import { SplashSettings } from "./SplashSettings";
 import { ThemeToggle } from "./ThemeToggle";
 
 const settingsRoute = getRouteApi("/settings");
@@ -41,21 +42,31 @@ function SettingsSection({
   titleId,
   title,
   description,
+  wide = false,
   children,
 }: {
   titleId: string;
   title: ParseKeysWithoutVariables;
   description: ParseKeysWithoutVariables;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <section
       aria-labelledby={titleId}
-      className="grid gap-4 py-8 first:pt-0 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-10"
+      className={
+        wide
+          ? "zenith-card settings-card settings-card-wide"
+          : "zenith-card settings-card"
+      }
     >
       <div className="flex flex-col gap-1">
-        <h2 id={titleId} tabIndex={-1} className="text-base font-medium">
+        <h2
+          id={titleId}
+          tabIndex={-1}
+          className="scroll-mt-6 text-base font-medium"
+        >
           {t(title)}
         </h2>
         <p className="text-sm text-muted-foreground">{t(description)}</p>
@@ -134,8 +145,9 @@ export function SettingsPage() {
   }, [id, section, router]);
 
   return (
-    <div className="flex flex-col divide-y">
+    <div className="settings-grid">
       <SettingsSection
+        wide
         titleId={connectionTitleId}
         title="settings.sections.connection.title"
         description="settings.sections.connection.description"
@@ -183,6 +195,7 @@ export function SettingsPage() {
       >
         <div className="flex flex-col gap-6 text-sm">
           <ThemeToggle />
+          <SplashSettings />
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 font-medium">
               {t("settings.language.legend")}
@@ -217,6 +230,14 @@ export function SettingsPage() {
         <RiskFreeRateForm />
       </SettingsSection>
       <SettingsSection
+        titleId={`${id}-privacy`}
+        title="settings.sections.privacy.title"
+        description="settings.sections.privacy.description"
+      >
+        <HideAmountsSwitch />
+      </SettingsSection>
+      <SettingsSection
+        wide
         titleId={`${id}-ai`}
         title="settings.sections.ai.title"
         description="settings.sections.ai.description"
@@ -224,6 +245,7 @@ export function SettingsPage() {
         <AiSection />
       </SettingsSection>
       <SettingsSection
+        wide
         titleId={`${id}-mcp`}
         title="settings.sections.mcp.title"
         description="settings.sections.mcp.description"
@@ -231,6 +253,7 @@ export function SettingsPage() {
         <McpAccessSection />
       </SettingsSection>
       <SettingsSection
+        wide
         titleId={`${id}-exchange`}
         title="settings.sections.exchange.title"
         description="settings.sections.exchange.description"
@@ -238,6 +261,7 @@ export function SettingsPage() {
         <ExchangeSection />
       </SettingsSection>
       <SettingsSection
+        wide
         titleId={`${id}-backup`}
         title="settings.sections.backup.title"
         description="settings.sections.backup.description"
@@ -253,6 +277,7 @@ export function SettingsPage() {
         )}
       </SettingsSection>
       <SettingsSection
+        wide
         titleId={`${id}-anchor`}
         title="settings.sections.anchor.title"
         description="settings.sections.anchor.description"
@@ -260,13 +285,7 @@ export function SettingsPage() {
         <AnchorSection />
       </SettingsSection>
       <SettingsSection
-        titleId={`${id}-privacy`}
-        title="settings.sections.privacy.title"
-        description="settings.sections.privacy.description"
-      >
-        <HideAmountsSwitch />
-      </SettingsSection>
-      <SettingsSection
+        wide
         titleId={`${id}-about`}
         title="settings.about.title"
         description="settings.sections.about.description"
