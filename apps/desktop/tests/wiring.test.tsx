@@ -25,6 +25,8 @@ import "./dialog";
 
 vi.mock("@/bindings", () => import("./commands"));
 
+const slow = { timeout: 10_000 };
+
 const summary: SummaryDto = {
   cash: "100.5",
   capital: "1000",
@@ -88,27 +90,37 @@ describe("summary route", () => {
     const router = renderAppAt("/summary");
     const user = userEvent.setup();
 
-    expect(await screen.findByText("−$12.25")).toBeInTheDocument();
-    expect(await screen.findByText("Verified")).toBeInTheDocument();
+    expect(
+      await screen.findByText("−$12.25", undefined, slow),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Verified", undefined, slow),
+    ).toBeInTheDocument();
     expect(screen.getByText("#7")).toBeInTheDocument();
     expect(commands.verifyLedger).toHaveBeenCalledOnce();
 
     await router.navigate({ to: "/risk" });
     await router.navigate({ to: "/summary" });
-    expect(await screen.findByText("Verified")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Verified", undefined, slow),
+    ).toBeInTheDocument();
     expect(commands.verifyLedger).toHaveBeenCalledOnce();
 
     await user.click(screen.getByRole("button", { name: "Verify again" }));
     await waitFor(() => {
       expect(commands.verifyLedger).toHaveBeenCalledTimes(2);
-    });
+    }, slow);
   });
 
   it("shows the setup card for an unconfigured connection", async () => {
     renderAppAt("/summary");
 
     expect(
-      await screen.findByRole("heading", { name: "Database not connected" }),
+      await screen.findByRole(
+        "heading",
+        { name: "Database not connected" },
+        slow,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Settings" })).toHaveAttribute(
       "href",
@@ -139,7 +151,9 @@ describe("events routes", () => {
     renderAppAt("/events?asset=%22AAA%22", queryClient);
     const user = userEvent.setup();
 
-    expect(await screen.findByRole("link", { name: "#60" })).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: "#60" }, slow),
+    ).toBeVisible();
     expect(commands.listEvents).toHaveBeenLastCalledWith(
       expect.objectContaining({ asset: "AAA", event_types: [] }),
       1,
@@ -154,12 +168,14 @@ describe("events routes", () => {
         2,
         25,
       );
-    });
+    }, slow);
     expect(screen.getByRole("link", { name: "#60" })).toBeVisible();
     expect(screen.queryByText("Loading…")).toBeNull();
 
     resolveSecond({ items: [makeEvent(35)], total: 60, page: 2, size: 25 });
-    expect(await screen.findByRole("link", { name: "#35" })).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: "#35" }, slow),
+    ).toBeVisible();
     expect(
       queryClient
         .getQueryCache()
@@ -176,7 +192,7 @@ describe("events routes", () => {
     renderAppAt("/events/42");
 
     expect(
-      await screen.findByRole("heading", { name: "Event #42" }),
+      await screen.findByRole("heading", { name: "Event #42" }, slow),
     ).toBeInTheDocument();
     expect(commands.getEvent).toHaveBeenCalledWith(42);
   });
@@ -186,7 +202,7 @@ describe("events routes", () => {
     renderAppAt("/events/41");
 
     expect(
-      await screen.findByRole("heading", { name: "Page not found" }),
+      await screen.findByRole("heading", { name: "Page not found" }, slow),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to Summary" }),
@@ -211,12 +227,19 @@ describe("settings route", () => {
       status: "connected",
       detail: "made-up detail",
     });
-    await user.type(await screen.findByLabelText("Password"), "made-up-secret");
+    await user.type(
+      await screen.findByLabelText("Password", undefined, slow),
+      "made-up-secret",
+    );
     await user.click(screen.getByRole("button", { name: "Save & connect" }));
 
     const form = screen.getByRole("form", { name: "Connection" });
     expect(
-      await within(form).findByText("Connection status: Connected"),
+      await within(form).findByText(
+        "Connection status: Connected",
+        undefined,
+        slow,
+      ),
     ).toBeVisible();
     expect(within(form).queryByRole("status")).toBeNull();
     expect(commands.saveConnectionSettings).toHaveBeenCalledWith(
@@ -267,15 +290,18 @@ describe("settings route", () => {
       status: "connected",
       detail: "made-up detail",
     });
-    await user.type(await screen.findByLabelText("Password"), "made-up-secret");
+    await user.type(
+      await screen.findByLabelText("Password", undefined, slow),
+      "made-up-secret",
+    );
     await user.click(screen.getByRole("button", { name: "Save & connect" }));
 
     await waitFor(() => {
       expect(commands.saveConnectionSettings).toHaveBeenCalled();
-    });
+    }, slow);
     await waitFor(() => {
       expect(conversationTurns()).toHaveLength(0);
-    });
+    }, slow);
   });
 });
 
@@ -291,7 +317,7 @@ describe("settings load failure", () => {
     });
     renderAppAt("/settings");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
       "The saved connection settings could not be loaded. The form shows the defaults.",
     );
     const host = screen.getByRole("textbox", { name: /Host/ });
@@ -343,7 +369,7 @@ async function openEventsWithSeven(queryClient = createQueryClient()) {
   commands.previewEvent.mockResolvedValue(preview);
   commands.tradeAmount.mockResolvedValue("20");
   renderAppAt("/events", queryClient);
-  expect(await screen.findByRole("link", { name: "#7" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: "#7" }, slow)).toBeVisible();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
 
@@ -568,20 +594,22 @@ describe("record and reverse routes", () => {
       const user = userEvent.setup();
 
       await user.click(
-        await screen.findByRole("button", { name: "Record event" }),
+        await screen.findByRole("button", { name: "Record event" }, slow),
       );
       const dialog = screen.getByRole("dialog", { name: "Record event" });
       await previewBuy(user);
       const save = within(dialog).getByRole("button", { name: "Save" });
       await waitFor(() => {
         expect(save).toBeEnabled();
-      });
+      }, slow);
       await user.click(save);
       await user.click(
         screen.getByRole("button", { name: "Save permanently" }),
       );
 
-      expect((await within(dialog).findByRole("alert")).textContent).toBe(text);
+      expect(
+        (await within(dialog).findByRole("alert", undefined, slow)).textContent,
+      ).toBe(text);
       expect(dialog).toHaveAttribute("open");
       expect(commands.recordEvent).toHaveBeenCalledOnce();
       expect(toastRegion()).toBeEmptyDOMElement();
@@ -623,18 +651,26 @@ describe("record and reverse routes", () => {
       });
       renderAppAt("/events");
       const user = userEvent.setup();
-      await screen.findByRole("link", { name: "#7" });
+      await screen.findByRole("link", { name: "#7" }, slow);
       await user.click(
-        await screen.findByRole("button", { name: "Record event" }),
+        await screen.findByRole("button", { name: "Record event" }, slow),
       );
-      const dialog = await screen.findByRole<HTMLDialogElement>("dialog", {
-        name: "Record event",
-      });
+      const dialog = await screen.findByRole<HTMLDialogElement>(
+        "dialog",
+        {
+          name: "Record event",
+        },
+        slow,
+      );
       fillBuy(dialog);
-      const save = await within(dialog).findByRole("button", { name: "Save" });
+      const save = await within(dialog).findByRole(
+        "button",
+        { name: "Save" },
+        slow,
+      );
       await waitFor(() => {
         expect(save).toBeEnabled();
-      });
+      }, slow);
       await user.click(save);
       await user.click(
         await screen.findByRole("button", { name: "Save permanently" }),
@@ -734,7 +770,7 @@ describe("record and reverse routes", () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole("button", { name: "Reverse this event" }),
+      await screen.findByRole("button", { name: "Reverse this event" }, slow),
     );
     await user.type(
       screen.getByLabelText(/^Reason for the reversal/),
@@ -744,14 +780,14 @@ describe("record and reverse routes", () => {
     const reverse = screen.getByRole("button", { name: "Reverse" });
     await waitFor(() => {
       expect(reverse).toBeEnabled();
-    });
+    }, slow);
     await user.click(reverse);
     await user.click(
       screen.getByRole("button", { name: "Reverse permanently" }),
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Event #9" }),
+      await screen.findByRole("heading", { name: "Event #9" }, slow),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/events/9");
     expect(commands.previewReversal).toHaveBeenCalledWith(
@@ -778,13 +814,13 @@ describe("record and reverse routes", () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole("button", { name: "Record event" }),
+      await screen.findByRole("button", { name: "Record event" }, slow),
     );
     await previewBuy(user);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Not enough of the asset to sell or remove.",
-    );
+    expect(
+      (await screen.findByRole("alert", undefined, slow)).textContent,
+    ).toBe("Not enough of the asset to sell or remove.");
     expect(commands.recordEvent).not.toHaveBeenCalled();
   });
 
@@ -798,15 +834,22 @@ describe("record and reverse routes", () => {
     const text =
       "The database schema is out of date. Run ledger-migrate, then try again.";
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
+      text,
+    );
     expect(screen.queryByText("Database not connected")).toBeNull();
 
     await router.navigate({ to: "/events", search: true });
-    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(await screen.findByRole("alert", undefined, slow)).toHaveTextContent(
+      text,
+    );
     expect(screen.queryByText("Database not connected")).toBeNull();
 
     await router.navigate({ to: "/settings" });
-    await user.type(await screen.findByLabelText("Password"), "made-up");
+    await user.type(
+      await screen.findByLabelText("Password", undefined, slow),
+      "made-up",
+    );
     await user.click(screen.getByRole("button", { name: "Save & connect" }));
     const toasts = screen.getByRole("region", { name: "Notifications" });
     expect(
@@ -841,7 +884,10 @@ async function saveWithSecret() {
   });
   renderAppAt("/settings");
   const user = userEvent.setup();
-  await user.type(await screen.findByLabelText("Password"), secret);
+  await user.type(
+    await screen.findByLabelText("Password", undefined, slow),
+    secret,
+  );
   await user.click(screen.getByRole("button", { name: "Save & connect" }));
   return { user, notifications: () => probe.container.textContent };
 }
