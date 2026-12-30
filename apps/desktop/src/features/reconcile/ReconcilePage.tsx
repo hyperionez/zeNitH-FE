@@ -31,7 +31,7 @@ const reconcileRoute = getRouteApi("/reconcile");
 function PageSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 rounded-xl p-4 ring-1 ring-foreground/10">
+      <div className="flex flex-col gap-2 zenith-card p-4">
         <Skeleton className="w-2/3" />
         <Skeleton className="w-1/3" />
       </div>
