@@ -8,7 +8,11 @@ export function AssetsPage() {
   const summary = useQuery(summaryQueryOptions);
   const ready = summary.isSuccess && summary.data.event_count > 0;
   const valuation = useQuery({ ...valuationQueryOptions, enabled: ready });
-  const skeleton = <TableSkeleton columns={7} rows={6} />;
+  const skeleton = (
+    <div className="zenith-card p-5">
+      <TableSkeleton columns={7} rows={6} />
+    </div>
+  );
   return (
     <QueryState
       data={summary.data}
@@ -31,7 +35,9 @@ export function AssetsPage() {
             skeleton={skeleton}
           >
             {(market) => (
-              <HoldingsTable valuation={market} positions={data.positions} />
+              <div className="zenith-card p-5">
+                <HoldingsTable valuation={market} positions={data.positions} />
+              </div>
             )}
           </QueryState>
         )
