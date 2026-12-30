@@ -1,46 +1,36 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SplashGate } from "@/app/splash/splash";
+import { createQueryClient } from "@/app/router";
+import {
+  readAutoSkipSplash,
+  readSplashStyle,
+  requestColdBootSplash,
+  writeAutoSkipSplash,
+  writeSplashStyle,
+} from "@/app/splash/preferences";
+import "./dialog";
+import { renderAppAt } from "./render";
+
+vi.mock("@/bindings", () => import("./commands"));
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
-type MotionListener = (event: { matches: boolean }) => void;
-
-let motionListeners: MotionListener[] = [];
-let runningAnimations: { finished: Promise<unknown> }[] = [];
-const animate = vi.fn(() => ({
-  cancel: vi.fn(),
-  finished: Promise.resolve(),
-}));
-
-function preferReducedMotion(reduce: boolean) {
+function stubMatchMedia(reducedMotion: boolean) {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
-      matches: reduce && query === reducedMotionQuery,
+      matches: reducedMotion && query === reducedMotionQuery,
       media: query,
-      addEventListener: (_type: string, listener: MotionListener) => {
-        motionListeners.push(listener);
-      },
+      addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })),
   );
 }
 
-function renderGate() {
-  render(
-    <SplashGate>
-      <button type="button">Isi aplikasi</button>
-    </SplashGate>,
-  );
-}
-
-function splash() {
-  return document.querySelector("[data-splash]");
-}
-
-function appIsInert() {
-  return screen.getByText("Isi aplikasi").closest("[inert]") !== null;
+function splashElement() {
+  return document.querySelector(".splash-overlay");
 }
 
 function advance(milliseconds: number) {
@@ -49,14 +39,22 @@ function advance(milliseconds: number) {
   });
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  motionListeners = [];
-  runningAnimations = [];
-  Object.assign(Element.prototype, {
-    animate,
-    getAnimations: () => runningAnimations,
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  let reject: (reason?: unknown) => void = () => undefined;
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
   });
+  return { promise, resolve, reject };
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  stubMatchMedia(false);
+  await i18next.changeLanguage("en");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
@@ -64,133 +62,311 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  animate.mockClear();
-  Reflect.deleteProperty(Element.prototype, "animate");
-  Reflect.deleteProperty(Element.prototype, "getAnimations");
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
-describe("launch splash", () => {
-  it("covers an inert app, then removes itself after the intro", () => {
-    preferReducedMotion(false);
-    renderGate();
+describe("splash preferences", () => {
+  it("defaults to toon and false, and persists minimal and auto-skip", () => {
+    expect(readSplashStyle()).toBe("toon");
+    expect(readAutoSkipSplash()).toBe(false);
 
-    expect(splash()).not.toBeNull();
-    expect(screen.getByText("zenith")).toBeInTheDocument();
-    expect(appIsInert()).toBe(true);
-    expect(animate).toHaveBeenCalled();
+    writeSplashStyle("minimal");
+    writeAutoSkipSplash(true);
+    expect(localStorage.getItem("zenith.splashStyle")).toBe("minimal");
+    expect(localStorage.getItem("zenith.autoSkipSplash")).toBe("true");
+    expect(readSplashStyle()).toBe("minimal");
+    expect(readAutoSkipSplash()).toBe(true);
 
-    advance(4199);
-    expect(splash()).not.toBeNull();
-
-    advance(1);
-    expect(splash()).toBeNull();
-    expect(appIsInert()).toBe(false);
+    writeSplashStyle("toon");
+    writeAutoSkipSplash(false);
+    expect(localStorage.getItem("zenith.splashStyle")).toBeNull();
+    expect(localStorage.getItem("zenith.autoSkipSplash")).toBeNull();
   });
 
-  it("keeps the mark without WebGL and fades out at the end", () => {
-    preferReducedMotion(false);
-    vi.stubGlobal(
-      "Image",
-      class extends EventTarget {
-        set src(_value: string) {
-          this.dispatchEvent(new Event("load"));
-        }
-      },
-    );
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
-      DOMRect.fromRect({ x: 100, y: 100, width: 120, height: 120 }),
-    );
-    const fakeContext2d = new Proxy(
-      {},
-      {
-        get: (_target, property) =>
-          property === "createLinearGradient"
-            ? () => ({ addColorStop: vi.fn() })
-            : vi.fn(),
-        set: () => true,
-      },
-    );
-    const getContext = vi
-      .spyOn(HTMLCanvasElement.prototype, "getContext")
-      .mockImplementation(((contextId: string) =>
-        contextId === "2d" ? fakeContext2d : null) as never);
-    renderGate();
+  it("ignores invalid stored values", () => {
+    localStorage.setItem("zenith.splashStyle", "sparkly");
+    localStorage.setItem("zenith.autoSkipSplash", "yes");
 
-    advance(1800);
-    expect(getContext).toHaveBeenCalledWith("webgl2", expect.anything());
-    expect(splash()).not.toHaveAttribute("data-phase");
-
-    advance(2399);
-    expect(splash()).not.toBeNull();
-    expect(splash()).not.toHaveAttribute("data-phase");
-
-    advance(1);
-    expect(splash()).toBeNull();
-    expect(appIsInert()).toBe(false);
+    expect(readSplashStyle()).toBe("toon");
+    expect(readAutoSkipSplash()).toBe(false);
   });
+});
 
-  it("skips on a key press after the exit fade settles", async () => {
-    preferReducedMotion(false);
-    renderGate();
-    advance(500);
-    let settleFade: (value?: unknown) => void = () => undefined;
-    runningAnimations = [
-      {
-        finished: new Promise((resolve) => {
-          settleFade = resolve;
-        }),
-      },
-    ];
-
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(splash()).toHaveAttribute("data-exiting");
-    expect(appIsInert()).toBe(true);
+describe("cold boot splash", () => {
+  it("runs once per session with zero visible text, releases inert, and focuses #content", async () => {
+    vi.useFakeTimers();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    requestColdBootSplash();
+    const router = renderAppAt("/risk");
 
     await act(async () => {
-      settleFade();
-      await Promise.resolve();
+      await router.load();
     });
-    expect(splash()).toBeNull();
-    expect(appIsInert()).toBe(false);
-  });
 
-  it("skips immediately on a click when nothing is animating", () => {
-    preferReducedMotion(false);
-    renderGate();
+    const overlay = splashElement();
+    expect(overlay).not.toBeNull();
+    expect(overlay).toHaveAttribute("role", "status");
+    expect(overlay).toHaveAttribute("aria-label", "Opening the app");
+    expect(overlay?.textContent).toBe("");
+    expect(overlay).toHaveClass("style-toon");
+    expect(document.querySelector("[inert]")).not.toBeNull();
 
-    fireEvent.click(window);
+    advance(616);
+    expect(splashElement()).toHaveAttribute("data-phase", "hero");
 
-    expect(splash()).toBeNull();
-    expect(appIsInert()).toBe(false);
-  });
+    advance(220);
+    expect(splashElement()).toHaveAttribute("data-phase", "morph");
 
-  it("shows only the static mark under reduced motion", () => {
-    preferReducedMotion(true);
-    renderGate();
+    advance(110);
+    expect(splashElement()).toHaveAttribute("data-dissolving");
 
-    expect(splash()).toHaveAttribute("data-motion", "reduced");
-    expect(screen.queryByText("zenith")).toBeNull();
-    expect(animate).not.toHaveBeenCalled();
-
-    advance(449);
-    expect(splash()).not.toBeNull();
-
-    advance(1);
-    expect(splash()).toBeNull();
-    expect(appIsInert()).toBe(false);
-  });
-
-  it("ends early when reduced motion is turned on mid-intro", () => {
-    preferReducedMotion(false);
-    renderGate();
-    advance(800);
+    advance(135);
+    expect(splashElement()).toBeNull();
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect(sessionStorage.getItem("zenith_app_entered")).toBe("1");
 
     act(() => {
-      motionListeners.forEach((listener) => {
-        listener({ matches: true });
+      frames.forEach((callback) => {
+        callback(performance.now());
       });
     });
+    expect(document.getElementById("content")).toHaveFocus();
+  });
 
-    expect(splash()).toBeNull();
+  it("skips cold boot once zenith_app_entered is already set", async () => {
+    sessionStorage.setItem("zenith_app_entered", "1");
+    requestColdBootSplash();
+    renderAppAt("/risk");
+
+    await screen.findByRole("heading", { level: 1, name: "Risk" });
+    expect(splashElement()).toBeNull();
+  });
+
+  it("skips cold boot when autoSkipSplash or reduced motion is enabled", async () => {
+    writeAutoSkipSplash(true);
+    requestColdBootSplash();
+    const first = renderAppAt("/risk");
+    await screen.findByRole("heading", { level: 1, name: "Risk" });
+    expect(splashElement()).toBeNull();
+    expect(sessionStorage.getItem("zenith_app_entered")).toBe("1");
+
+    sessionStorage.clear();
+    writeAutoSkipSplash(false);
+    stubMatchMedia(true);
+    requestColdBootSplash();
+    await first.navigate({ to: "/verify" });
+    expect(splashElement()).toBeNull();
+  });
+
+  it("skips immediately on Escape, releases inert, and focuses #content", async () => {
+    vi.useFakeTimers();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    requestColdBootSplash();
+    renderAppAt("/risk");
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(splashElement()).not.toBeNull();
+    expect(document.querySelector("[inert]")).not.toBeNull();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(splashElement()).toBeNull();
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect(sessionStorage.getItem("zenith_app_entered")).toBe("1");
+    act(() => {
+      frames.forEach((callback) => {
+        callback(performance.now());
+      });
+    });
+    expect(document.getElementById("content")).toHaveFocus();
+  });
+});
+
+describe("splash transitions and hydration gate", () => {
+  it("does not run when switching tabs inside the app", async () => {
+    const user = userEvent.setup();
+    renderAppAt("/risk");
+    await screen.findByRole("heading", { level: 1, name: "Risk" });
+
+    await user.click(screen.getByRole("link", { name: "Events" }));
+
+    await screen.findByRole("heading", { level: 1, name: "Events" });
+    expect(splashElement()).toBeNull();
+  });
+
+  it("holds at the waiting gate while a query has no data or error and releases when data arrives", async () => {
+    vi.useFakeTimers();
+    const queryClient = createQueryClient();
+    const pending = deferred<string>();
+    const activeFetch = queryClient.query({
+      queryKey: ["slow-splash-gate"],
+      queryFn: () => pending.promise,
+    });
+    requestColdBootSplash();
+    renderAppAt("/risk", queryClient);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(splashElement()).toHaveAttribute("data-phase", "hero");
+
+    advance(616);
+    expect(splashElement()).toHaveAttribute("data-phase", "waiting");
+
+    advance(500);
+    expect(splashElement()).toHaveAttribute("data-phase", "waiting");
+
+    await act(async () => {
+      pending.resolve("ready");
+      await activeFetch;
+    });
+
+    advance(100);
+    expect(splashElement()).toHaveAttribute("data-phase", "hero");
+
+    advance(220);
+    expect(splashElement()).toHaveAttribute("data-phase", "morph");
+
+    advance(250);
+    expect(splashElement()).toBeNull();
+  });
+
+  it("releases the waiting gate when the pending query settles with an error", async () => {
+    vi.useFakeTimers();
+    const queryClient = createQueryClient();
+    const pending = deferred<string>();
+    const activeFetch = queryClient
+      .query({
+        queryKey: ["failing-splash-gate"],
+        queryFn: () => pending.promise,
+        retry: false,
+      })
+      .catch(() => undefined);
+    requestColdBootSplash();
+    renderAppAt("/risk", queryClient);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    advance(616);
+    expect(splashElement()).toHaveAttribute("data-phase", "waiting");
+
+    await act(async () => {
+      pending.reject(new Error("failed"));
+      await activeFetch;
+    });
+
+    advance(100);
+    expect(splashElement()).toHaveAttribute("data-phase", "hero");
+  });
+
+  it("caps waiting at 6000ms even if a query never finishes", async () => {
+    vi.useFakeTimers();
+    const queryClient = createQueryClient();
+    const never = deferred<string>();
+    void queryClient.query({
+      queryKey: ["hung-splash-gate"],
+      queryFn: () => never.promise,
+    });
+    requestColdBootSplash();
+    renderAppAt("/risk", queryClient);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    advance(616);
+    expect(splashElement()).toHaveAttribute("data-phase", "waiting");
+
+    advance(5300);
+    expect(splashElement()).toHaveAttribute("data-phase", "waiting");
+
+    advance(100);
+    expect(splashElement()).toHaveAttribute("data-phase", "hero");
+  });
+
+  it("plays the splash with minimal style when launching from /landing", async () => {
+    writeSplashStyle("minimal");
+    renderAppAt("/landing");
+    const openSummary = await screen.findByRole("button", {
+      name: "Open Overview",
+    });
+
+    fireEvent.click(openSummary);
+
+    await waitFor(() => {
+      expect(splashElement()).not.toBeNull();
+    });
+    expect(splashElement()).toHaveClass("style-minimal");
+    expect(splashElement()?.textContent).toBe("");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(splashElement()).toBeNull();
+    });
+  });
+
+  it("bypasses the splash from /landing when autoSkipSplash is true", async () => {
+    writeAutoSkipSplash(true);
+    const user = userEvent.setup();
+    renderAppAt("/landing");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Explore Risk" }),
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "Risk" });
+    expect(splashElement()).toBeNull();
+  });
+
+  it("updates style, auto-skip, and replays the splash from Settings", async () => {
+    const user = userEvent.setup();
+    renderAppAt("/settings");
+
+    await user.click(await screen.findByRole("radio", { name: "Minimal" }));
+    expect(localStorage.getItem("zenith.splashStyle")).toBe("minimal");
+
+    const skipSwitch = screen.getByRole("switch", {
+      name: "Skip the entry animation",
+    });
+    await user.click(skipSwitch);
+    expect(skipSwitch).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem("zenith.autoSkipSplash")).toBe("true");
+
+    await user.click(
+      screen.getByRole("button", { name: "Replay the entry animation" }),
+    );
+    expect(splashElement()).not.toBeNull();
+    expect(splashElement()).toHaveClass("style-minimal");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(splashElement()).toBeNull();
+  });
+
+  it("disables the Replay button with a written reason when reduced motion is active", async () => {
+    stubMatchMedia(true);
+    renderAppAt("/settings");
+
+    const replayButton = await screen.findByRole(
+      "button",
+      {
+        name: "Replay the entry animation",
+      },
+      { timeout: 10_000 },
+    );
+    expect(replayButton).toBeDisabled();
+    expect(replayButton).toHaveAccessibleDescription();
   });
 });
