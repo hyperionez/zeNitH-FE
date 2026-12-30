@@ -4,6 +4,7 @@ export type {
   AssetMarketStatsDto,
   BacktestDto,
   BacktestWindowInput,
+  EventDto,
   HoldingDto,
   MarketRefreshDto,
   MarketSettingsDto,
