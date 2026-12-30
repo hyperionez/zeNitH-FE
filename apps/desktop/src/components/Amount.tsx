@@ -26,10 +26,12 @@ export function Amount({
   value,
   kind,
   className,
+  transform,
 }: {
   value: string | null;
   kind: keyof typeof formatters;
   className?: string;
+  transform?: (text: string) => string;
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
@@ -52,7 +54,7 @@ export function Amount({
     kind === "signedUsd" && /[+−]/.test(text) ? signOf(value) : "zero";
   return (
     <span className={cn("tabular-nums", signColors[sign], className)}>
-      {text}
+      {transform === undefined ? text : transform(text)}
     </span>
   );
 }
