@@ -136,13 +136,24 @@ describe("SummaryView market value", () => {
   it("leads with the priced value until the overview counts unpriced assets at cost", async () => {
     const { rerender } = renderInRouterContext(<SummaryView {...loaded} />);
 
-    const kpis = await screen.findByRole("button", {
-      name: /^Hide amounts Total value \$117,588\.82/,
+    const hideButton = await screen.findByRole("button", {
+      name: "Hide amounts",
     });
-    expect(kpis).toHaveTextContent("Partial: 1 asset has no price yet");
-    expect(kpis).toHaveAttribute("aria-pressed", "false");
-    expect(kpis).toHaveTextContent("Unrealized PnL +$58,456.15+536.5% of cost");
-    expect(kpis).toHaveTextContent("Realized PnL −$2,468.35");
+    expect(hideButton).toHaveAttribute("aria-pressed", "false");
+    const strip = hideButton.closest<HTMLElement>(".overview-kpis");
+    if (strip === null) {
+      throw new Error("KPI strip is missing");
+    }
+    const totalTile = within(strip).getByRole("button", {
+      name: /^Total value \$117,588\.82/,
+    });
+    expect(totalTile).toHaveTextContent("Partial: 1 asset has no price yet");
+    expect(
+      within(strip).getByRole("button", { name: /^Unrealized PnL/ }),
+    ).toHaveTextContent("Unrealized PnL +$58,456.15+536.5% of cost");
+    expect(
+      within(strip).getByRole("link", { name: /^Realized PnL/ }),
+    ).toHaveTextContent("Realized PnL −$2,468.35");
 
     rerender(
       <SummaryView
@@ -157,8 +168,8 @@ describe("SummaryView market value", () => {
         }}
       />,
     );
-    expect(kpis).toHaveTextContent("$117,628.82");
-    expect(kpis).toHaveTextContent("1 unpriced asset counted at cost");
+    expect(totalTile).toHaveTextContent("$117,628.82");
+    expect(totalTile).toHaveTextContent("1 unpriced asset counted at cost");
   });
 
   it("uses the total value when every asset is priced", async () => {
@@ -177,10 +188,10 @@ describe("SummaryView market value", () => {
       />,
     );
 
-    const kpis = await screen.findByRole("button", {
-      name: /^Hide amounts Total value \$117,600\.11/,
+    const totalTile = await screen.findByRole("button", {
+      name: /^Total value \$117,600\.11/,
     });
-    expect(kpis).not.toHaveTextContent("Partial");
+    expect(totalTile).not.toHaveTextContent("Partial");
   });
 
   it("shows a skeleton while the valuation loads", async () => {

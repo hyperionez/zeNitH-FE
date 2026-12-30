@@ -229,7 +229,7 @@ describe("hide amounts toggle", () => {
     commands.getSummary.mockReset();
   });
 
-  it("turns the capital tiles into one pressed button that hides every amount", async () => {
+  it("toggles every amount off from the eye button in the KPI strip", async () => {
     const user = userEvent.setup();
     renderWithRouter(
       <SummaryView
@@ -242,20 +242,22 @@ describe("hide amounts toggle", () => {
       />,
     );
 
-    const tiles = await screen.findByRole("button", {
-      name: /^Hide amounts Total value \$56,069\.37 24h PnL/,
+    const toggle = await screen.findByRole("button", {
+      name: "Hide amounts",
     });
-    expect(tiles).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(tiles);
-
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(
-      screen.getByRole("button", {
-        name: /^Hide amounts Total value Amount hidden 24h PnL/,
-      }),
-    ).toBe(tiles);
-    expect(tiles).toHaveAttribute("aria-pressed", "true");
-    expect(within(tiles).getAllByText("Amount hidden")).toHaveLength(3);
+      screen.getByRole("button", { name: /^Total value \$56,069\.37/ }),
+    ).toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const strip = toggle.closest(".overview-kpis");
+    expect(strip).not.toBeNull();
+    expect(
+      within(strip as HTMLElement).getAllByText("Amount hidden"),
+    ).toHaveLength(3);
     expectNoAmountAnywhere();
   });
 
@@ -397,10 +399,10 @@ describe("hide amounts on the live summary page", () => {
     );
     expect(breakdown).toHaveTextContent("86.0%");
     expect(screen.getByText("100%")).toBeInTheDocument();
+    const hideButton = screen.getByRole("button", { name: "Hide amounts" });
+    expect(hideButton).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", {
-        name: /^Hide amounts Total value Amount hidden/,
-      }),
+      screen.getByRole("button", { name: /^Total value Amount hidden/ }),
     ).toBeInTheDocument();
 
     for (const toggle of screen.queryAllByText("Show data table")) {

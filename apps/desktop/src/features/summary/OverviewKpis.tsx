@@ -1,11 +1,16 @@
-import { Fragment, type ReactNode } from "react";
-import { Info } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Eye, EyeOff, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { setAmountsHidden, useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
 import { ChangeCue } from "@/components/ChangeCue";
+import { useSpotlight } from "@/components/useSpotlight";
+import { Button } from "@/components/ui/button";
 import { formatSignedPercent, signOf } from "@/lib/format";
+import { useCountUp } from "./countUp";
+import { Sparkline } from "./Sparkline";
 import type { PerformanceOverviewDto, ValuationDto } from "./types";
 
 const signColors = {
@@ -25,12 +30,16 @@ function SignedPercent({ value }: { value: string | null }) {
   );
 }
 
+type Roll = ReturnType<typeof useCountUp>;
+
 function TotalValue({
   valuation,
   performance,
+  roll,
 }: {
   valuation: ValuationDto;
   performance?: PerformanceOverviewDto;
+  roll: Roll;
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
@@ -50,7 +59,7 @@ function TotalValue({
     <>
       <span className="text-3xl font-medium tracking-tight">
         <ChangeCue value={value} quiet={hidden}>
-          <Amount value={value} kind="usd" />
+          <Amount value={value} kind="usd" transform={roll} />
         </ChangeCue>
       </span>
       {note === null ? null : (
@@ -59,11 +68,24 @@ function TotalValue({
           {note}
         </span>
       )}
+      {performance === undefined ? null : (
+        <Sparkline
+          daily={performance.daily}
+          hidden={hidden}
+          label={t("summary.kpi.sinceRangeStart")}
+        />
+      )}
     </>
   );
 }
 
-function DayPnl({ performance }: { performance?: PerformanceOverviewDto }) {
+function DayPnl({
+  performance,
+  roll,
+}: {
+  performance?: PerformanceOverviewDto;
+  roll: Roll;
+}) {
   const { t } = useTranslation();
   const day = performance?.periods.find((entry) => entry.period === "day");
   if (day === undefined) {
@@ -75,7 +97,7 @@ function DayPnl({ performance }: { performance?: PerformanceOverviewDto }) {
     <>
       <span className="text-2xl font-medium">
         {flowFree ? (
-          <Amount value={day.change_usd} kind="signedUsd" />
+          <Amount value={day.change_usd} kind="signedUsd" transform={roll} />
         ) : (
           <SignedPercent value={day.time_weighted_return} />
         )}
@@ -91,6 +113,28 @@ function DayPnl({ performance }: { performance?: PerformanceOverviewDto }) {
   );
 }
 
+function revealSection(id: string) {
+  const section = document.getElementById(id);
+  if (section === null) {
+    return;
+  }
+  section.focus({ preventScroll: true });
+  if ("scrollIntoView" in section) {
+    const smooth =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    section.scrollIntoView({
+      behavior: smooth ? "smooth" : "auto",
+      block: "start",
+    });
+  }
+}
+
+export const sectionIds = {
+  holdings: "overview-holdings",
+  performance: "overview-performance",
+};
+
 export function OverviewKpis({
   valuation,
   performance,
@@ -100,24 +144,44 @@ export function OverviewKpis({
 }) {
   const { t } = useTranslation();
   const hidden = useAmountsHidden();
-  const tiles: { key: string; label: string; body: ReactNode }[] = [
+  const roll = useCountUp(hidden);
+  const spotlight = useSpotlight();
+  const tiles: {
+    key: string;
+    label: string;
+    target: string | null;
+    body: ReactNode;
+  }[] = [
     {
       key: "total",
       label: t("summary.kpi.totalValue"),
-      body: <TotalValue valuation={valuation} performance={performance} />,
+      target: sectionIds.holdings,
+      body: (
+        <TotalValue
+          valuation={valuation}
+          performance={performance}
+          roll={roll}
+        />
+      ),
     },
     {
       key: "day",
       label: t("summary.kpi.pnl24h"),
-      body: <DayPnl performance={performance} />,
+      target: sectionIds.performance,
+      body: <DayPnl performance={performance} roll={roll} />,
     },
     {
       key: "unrealized",
       label: t("summary.kpi.unrealizedPnl"),
+      target: sectionIds.holdings,
       body: (
         <>
           <span className="text-2xl font-medium">
-            <Amount value={valuation.unrealized_pnl} kind="signedUsd" />
+            <Amount
+              value={valuation.unrealized_pnl}
+              kind="signedUsd"
+              transform={roll}
+            />
           </span>
           {valuation.unrealized_pnl_ratio === null ? null : (
             <span className="text-xs text-muted-foreground">
@@ -132,32 +196,66 @@ export function OverviewKpis({
     {
       key: "realized",
       label: t("summary.kpi.realizedPnl"),
+      target: null,
       body: (
         <span className="text-2xl font-medium">
-          <Amount value={valuation.realized_pnl} kind="signedUsd" />
+          <Amount
+            value={valuation.realized_pnl}
+            kind="signedUsd"
+            transform={roll}
+          />
         </span>
       ),
     },
   ];
   return (
-    <button
-      type="button"
-      aria-pressed={hidden}
-      onClick={() => {
-        setAmountsHidden(!hidden);
-      }}
-      className="grid w-full divide-y border-y text-start transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:bg-accent/40 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:divide-x"
+    <div
+      className="zenith-card zenith-card--spotlight overview-kpis"
+      onPointerMove={spotlight}
     >
-      <span className="sr-only">{t("privacy.toggle")}</span>
-      {tiles.map((tile) => (
-        <Fragment key={tile.key}>
-          {" "}
-          <span className="flex flex-col gap-1 px-4 py-4">
-            <span className="text-sm text-muted-foreground">{tile.label}</span>{" "}
-            {tile.body}
-          </span>
-        </Fragment>
-      ))}
-    </button>
+      <div className="flex justify-end px-2 pt-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-pressed={hidden}
+          onClick={() => {
+            setAmountsHidden(!hidden);
+          }}
+        >
+          {hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          {t("privacy.toggle")}
+        </Button>
+      </div>
+      <div className="overview-kpi-grid">
+        {tiles.map((tile) => {
+          const content = (
+            <>
+              <span className="text-sm text-muted-foreground">
+                {tile.label}
+              </span>{" "}
+              {tile.body}
+            </>
+          );
+          const target = tile.target;
+          return target === null ? (
+            <Link key={tile.key} to="/events" className="overview-kpi">
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={tile.key}
+              type="button"
+              className="overview-kpi"
+              onClick={() => {
+                revealSection(target);
+              }}
+            >
+              {content}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
