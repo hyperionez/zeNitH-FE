@@ -31,11 +31,11 @@ export function SegmentedChoice<T extends string>({
   return (
     <fieldset className="flex flex-wrap items-center gap-2">
       <legend className="sr-only">{legend}</legend>
-      <span className="inline-flex rounded-lg border border-input p-0.5">
+      <span className="seg-control">
         {options.map((option) => (
           <label
             key={option.value}
-            className="inline-flex min-h-8 cursor-pointer items-center rounded-md px-3 text-sm has-checked:bg-accent has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+            className="inline-flex min-h-8 cursor-pointer items-center px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
           >
             <input
               type="radio"
