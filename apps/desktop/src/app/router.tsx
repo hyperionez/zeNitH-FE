@@ -14,6 +14,7 @@ import { NotFoundCard } from "@/components/StateCards";
 import { useTranslation } from "react-i18next";
 import type { ParseKeysWithoutVariables } from "i18next";
 import { errorKind } from "@/app/errors";
+import { routeTransitionTypes } from "@/app/route-transitions";
 import { routeTree } from "@/routeTree.gen";
 
 function RouteErrorCard({ error }: ErrorComponentProps) {
@@ -53,6 +54,10 @@ export function createAppRouter({
     history,
     context: { queryClient },
     scrollToTopSelectors: ["main"],
+    defaultViewTransition: {
+      types: ({ fromLocation, toLocation }) =>
+        routeTransitionTypes(fromLocation?.pathname, toLocation.pathname),
+    },
     defaultErrorComponent: RouteErrorCard,
     defaultNotFoundComponent: NotFoundCard,
     Wrap: ({ children }) => (
