@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessageKey } from "@/app/errors";
 import { Skeleton } from "@/components/Skeleton";
+import { useSpotlight } from "@/components/useSpotlight";
 
 export function InsightCard<T>({
   title,
@@ -9,21 +10,26 @@ export function InsightCard<T>({
   data,
   error,
   children,
+  ref,
 }: {
   title: string;
   badge?: ReactNode;
   data: T | undefined;
   error?: unknown;
   children: (data: T) => ReactNode;
+  ref?: Ref<HTMLElement>;
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const spotlight = useSpotlight();
   const loading = data === undefined && !error;
   return (
     <article
+      ref={ref}
       aria-labelledby={id}
       aria-busy={loading}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5 text-sm text-card-foreground"
+      onPointerMove={spotlight}
+      className="zenith-card zenith-card--spotlight flex flex-col gap-4 p-5 text-sm"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-base font-medium">
