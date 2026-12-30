@@ -110,7 +110,7 @@ export function FilterBar({
         key={`${String(generation)}:${JSON.stringify(filters)}`}
         aria-label={t("events.filter.label")}
         onSubmit={submit}
-        className="flex flex-col gap-4 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10"
+        className="flex flex-col gap-4 zenith-card p-4 text-sm"
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <TypeFilter selected={filters.types} />
