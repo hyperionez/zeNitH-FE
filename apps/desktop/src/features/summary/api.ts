@@ -17,6 +17,7 @@ export type {
   CategoryOutcomeDto_Serialize as CategoryOutcomeDto,
   CategoryRefreshDto_Serialize as CategoryRefreshDto,
   CoinCandidateDto,
+  EventDto_Serialize as EventDto,
   HoldingDto_Serialize as HoldingDto,
   MarketRefreshDto_Serialize as MarketRefreshDto,
   MarketSettingsDto,
@@ -40,6 +41,11 @@ export type TargetAllocation = Record<string, string>;
 export const summaryQueryOptions = queryOptions({
   queryKey: ["summary"],
   queryFn: () => commands.getSummary(),
+});
+
+export const recentEventsQueryOptions = queryOptions({
+  queryKey: ["events", "recent"],
+  queryFn: () => commands.listEvents({ event_types: [] }, 1, 5),
 });
 
 export const verificationQueryOptions = queryOptions({
