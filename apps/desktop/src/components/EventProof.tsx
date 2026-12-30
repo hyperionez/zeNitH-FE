@@ -58,7 +58,7 @@ export function ExplorerLink({ url, txHash }: { url: string; txHash: string }) {
         event.preventDefault();
         open.mutate(url);
       }}
-      className={`${linkClass} w-fit font-mono text-xs`}
+      className={`${linkClass} w-fit text-xs tabular-nums`}
     >
       {t("verify.batches.openTx", { tx: shortHash(txHash) })}
     </a>
@@ -93,7 +93,7 @@ export function ProofResult({ proof }: { proof: EventProofDto }) {
           : ` · ${formatDateTime(proof.block_time)}`}
       </p>
       {proof.tx_hash === null ? null : proof.explorer_url === null ? (
-        <p className="font-mono text-xs break-all">{proof.tx_hash}</p>
+        <p className="text-xs break-all tabular-nums">{proof.tx_hash}</p>
       ) : (
         <ExplorerLink url={proof.explorer_url} txHash={proof.tx_hash} />
       )}
