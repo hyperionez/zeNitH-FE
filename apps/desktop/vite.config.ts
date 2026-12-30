@@ -19,6 +19,10 @@ export default defineConfig(() => ({
     },
   },
   clearScreen: false,
+  build: {
+    assetsInlineLimit: (filePath: string) =>
+      filePath.endsWith(".woff2") ? false : undefined,
+  },
   server: {
     port: 1420,
     strictPort: true,
