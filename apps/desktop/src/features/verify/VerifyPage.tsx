@@ -56,7 +56,7 @@ function BatchStatus({ status }: { status: AnchorBatchStatus }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
+    <div className="zenith-card flex flex-col gap-1 p-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-lg font-medium tabular-nums">{children}</dd>
     </div>
@@ -131,7 +131,7 @@ function StatusSummary({ status }: { status: AnchorStatusDto }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
+        <dl className="verify-facts">
           <Fact label={t("verify.summary.lastBatch")}>
             {batch === null ? (
               "—"
@@ -236,7 +236,9 @@ function BatchRow({ batch }: { batch: AnchorBatchDto }) {
         {batch.tx_hash === null ? (
           "—"
         ) : batch.explorer_url === null ? (
-          <span className="font-mono text-xs break-all">{batch.tx_hash}</span>
+          <span className="text-xs break-all tabular-nums">
+            {batch.tx_hash}
+          </span>
         ) : (
           <ExplorerLink url={batch.explorer_url} txHash={batch.tx_hash} />
         )}
@@ -372,7 +374,10 @@ export function VerifyPage() {
               {t("verify.summary.demoHint")}
             </p>
           ) : null}
-          <StatusSummary status={data} />
+          <div className="verify-pair">
+            <StatusSummary status={data} />
+            <VerifyEventForm status={data} />
+          </div>
           <Card>
             <CardHeader>
               <CardTitle>{t("verify.batches.title")}</CardTitle>
@@ -381,7 +386,6 @@ export function VerifyPage() {
               <BatchTable />
             </CardContent>
           </Card>
-          <VerifyEventForm status={data} />
         </div>
       )}
     </QueryState>
