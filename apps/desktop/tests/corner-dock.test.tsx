@@ -48,17 +48,24 @@ function dockTrigger() {
 }
 
 describe("core navbar", () => {
-  it("keeps exactly the four core tabs around the logo", async () => {
+  it("keeps the four core tabs around the landing logo link", async () => {
     renderAppAt("/risk");
     const navigation = await screen.findByRole("navigation", { name: "Utama" });
 
     const links = within(navigation).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Ringkasan",
-      "Aset",
-      "Event",
-      "Risiko",
+    expect(links).toHaveLength(5);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/summary",
+      "/assets",
+      "/landing",
+      "/events",
+      "/risk",
     ]);
+    expect(links[2]).toHaveAttribute("id", "nav-center-logo");
+    expect(links[2]).toHaveAccessibleName("Buka beranda zeNitH");
+    expect(
+      [links[0], links[1], links[3], links[4]].map((link) => link.textContent),
+    ).toEqual(["Ringkasan", "Aset", "Event", "Risiko"]);
     expect(
       within(navigation).getByRole("link", { name: "Risiko" }),
     ).toHaveAttribute("aria-current", "page");
