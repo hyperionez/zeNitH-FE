@@ -49,7 +49,7 @@ export function Composer({
     <form
       ref={formRef}
       aria-labelledby={`${id}-label`}
-      className="assistant-composer"
+      className="assistant-composer zenith-glass-card"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
