@@ -67,18 +67,20 @@ export function AllocationHistory() {
   const target = settings.data?.target_allocation;
   const hasTarget = target !== undefined && Object.keys(target).length > 0;
   return (
-    <section aria-labelledby={id} className="chart-section flex flex-col gap-8">
+    <section aria-labelledby={id} className="chart-section flex flex-col gap-4">
       <h2 id={id} className="text-lg font-medium">
         {t("risk.history.allocationTitle")}
       </h2>
       {valuation.data === undefined ? (
         <Skeleton className="h-72 w-full" />
       ) : (
-        <DriftChart drift={valuation.data.drift} />
+        <div className="zenith-card p-4">
+          <DriftChart drift={valuation.data.drift} />
+        </div>
       )}
       <section
         aria-labelledby={`${id}-backtest`}
-        className="flex flex-col gap-3"
+        className="zenith-card flex flex-col gap-3 p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id={`${id}-backtest`} className="text-base font-medium">
