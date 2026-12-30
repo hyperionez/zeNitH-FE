@@ -177,7 +177,7 @@ export function SourcesCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="flex flex-col gap-4 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10"
+      className="flex flex-col gap-4 zenith-card p-4 text-sm"
     >
       <h2 id={titleId} className="text-base font-medium text-balance">
         {t("reconcile.sources.title")}
