@@ -34,7 +34,7 @@ export function PrivacyGuard({ compact = false }: { compact?: boolean }) {
           <article
             key={exit}
             aria-labelledby={`${id}-${exit}`}
-            className="flex flex-col gap-1 rounded-lg p-3 ring-1 ring-foreground/10"
+            className="flex flex-col gap-1 zenith-card p-3"
           >
             <ExitHeading id={`${id}-${exit}`} className="font-medium">
               {t(`guard.${exit}.title`)}
