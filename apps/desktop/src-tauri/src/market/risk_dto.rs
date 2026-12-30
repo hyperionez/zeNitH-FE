@@ -51,7 +51,7 @@ pub enum UndefinedReasonDto {
     NotComputable,
 }
 
-fn undefined_reason(undefined: &Undefined) -> UndefinedReasonDto {
+pub fn undefined_reason(undefined: &Undefined) -> UndefinedReasonDto {
     match undefined {
         Undefined::NoHistory => UndefinedReasonDto::NoHistory,
         Undefined::FirstDay => UndefinedReasonDto::FirstDay,
