@@ -5,6 +5,7 @@ import { FileSpreadsheet, ImageUp, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DialogOpener } from "@/components/events/RecordEventDialog";
 import { SegmentedChoice } from "@/components/charts";
+import { useSpotlight } from "@/components/useSpotlight";
 import { NavCount } from "@/components/NavCount";
 import { Skeleton } from "@/components/Skeleton";
 import { QueryState } from "@/components/StateCards";
@@ -26,12 +27,9 @@ const routeApi = getRouteApi("/proposals");
 
 function CardSkeletons() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="masonry-columns proposal-columns">
       {[0, 1, 2].map((index) => (
-        <div
-          key={index}
-          className="flex flex-col gap-2 rounded-xl p-4 ring-1 ring-foreground/10"
-        >
+        <div key={index} className="flex flex-col gap-2 zenith-card p-4">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="w-64" />
           <Skeleton className="w-24" />
@@ -46,10 +44,12 @@ function BatchCard({ batch }: { batch: ProposalBatchDto }) {
   const id = useId();
   const pending = batch.status === "pending";
   const assets = assetSummary(t, batch.items);
+  const spotlight = useSpotlight();
   return (
     <article
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-2 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10"
+      onPointerMove={spotlight}
+      className="zenith-card zenith-card--spotlight flex flex-col gap-2 p-4 text-sm"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`${id}-title`} className="text-base font-medium">
@@ -125,7 +125,7 @@ function EmptyState({
     );
   }
   return (
-    <section className="flex flex-col items-start gap-2 rounded-xl p-4 text-sm ring-1 ring-foreground/10">
+    <section className="flex flex-col items-start gap-2 zenith-card p-4 text-sm">
       <h2 className="text-base font-medium">
         {t("proposals.empty.pendingTitle")}
       </h2>
@@ -202,9 +202,11 @@ export function ProposalsPage() {
           }
           return (
             <div className="flex flex-col gap-3">
-              {batches.map((batch) => (
-                <BatchCard key={batch.batch_id} batch={batch} />
-              ))}
+              <div className="masonry-columns proposal-columns">
+                {batches.map((batch) => (
+                  <BatchCard key={batch.batch_id} batch={batch} />
+                ))}
+              </div>
               {list.hasNextPage ? (
                 <Button
                   type="button"
