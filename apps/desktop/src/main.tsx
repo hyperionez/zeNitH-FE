@@ -4,7 +4,7 @@ import { focusManager } from "@tanstack/react-query";
 import { createHashHistory, RouterProvider } from "@tanstack/react-router";
 import "@/app/i18n";
 import { createAppRouter, createQueryClient } from "@/app/router";
-import { SplashGate } from "@/app/splash/splash";
+import { requestColdBootSplash } from "@/app/splash/preferences";
 import { applyScheme, readStoredScheme } from "@/app/theme";
 import "./index.css";
 
@@ -14,6 +14,7 @@ if (!rootElement) {
 }
 
 applyScheme(readStoredScheme());
+requestColdBootSplash();
 
 focusManager.setEventListener((handleFocus) => {
   const refocus = () => {
@@ -32,8 +33,6 @@ const router = createAppRouter({
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <SplashGate>
-      <RouterProvider router={router} />
-    </SplashGate>
+    <RouterProvider router={router} />
   </React.StrictMode>,
 );
