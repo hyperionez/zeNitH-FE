@@ -130,7 +130,7 @@ export function BatchPreviewCard({
     <article
       aria-labelledby={`${id}-title`}
       aria-busy={loading}
-      className="flex flex-col gap-3 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10 lg:sticky lg:top-0"
+      className="flex flex-col gap-3 zenith-card p-4 text-sm lg:sticky lg:top-0"
     >
       <h2 id={`${id}-title`} className="text-base font-medium">
         {t("proposals.preview.title")}
