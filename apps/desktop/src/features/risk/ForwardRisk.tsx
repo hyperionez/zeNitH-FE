@@ -18,6 +18,8 @@ import {
   type StressResultDto,
 } from "./api";
 import { Figures, percent, ratio, Section, signedPercent } from "./figures";
+import { AnomalyPanel } from "./AnomalyPanel";
+import { ForecastRisk } from "./ForecastRisk";
 
 function QueryNotice({ error }: { error: unknown }) {
   const { t } = useTranslation();
@@ -87,45 +89,49 @@ function Contributions({ forward }: { forward: ForwardRiskDto }) {
   const rows = sorted.filter((asset) => Number(asset.weight) >= smallWeight);
   const hidden = sorted.length - rows.length;
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <TableRegion caption={t("risk.forward.contributionTitle")}>
-        <thead>
-          <tr>
-            <th scope="col" className="text-start">
-              {t("risk.forward.asset")}
-            </th>
-            <th scope="col" className="text-end">
-              {t("risk.forward.weight")}
-            </th>
-            <th scope="col" className="text-end">
-              {t("risk.forward.contribution")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((asset) => (
-            <tr key={asset.asset}>
-              <th scope="row" className="text-start font-medium">
-                {asset.asset}
-              </th>
-              <td className="text-end tabular-nums">{percent(asset.weight)}</td>
-              <td className="text-end tabular-nums">
-                {percent(asset.risk_contribution)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        {hidden > 0 ? (
-          <tfoot>
+    <div className="masonry-grid split-contributions">
+      <div className="zenith-card min-w-0 p-4">
+        <TableRegion caption={t("risk.forward.contributionTitle")}>
+          <thead>
             <tr>
-              <td colSpan={3} className="text-muted-foreground">
-                {t("risk.forward.smallPositions", { count: hidden })}
-              </td>
+              <th scope="col" className="text-start">
+                {t("risk.forward.asset")}
+              </th>
+              <th scope="col" className="text-end">
+                {t("risk.forward.weight")}
+              </th>
+              <th scope="col" className="text-end">
+                {t("risk.forward.contribution")}
+              </th>
             </tr>
-          </tfoot>
-        ) : null}
-      </TableRegion>
-      <dl className="grid content-start gap-4 text-sm">
+          </thead>
+          <tbody>
+            {rows.map((asset) => (
+              <tr key={asset.asset}>
+                <th scope="row" className="text-start font-medium">
+                  {asset.asset}
+                </th>
+                <td className="text-end tabular-nums">
+                  {percent(asset.weight)}
+                </td>
+                <td className="text-end tabular-nums">
+                  {percent(asset.risk_contribution)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          {hidden > 0 ? (
+            <tfoot>
+              <tr>
+                <td colSpan={3} className="text-muted-foreground">
+                  {t("risk.forward.smallPositions", { count: hidden })}
+                </td>
+              </tr>
+            </tfoot>
+          ) : null}
+        </TableRegion>
+      </div>
+      <dl className="zenith-card grid content-start gap-4 p-4 text-sm">
         {[
           {
             label: t("risk.forward.effectivePositions"),
@@ -319,6 +325,20 @@ export function ForwardRisk({ window }: { window: RiskWindowInput }) {
   return (
     <div className="flex flex-col gap-12">
       <Section
+        id={`${id}-forecast`}
+        title={t("risk.forecast.title")}
+        description={t("risk.forecast.description")}
+      >
+        <ForecastRisk />
+      </Section>
+      <Section
+        id={`${id}-anomalies`}
+        title={t("risk.anomalies.title")}
+        description={t("risk.anomalies.description")}
+      >
+        <AnomalyPanel />
+      </Section>
+      <Section
         id={`${id}-metrics`}
         title={t("risk.forward.title")}
         description={t("risk.forward.description")}
@@ -349,6 +369,7 @@ export function ForwardRisk({ window }: { window: RiskWindowInput }) {
         )}
       </Section>
       <Section
+        card
         id={`${id}-stress`}
         title={t("risk.stress.sectionTitle")}
         description={t("risk.stress.description")}
@@ -356,6 +377,7 @@ export function ForwardRisk({ window }: { window: RiskWindowInput }) {
         <StressTable />
       </Section>
       <Section
+        card
         id={`${id}-correlation`}
         title={t("risk.correlation.sectionTitle")}
         description={t("risk.correlation.description")}
