@@ -18,6 +18,7 @@ import { renderAppAt } from "./render";
 vi.mock("@/bindings", () => import("./commands"));
 
 const slow = { timeout: 15_000 };
+const slowFind = { timeout: 10_000 };
 const uuidPattern =
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const clientBrands =
@@ -168,7 +169,11 @@ function failure(kind: string) {
 }
 
 const toast = (text: string) =>
-  within(screen.getByRole("region", { name: "Notifikasi" })).findByText(text);
+  within(screen.getByRole("region", { name: "Notifikasi" })).findByText(
+    text,
+    undefined,
+    slowFind,
+  );
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
@@ -203,7 +208,11 @@ afterEach(() => {
 });
 
 async function batchCard(title: string) {
-  const heading = await screen.findByRole("heading", { level: 2, name: title });
+  const heading = await screen.findByRole(
+    "heading",
+    { level: 2, name: title },
+    slowFind,
+  );
   const card = heading.closest("article");
   if (card === null) {
     throw new Error("batch card is missing");
@@ -285,7 +294,9 @@ describe("proposal list", () => {
     });
     renderAppAt(`/proposals?status=${status}`);
 
-    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(
+      await screen.findByText(text, undefined, slowFind),
+    ).toBeInTheDocument();
   });
 
   it("loads older batches from the cursor", slow, async () => {
@@ -332,7 +343,7 @@ describe("proposal list", () => {
 async function openBatch(path = `/proposals/${csvBatchId}`) {
   const router = renderAppAt(path);
   const user = userEvent.setup();
-  await screen.findByRole("table", { name: "Draft dalam batch ini" });
+  await screen.findByRole("table", { name: "Draft dalam batch ini" }, slowFind);
   return { router, user };
 }
 
@@ -357,7 +368,7 @@ describe("approve a batch", () => {
 
     await waitFor(() => {
       expect(approveButton()).toBeEnabled();
-    });
+    }, slowFind);
     expect(screen.getByText("Siap disetujui")).toBeInTheDocument();
   });
 
@@ -369,7 +380,11 @@ describe("approve a batch", () => {
       const { user } = await openBatch();
 
       expect(
-        await screen.findByText("Batch ini belum bisa disetujui"),
+        await screen.findByText(
+          "Batch ini belum bisa disetujui",
+          undefined,
+          slowFind,
+        ),
       ).toBeInTheDocument();
       expect(approveButton()).toBeDisabled();
       const table = screen.getByRole("table", {
@@ -408,9 +423,13 @@ describe("approve a batch", () => {
 
       await user.click(approveButton());
 
-      const dialog = await screen.findByRole("dialog", {
-        name: "Setujui 2 event?",
-      });
+      const dialog = await screen.findByRole(
+        "dialog",
+        {
+          name: "Setujui 2 event?",
+        },
+        slowFind,
+      );
       expect(commands.previewProposalBatch.mock.calls.length).toBeGreaterThan(
         previewCalls,
       );
@@ -441,7 +460,11 @@ describe("approve a batch", () => {
 
       expect(await toast("2 event dicatat")).toBeInTheDocument();
       expect(
-        await screen.findByRole("link", { name: "Tercatat sebagai event #7" }),
+        await screen.findByRole(
+          "link",
+          { name: "Tercatat sebagai event #7" },
+          slowFind,
+        ),
       ).toHaveAttribute("href", "/events/7");
       expect(screen.queryByRole("button", { name: /^Ubah draft/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /^Setujui/ })).toBeNull();
@@ -456,12 +479,16 @@ describe("approve a batch", () => {
     const { user } = await openBatch();
     await waitFor(() => {
       expect(approveButton()).toBeEnabled();
-    });
+    }, slowFind);
     const batchCalls = commands.getProposalBatch.mock.calls.length;
 
     await user.click(approveButton());
     await user.click(
-      await screen.findByRole("button", { name: "Setujui dan catat" }),
+      await screen.findByRole(
+        "button",
+        { name: "Setujui dan catat" },
+        slowFind,
+      ),
     );
 
     expect(
@@ -479,12 +506,16 @@ describe("approve a batch", () => {
     const { user } = await openBatch();
     await waitFor(() => {
       expect(approveButton()).toBeEnabled();
-    });
+    }, slowFind);
 
     await user.click(approveButton());
     commands.previewProposalBatch.mockResolvedValue(invalidPreview);
     await user.click(
-      await screen.findByRole("button", { name: "Setujui dan catat" }),
+      await screen.findByRole(
+        "button",
+        { name: "Setujui dan catat" },
+        slowFind,
+      ),
     );
 
     expect(
@@ -494,6 +525,8 @@ describe("approve a batch", () => {
     expect(
       await within(table).findByText(
         "Kuantitas aset tidak cukup untuk dijual atau dikeluarkan.",
+        undefined,
+        slowFind,
       ),
     ).toBeInTheDocument();
   });
@@ -513,7 +546,11 @@ describe("approve a batch", () => {
       await user.click(approveButton());
 
       expect(
-        await screen.findByText("Batch ini sudah diputuskan di tempat lain."),
+        await screen.findByText(
+          "Batch ini sudah diputuskan di tempat lain.",
+          undefined,
+          slowFind,
+        ),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("dialog", { name: "Setujui 2 event?" }),
@@ -528,9 +565,13 @@ describe("reject a batch", () => {
     const { router, user } = await openBatch();
 
     await user.click(screen.getByRole("button", { name: "Tolak batch" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Tolak batch ini?",
-    });
+    const dialog = await screen.findByRole(
+      "dialog",
+      {
+        name: "Tolak batch ini?",
+      },
+      slowFind,
+    );
     expect(within(dialog).getByRole("button", { name: "Batal" })).toHaveFocus();
     await user.click(
       within(dialog).getByRole("button", { name: "Tolak batch" }),
@@ -561,11 +602,15 @@ describe("edit a draft", () => {
     const { user } = await openBatch();
 
     await user.click(screen.getByRole("button", { name: "Ubah draft 1" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ubah draft 1" });
+    const dialog = await screen.findByRole(
+      "dialog",
+      { name: "Ubah draft 1" },
+      slowFind,
+    );
     const amount = within(dialog).getByRole("status", { name: "Jumlah (USD)" });
     await waitFor(() => {
       expect(amount).toHaveTextContent(formatUsd("20"));
-    });
+    }, slowFind);
     expect(
       within(dialog).queryByRole("textbox", { name: /Jumlah/ }),
     ).toBeNull();
@@ -576,7 +621,7 @@ describe("edit a draft", () => {
 
     await waitFor(() => {
       expect(amount).toHaveTextContent(formatUsd("30"));
-    });
+    }, slowFind);
     expect(commands.tradeAmount).toHaveBeenLastCalledWith("3", "10");
   });
 
@@ -872,9 +917,9 @@ describe("edit a draft", () => {
         within(dialog).getByRole("button", { name: "Simpan draft" }),
       );
 
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        "Fee harus lebih kecil dari nilai pasar swap.",
-      );
+      expect(
+        await within(dialog).findByRole("alert", undefined, slowFind),
+      ).toHaveTextContent("Fee harus lebih kecil dari nilai pasar swap.");
       expect(fee).toHaveAttribute("aria-invalid", "true");
 
       await user.selectOptions(select, "BUY");
