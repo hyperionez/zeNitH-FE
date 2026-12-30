@@ -12,7 +12,9 @@
     "pendingCount_one": "{{count}} awaiting review",
     "pendingCount_other": "{{count}} awaiting review",
     "reconcile": "Reconciliation",
-    "verify": "Verification"
+    "verify": "Verification",
+    "landing": "Home",
+    "openLanding": "Open zeNitH home"
   },
   "dock": {
     "open": "Helper menu and quick actions",
@@ -679,7 +681,7 @@
     "toggle": "Hide amounts",
     "announceHidden": "Amounts hidden",
     "announceShown": "Amounts shown",
-    "switchHint": "Shortcut: Ctrl+H. Clicking the Cash, Capital and PnL row on Summary also toggles it.",
+    "switchHint": "Shortcut: Ctrl+H. The eye button on Overview also toggles it.",
     "showAmounts": "Show amounts"
   },
   "dbStatus": {
@@ -713,7 +715,8 @@
       "atCost_one": "{{count}} unpriced asset counted at cost",
       "atCost_other": "{{count}} unpriced assets counted at cost",
       "returnOnly": "Return only: deposits or withdrawals in the last 24h",
-      "ofCost": "{{ratio}} of cost"
+      "ofCost": "{{ratio}} of cost",
+      "sinceRangeStart": "since range start"
     },
     "headline": {
       "partial_one": "Partial: {{count}} asset has no price yet",
@@ -734,7 +737,9 @@
       "dust_one": "{{count}} asset worth under $1 is hidden",
       "dust_other": "{{count}} assets worth under $1 are hidden",
       "dustTotal": "· total",
-      "seeAll": "See all assets"
+      "seeAll": "See all assets",
+      "topTitle": "Top holdings",
+      "week": "7D"
     },
     "categories": {
       "stablecoin": "Stablecoin",
@@ -807,7 +812,9 @@
         "partial_one": "{{count}} day uses incomplete prices.",
         "partial_other": "{{count}} days use incomplete prices.",
         "day": "Day"
-      }
+      },
+      "previewing": "Showing the target allocation (preview)",
+      "backToActual": "Back to actual"
     },
     "target": {
       "open": "Edit target allocation",
@@ -851,7 +858,10 @@
       "failed": "Verification failed.",
       "checkedAt": "Checked",
       "reverify": "Verify again",
-      "verifying": "Verifying…"
+      "verifying": "Verifying…",
+      "copyHash": "Copy chain hash",
+      "strip": "Latest events in the chain",
+      "openEvent": "Open event detail"
     },
     "performance": {
       "title": "Performance",
@@ -878,7 +888,32 @@
       "partialDay": "Partial day",
       "day": "Day",
       "return": "Return",
-      "coverage": "Coverage"
+      "coverage": "Coverage",
+      "mode": "Chart type",
+      "daily": "Daily bars",
+      "cumulative": "Cumulative",
+      "cumulativeTitle": "Cumulative return",
+      "gainDay": "Up day",
+      "lossDay": "Down day",
+      "measureDays_one": "{{count}} day",
+      "measureDays_other": "{{count}} days",
+      "measureClear": "Clear",
+      "measureHint": "Drag, or click two days, to measure a range.",
+      "causeHeldAtCost": "{{asset}}: no price, valued at cost",
+      "causeCarried_one": "{{asset}}: price carried from {{day}} ({{count}} day)",
+      "causeCarried_other": "{{asset}}: price carried from {{day}} ({{count}} days)",
+      "causeCarriedUnknown": "{{asset}}: price carried from an earlier day",
+      "causeMore_one": "{{count}} more asset",
+      "causeMore_other": "{{count}} more assets",
+      "causesTitle": "Assets behind partial days",
+      "causeDays_one": "{{count}} partial day",
+      "causeDays_other": "{{count}} partial days",
+      "dominantHeldAtCost": "mostly no price, valued at cost",
+      "dominantCarried": "mostly a price carried from an earlier day",
+      "todayClose": "Today's close is not in yet and arrives after the UTC day changes. You can still check the price source with Fix.",
+      "fixAsset": "Fix {{asset}}",
+      "storedComplete": "Stored closes are complete right now.",
+      "untracked": "Not held or targeted, so it is not in the price coverage list."
     },
     "movers": {
       "title": "Top movers (24h)",
@@ -909,7 +944,8 @@
       "unpriced": "No price",
       "below_threshold": "Too small",
       "close": "Close",
-      "caption": "Suggested trades"
+      "caption": "Suggested trades",
+      "preview": "Preview on donut"
     },
     "quality": {
       "title": "Data quality",
@@ -925,12 +961,16 @@
       "gaps_one": "{{count}} day missing",
       "gaps_other": "{{count}} days missing",
       "lastClose": "Last close {{price}} at {{time}}",
-      "fix": "Fix"
+      "fix": "Fix",
+      "replay": "Replay the complete status animation",
+      "progress": "Assets with complete prices"
     },
     "intel": {
       "title": "Market intelligence",
       "seeAll": "See all news",
-      "empty": "No news yet."
+      "empty": "No news yet.",
+      "expand": "Summary",
+      "open": "Open article"
     }
   },
   "notifications": {
@@ -1424,6 +1464,14 @@
       "allEvents": "All {{asset}} events",
       "swapOut": "Swap out → {{asset}}",
       "swapIn": "Swap in ← {{asset}}"
+    },
+    "deck": {
+      "label": "Switch asset",
+      "picker": "Choose asset",
+      "upcoming": "Up next",
+      "previous": "Previous asset: {{asset}}",
+      "next": "Next asset: {{asset}}",
+      "backToTop": "Back to top"
     }
   },
   "news": {
@@ -1432,7 +1480,20 @@
     "failedSources": "Could not reach {{sources}}. Showing the other sources.",
     "empty": "No news yet.",
     "openFailed": "The article could not be opened.",
-    "updated": "Updated {{time}}, reloaded every 15 minutes"
+    "updated": "Updated {{time}}, reloaded every 15 minutes",
+    "articleCount_one": "{{count}} story",
+    "articleCount_other": "{{count}} stories",
+    "sourceCount_one": "{{count}} source",
+    "sourceCount_other": "{{count}} sources",
+    "reload": "Reload",
+    "previous": "Previous stories",
+    "next": "Next stories",
+    "sourceFilter": "Filter by source",
+    "allSources": "All",
+    "search": "Search news",
+    "noMatch": "No stories match.",
+    "resetFilter": "Reset filter",
+    "retry": "Try again"
   },
   "backup": {
     "attention": {
@@ -2144,6 +2205,106 @@
       "mismatch": "does not match",
       "batchOnly": "Batch {{batch}}",
       "block": "Batch {{batch}}, block {{block}}"
+    }
+  },
+  "splash": {
+    "loading": "Opening the app",
+    "settings": {
+      "style": "Entry animation style",
+      "toon": "Toon",
+      "minimal": "Minimal",
+      "autoSkip": "Skip the entry animation",
+      "autoSkipHint": "Pages open right away without the entry animation.",
+      "replay": "Replay the entry animation",
+      "replayReduced": "Replay is unavailable because your system asks for reduced motion."
+    }
+  },
+  "palette": {
+    "open": "Quick search (Ctrl+K)",
+    "title": "Quick search",
+    "search": "Search pages, actions, or assets",
+    "empty": "No matching command.",
+    "verifyLedger": "Verify the ledger again",
+    "groups": {
+      "navigate": "Navigation",
+      "actions": "Quick actions",
+      "view": "View and privacy",
+      "assets": "Held assets"
+    }
+  },
+  "landing": {
+    "enter": "Enter Overview",
+    "illustration": "Illustration, not ledger data.",
+    "nav": {
+      "label": "Home",
+      "pillars": "Pillars",
+      "calculator": "Calculator"
+    },
+    "hero": {
+      "eyebrow": "Verifiable Crypto Portfolio Ledger",
+      "headline": "A crypto ledger you can prove",
+      "subcopy": "Append-only records on your own computer, hash-chained so silent changes can be detected.",
+      "caption": "Click the medallion to enter.",
+      "openSummary": "Open Overview",
+      "openRisk": "Explore Risk"
+    },
+    "metrics": {
+      "appendOnly": "Hash chain and Merkle",
+      "encryption": "Encrypted local backup",
+      "local": "The ledger lives in a database you control",
+      "localValue": "Your database"
+    },
+    "pillars": {
+      "title": "Four things zeNitH does",
+      "ledger": {
+        "title": "Verified ledger",
+        "body": "Every event is chained to the one before it and can be checked again at any time.",
+        "action": "Open Verification"
+      },
+      "risk": {
+        "title": "Risk analytics and forecasts",
+        "body": "VaR, Expected Shortfall, and market regime from price history.",
+        "action": "Open Risk"
+      },
+      "assistant": {
+        "title": "AI assistant and reconciliation",
+        "body": "Import a CSV or screenshot as proposals you review first.",
+        "action": "Open Proposals",
+        "stepImport": "Import",
+        "stepReview": "Review",
+        "stepApprove": "Approve"
+      },
+      "privacy": {
+        "title": "Ctrl+H privacy and local backup",
+        "body": "Hide amounts instantly. Backups use Argon2id and AES-256-GCM.",
+        "action": "Open Settings",
+        "sample": "Sample value:"
+      }
+    },
+    "calculator": {
+      "title": "Compound growth calculator",
+      "disclaimer": "Illustrative calculator — not connected to your ledger balance. Figures use example units and are not a forecast.",
+      "initial": "Starting capital",
+      "monthly": "Monthly deposit",
+      "rate": "Assumed annual return",
+      "years": "Horizon",
+      "yearCount_one": "{{count}} year",
+      "yearCount_other": "{{count}} years",
+      "result": "Illustrative final balance {{balance}} from {{contributed}} deposited.",
+      "chart": "Chart of balance and total deposits per year",
+      "legend": "Solid line: balance. Dashed line: total deposits.",
+      "showTable": "Show table",
+      "tableCaption": "Illustration by year",
+      "year": "Year",
+      "contributed": "Total deposits",
+      "balance": "Balance"
+    },
+    "studio": {
+      "label": "Display studio",
+      "medallion": "Medallion style",
+      "theme": "Theme",
+      "pause": "Pause animation",
+      "play": "Play animation"
     }
   }
 }

@@ -12,7 +12,9 @@
     "pendingCount_one": "{{count}} menunggu tinjauan",
     "pendingCount_other": "{{count}} menunggu tinjauan",
     "reconcile": "Rekonsiliasi",
-    "verify": "Verifikasi"
+    "verify": "Verifikasi",
+    "landing": "Beranda",
+    "openLanding": "Buka beranda zeNitH"
   },
   "dock": {
     "open": "Menu helper dan aksi cepat",
@@ -674,7 +676,7 @@
     "toggle": "Sembunyikan nominal",
     "announceHidden": "Nominal disembunyikan",
     "announceShown": "Nominal ditampilkan",
-    "switchHint": "Pintasan: Ctrl+H. Mengklik baris Kas, Modal, dan PnL di Ringkasan juga mengubahnya.",
+    "switchHint": "Pintasan: Ctrl+H. Tombol mata di Overview juga mengubahnya.",
     "showAmounts": "Tampilkan nominal"
   },
   "dbStatus": {
@@ -707,7 +709,8 @@
       "unrealizedPnl": "PnL belum terealisasi",
       "atCost_other": "{{count}} aset tanpa harga dihitung sebesar modal",
       "returnOnly": "Hanya imbal hasil: ada setoran atau penarikan dalam 24 jam",
-      "ofCost": "{{ratio}} dari modal"
+      "ofCost": "{{ratio}} dari modal",
+      "sinceRangeStart": "sejak awal rentang"
     },
     "headline": {
       "partial_other": "Sebagian: {{count}} aset belum ada harga"
@@ -726,7 +729,9 @@
       "stale": "harga per {{time}}",
       "dust_other": "{{count}} aset bernilai < $1 disembunyikan",
       "dustTotal": "· total",
-      "seeAll": "Lihat semua aset"
+      "seeAll": "Lihat semua aset",
+      "topTitle": "Kepemilikan utama",
+      "week": "7H"
     },
     "categories": {
       "stablecoin": "Stablecoin",
@@ -796,7 +801,9 @@
         "noData": "Riwayat harga belum cukup.",
         "partial_other": "{{count}} hari memakai harga yang belum lengkap.",
         "day": "Hari"
-      }
+      },
+      "previewing": "Menampilkan target alokasi (pratinjau)",
+      "backToActual": "Kembali ke aktual"
     },
     "target": {
       "open": "Ubah target alokasi",
@@ -840,7 +847,10 @@
       "failed": "Verifikasi gagal.",
       "checkedAt": "Diperiksa",
       "reverify": "Verifikasi ulang",
-      "verifying": "Memverifikasi…"
+      "verifying": "Memverifikasi…",
+      "copyHash": "Salin hash rantai",
+      "strip": "Event terakhir di rantai",
+      "openEvent": "Buka detail event"
     },
     "performance": {
       "title": "Kinerja",
@@ -866,7 +876,28 @@
       "partialDay": "Hari sebagian",
       "day": "Hari",
       "return": "Imbal hasil",
-      "coverage": "Cakupan"
+      "coverage": "Cakupan",
+      "mode": "Jenis grafik",
+      "daily": "Batang harian",
+      "cumulative": "Kumulatif",
+      "cumulativeTitle": "Imbal hasil kumulatif",
+      "gainDay": "Hari naik",
+      "lossDay": "Hari turun",
+      "measureDays_other": "{{count}} hari",
+      "measureClear": "Hapus",
+      "measureHint": "Seret, atau klik dua hari, untuk mengukur rentang.",
+      "causeHeldAtCost": "{{asset}}: tidak ada harga, dinilai harga beli",
+      "causeCarried_other": "{{asset}}: harga terbawa dari {{day}} ({{count}} hari)",
+      "causeCarriedUnknown": "{{asset}}: harga terbawa dari hari sebelumnya",
+      "causeMore_other": "{{count}} aset lain",
+      "causesTitle": "Aset penyebab hari sebagian",
+      "causeDays_other": "{{count}} hari sebagian",
+      "dominantHeldAtCost": "paling sering tidak ada harga, dinilai harga beli",
+      "dominantCarried": "paling sering harga terbawa dari hari sebelumnya",
+      "todayClose": "Close hari ini belum ada dan akan masuk setelah hari berganti UTC. Sumber harganya tetap bisa dicek lewat Perbaiki.",
+      "fixAsset": "Perbaiki {{asset}}",
+      "storedComplete": "Close tersimpan saat ini lengkap.",
+      "untracked": "Tidak dimiliki atau ditargetkan, jadi tidak ada di daftar cakupan harga."
     },
     "movers": {
       "title": "Penggerak teratas (24 jam)",
@@ -897,7 +928,8 @@
       "unpriced": "Tanpa harga",
       "below_threshold": "Terlalu kecil",
       "close": "Tutup",
-      "caption": "Saran transaksi"
+      "caption": "Saran transaksi",
+      "preview": "Pratinjau di donut"
     },
     "quality": {
       "title": "Kualitas data",
@@ -912,12 +944,16 @@
       "stale": "Harga sudah usang",
       "gaps_other": "{{count}} hari kosong",
       "lastClose": "Close terakhir {{price}} pada {{time}}",
-      "fix": "Perbaiki"
+      "fix": "Perbaiki",
+      "replay": "Putar ulang animasi status lengkap",
+      "progress": "Aset dengan harga lengkap"
     },
     "intel": {
       "title": "Intelijen pasar",
       "seeAll": "Lihat semua berita",
-      "empty": "Belum ada berita."
+      "empty": "Belum ada berita.",
+      "expand": "Ringkasan",
+      "open": "Buka artikel"
     }
   },
   "notifications": {
@@ -1390,6 +1426,14 @@
       "allEvents": "Semua event {{asset}}",
       "swapOut": "Swap keluar → {{asset}}",
       "swapIn": "Swap masuk ← {{asset}}"
+    },
+    "deck": {
+      "label": "Ganti aset",
+      "picker": "Pilih aset",
+      "upcoming": "Berikutnya",
+      "previous": "Aset sebelumnya: {{asset}}",
+      "next": "Aset berikutnya: {{asset}}",
+      "backToTop": "Kembali ke atas"
     }
   },
   "news": {
@@ -1398,7 +1442,20 @@
     "failedSources": "Tidak bisa menghubungi {{sources}}. Menampilkan sumber lainnya.",
     "empty": "Belum ada berita.",
     "openFailed": "Artikel tidak bisa dibuka.",
-    "updated": "Diperbarui {{time}}, dimuat ulang tiap 15 menit"
+    "updated": "Diperbarui {{time}}, dimuat ulang tiap 15 menit",
+    "articleCount_one": "{{count}} berita",
+    "articleCount_other": "{{count}} berita",
+    "sourceCount_one": "{{count}} sumber",
+    "sourceCount_other": "{{count}} sumber",
+    "reload": "Muat ulang",
+    "previous": "Berita sebelumnya",
+    "next": "Berita berikutnya",
+    "sourceFilter": "Saring menurut sumber",
+    "allSources": "Semua",
+    "search": "Cari berita",
+    "noMatch": "Tidak ada berita yang cocok.",
+    "resetFilter": "Reset filter",
+    "retry": "Coba muat ulang"
   },
   "backup": {
     "attention": {
@@ -2110,6 +2167,106 @@
       "mismatch": "tidak cocok",
       "batchOnly": "Batch {{batch}}",
       "block": "Batch {{batch}}, blok {{block}}"
+    }
+  },
+  "splash": {
+    "loading": "Membuka aplikasi",
+    "settings": {
+      "style": "Gaya animasi masuk",
+      "toon": "Toon",
+      "minimal": "Minimal",
+      "autoSkip": "Lewati animasi masuk",
+      "autoSkipHint": "Halaman langsung terbuka tanpa animasi masuk.",
+      "replay": "Putar ulang animasi masuk",
+      "replayReduced": "Putar ulang tidak tersedia karena sistem meminta gerakan dikurangi."
+    }
+  },
+  "palette": {
+    "open": "Pencarian cepat (Ctrl+K)",
+    "title": "Pencarian cepat",
+    "search": "Cari halaman, aksi, atau aset",
+    "empty": "Tidak ada perintah yang cocok.",
+    "verifyLedger": "Verifikasi ledger ulang",
+    "groups": {
+      "navigate": "Navigasi",
+      "actions": "Aksi cepat",
+      "view": "Tampilan dan privasi",
+      "assets": "Aset yang dipegang"
+    }
+  },
+  "landing": {
+    "enter": "Masuk ke Ringkasan",
+    "illustration": "Ilustrasi, bukan data ledger.",
+    "nav": {
+      "label": "Beranda",
+      "pillars": "Pilar",
+      "calculator": "Kalkulator"
+    },
+    "hero": {
+      "eyebrow": "Verifiable Crypto Portfolio Ledger",
+      "headline": "Buku besar kripto yang bisa dibuktikan",
+      "subcopy": "Catatan append-only di komputermu sendiri, dirantai dengan hash sehingga perubahan diam-diam bisa terdeteksi.",
+      "caption": "Klik medali untuk masuk.",
+      "openSummary": "Buka Ringkasan",
+      "openRisk": "Jelajahi Risiko"
+    },
+    "metrics": {
+      "appendOnly": "Hash chain dan Merkle",
+      "encryption": "Backup terenkripsi lokal",
+      "local": "Ledger di database milikmu sendiri",
+      "localValue": "Database-mu"
+    },
+    "pillars": {
+      "title": "Empat hal yang dikerjakan zeNitH",
+      "ledger": {
+        "title": "Buku besar terverifikasi",
+        "body": "Setiap event dirantai ke event sebelumnya dan bisa diperiksa ulang kapan saja.",
+        "action": "Buka Verifikasi"
+      },
+      "risk": {
+        "title": "Analitik risiko dan ramalan",
+        "body": "VaR, Expected Shortfall, dan regime pasar dari riwayat harga.",
+        "action": "Buka Risiko"
+      },
+      "assistant": {
+        "title": "Asisten AI dan rekonsiliasi",
+        "body": "Impor CSV atau screenshot menjadi usulan yang kamu tinjau dulu.",
+        "action": "Buka Usulan",
+        "stepImport": "Impor",
+        "stepReview": "Tinjau",
+        "stepApprove": "Setujui"
+      },
+      "privacy": {
+        "title": "Privasi Ctrl+H dan backup lokal",
+        "body": "Sembunyikan nominal seketika. Backup memakai Argon2id dan AES-256-GCM.",
+        "action": "Buka Pengaturan",
+        "sample": "Contoh nilai:"
+      }
+    },
+    "calculator": {
+      "title": "Kalkulator pertumbuhan majemuk",
+      "disclaimer": "Kalkulator ilustratif — tidak terhubung ke saldo ledger Anda. Angka memakai satuan contoh, bukan perkiraan hasil.",
+      "initial": "Modal awal",
+      "monthly": "Setoran bulanan",
+      "rate": "Estimasi imbal hasil tahunan",
+      "years": "Horizon",
+      "yearCount_one": "{{count}} tahun",
+      "yearCount_other": "{{count}} tahun",
+      "result": "Saldo akhir ilustratif {{balance}} dari total setoran {{contributed}}.",
+      "chart": "Grafik saldo dan total setoran per tahun",
+      "legend": "Garis utuh: saldo. Garis putus: total setoran.",
+      "showTable": "Lihat tabel",
+      "tableCaption": "Rincian ilustrasi per tahun",
+      "year": "Tahun",
+      "contributed": "Total setoran",
+      "balance": "Saldo"
+    },
+    "studio": {
+      "label": "Studio tampilan",
+      "medallion": "Gaya medali",
+      "theme": "Tema",
+      "pause": "Jeda animasi",
+      "play": "Putar animasi"
     }
   }
 }
