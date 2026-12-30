@@ -59,10 +59,14 @@ export function formatIndex(value: string) {
 }
 
 export function formatDay(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
   return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
     timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));
+  }).format(date);
 }
 
 export function formatQuantity(value: string) {
@@ -81,10 +85,14 @@ export function formatCount(value: number) {
 }
 
 export function formatDateTime(rfc3339: string) {
+  const date = new Date(rfc3339);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
   return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(rfc3339));
+  }).format(date);
 }
 
 export function formatDate(rfc3339: string) {
