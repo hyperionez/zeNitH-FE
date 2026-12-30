@@ -193,7 +193,7 @@ export function FindingsSection({
   return (
     <article
       aria-labelledby={titleId}
-      className="findings-card flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10"
+      className="findings-card flex min-w-0 flex-col gap-4 zenith-card p-4 text-sm"
     >
       <h2
         id={titleId}
