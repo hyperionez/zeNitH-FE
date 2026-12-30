@@ -846,6 +846,7 @@ export type DailyPerformanceDto_Deserialize = {
 	value?: string | null,
 	daily_return?: string | null,
 	partial: boolean,
+	partial_causes?: PartialCauseDto_Deserialize[],
 };
 
 export type DailyPerformanceDto_Serialize = {
@@ -853,6 +854,7 @@ export type DailyPerformanceDto_Serialize = {
 	value: string | null,
 	daily_return: string | null,
 	partial: boolean,
+	partial_causes?: PartialCauseDto_Serialize[],
 };
 
 export type DatabaseClassDto = "demo" | "real";
@@ -1531,6 +1533,24 @@ export type NewsDigestDto_Serialize = {
 	articles: NewsArticleDto_Serialize[],
 	failed_sources: string[],
 };
+
+export type PartialCauseDto = PartialCauseDto_Serialize | PartialCauseDto_Deserialize;
+
+export type PartialCauseDto_Deserialize = {
+	asset: string,
+	reason: PartialReasonDto,
+	close_day?: string | null,
+	age_days?: number | null,
+};
+
+export type PartialCauseDto_Serialize = {
+	asset: string,
+	reason: PartialReasonDto,
+	close_day: string | null,
+	age_days: number | null,
+};
+
+export type PartialReasonDto = "held_at_cost" | "carried_price";
 
 export type PerformanceHistoryDto = PerformanceHistoryDto_Serialize | PerformanceHistoryDto_Deserialize;
 

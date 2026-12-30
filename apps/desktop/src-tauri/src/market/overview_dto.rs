@@ -48,12 +48,30 @@ pub struct PeriodPerformanceDto {
     pub carried_prices: Vec<CarriedPriceDto>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PartialReasonDto {
+    HeldAtCost,
+    CarriedPrice,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PartialCauseDto {
+    pub asset: String,
+    pub reason: PartialReasonDto,
+    pub close_day: Option<String>,
+    #[specta(type = Option<Number>)]
+    pub age_days: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct DailyPerformanceDto {
     pub day: String,
     pub value: Option<String>,
     pub daily_return: Option<String>,
     pub partial: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub partial_causes: Vec<PartialCauseDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -191,12 +209,32 @@ fn period_performance_dto(performance: PeriodPerformance) -> PeriodPerformanceDt
     }
 }
 
+fn partial_causes(
+    held_at_cost: Vec<String>,
+    carried_prices: Vec<CarriedPrice>,
+) -> Vec<PartialCauseDto> {
+    let held = held_at_cost.into_iter().map(|asset| PartialCauseDto {
+        asset,
+        reason: PartialReasonDto::HeldAtCost,
+        close_day: None,
+        age_days: None,
+    });
+    let carried = carried_prices.into_iter().map(|price| PartialCauseDto {
+        asset: price.asset,
+        reason: PartialReasonDto::CarriedPrice,
+        close_day: Some(price.close_day.to_string()),
+        age_days: Some(price.age_days),
+    });
+    held.chain(carried).collect()
+}
+
 fn daily_dto(daily: CoveredDailyReturn) -> DailyPerformanceDto {
     DailyPerformanceDto {
         partial: !daily.held_at_cost.is_empty() || !daily.carried_prices.is_empty(),
         day: daily.day.to_string(),
         value: defined(daily.value),
         daily_return: defined(daily.daily_return),
+        partial_causes: partial_causes(daily.held_at_cost, daily.carried_prices),
     }
 }
 
