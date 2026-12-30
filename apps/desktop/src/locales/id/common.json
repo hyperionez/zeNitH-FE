@@ -1070,6 +1070,7 @@
       "trackNote": "Hanya ramalan yang di-anchor sebelum harinya berakhir yang dihitung terverifikasi. Anchor membuktikan ramalan sudah ada pada waktu blok itu; anchor tidak membuktikan ramalan dibuat sebelum harinya dimulai.",
       "fz0Note": "Skor FZ0 menilai VaR dan ES sekaligus; makin kecil makin baik dan hanya berguna untuk membandingkan koin atau model. Hanya hari yang VaR dan ES-nya ter-anchor sebelum hari berakhir yang dihitung.",
       "models": {
+        "chronos3_tiny_zs": "Chronos-3 Tiny",
         "ewma": "EWMA",
         "ewma_short_history": "EWMA (riwayat pendek)",
         "garch11_t": "GARCH(1,1)",

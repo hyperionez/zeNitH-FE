@@ -1092,6 +1092,7 @@
       "trackNote": "Only forecasts anchored before their day ended count as verified. An anchor shows the forecast existed at that block time; it does not prove it was made before the day started.",
       "fz0Note": "The FZ0 score rates VaR and ES together; lower is better and it is only meaningful when comparing coins or models. Only days whose VaR and ES were anchored before the day ended count.",
       "models": {
+        "chronos3_tiny_zs": "Chronos-3 Tiny",
         "ewma": "EWMA",
         "ewma_short_history": "EWMA (short history)",
         "garch11_t": "GARCH(1,1)",
