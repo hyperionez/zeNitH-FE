@@ -134,7 +134,7 @@ function BatchReview({ batch }: { batch: ProposalBatchDto }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] lg:items-start">
         <section
           aria-labelledby={`${id}-title`}
-          className="order-2 flex flex-col gap-3 text-sm lg:order-1"
+          className="zenith-card order-2 flex min-w-0 flex-col gap-3 p-4 text-sm lg:order-1"
         >
           <header className="flex flex-wrap items-start justify-between gap-2">
             <h2 id={`${id}-title`} className="text-base font-medium">
@@ -226,7 +226,7 @@ function BatchReview({ batch }: { batch: ProposalBatchDto }) {
               }}
             />
           ) : (
-            <article className="flex flex-col gap-2 rounded-xl bg-card p-4 text-sm text-card-foreground ring-1 ring-foreground/10">
+            <article className="flex flex-col gap-2 zenith-card p-4 text-sm">
               <StatusLabel status={batch.status} />
               <DecisionLine batch={batch} />
             </article>
