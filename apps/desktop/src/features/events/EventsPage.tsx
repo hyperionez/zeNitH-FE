@@ -71,7 +71,9 @@ export function EventsView({
       >
         {(page) => (
           <>
-            <EventsTable events={page.items} highlightSeq={highlightSeq} />
+            <div className="zenith-card min-w-0 p-4">
+              <EventsTable events={page.items} highlightSeq={highlightSeq} />
+            </div>
             <Pagination
               page={search.page}
               size={search.size}
