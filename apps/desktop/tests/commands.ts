@@ -91,6 +91,27 @@ export const commands = {
   getRiskReport: vi.fn<Commands["getRiskReport"]>(() =>
     Promise.reject(notConfigured),
   ),
+  getForecastRisk: vi.fn<Commands["getForecastRisk"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  getForecastRiskAttribution: vi.fn<Commands["getForecastRiskAttribution"]>(
+    () => Promise.reject(notConfigured),
+  ),
+  getMarketRegime: vi.fn<Commands["getMarketRegime"]>(() =>
+    Promise.resolve(null),
+  ),
+  getAnomalyReport: vi.fn<Commands["getAnomalyReport"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  confirmTransactionAnomaly: vi.fn<Commands["confirmTransactionAnomaly"]>(() =>
+    Promise.reject(notConfigured),
+  ),
+  unconfirmTransactionAnomaly: vi.fn<Commands["unconfirmTransactionAnomaly"]>(
+    () => Promise.reject(notConfigured),
+  ),
+  listTransactionAnomalyConfirmations: vi.fn<
+    Commands["listTransactionAnomalyConfirmations"]
+  >(() => Promise.resolve([])),
   getStressTest: vi.fn<Commands["getStressTest"]>(() =>
     Promise.reject(notConfigured),
   ),

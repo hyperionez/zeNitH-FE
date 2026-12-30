@@ -20,15 +20,25 @@ use crate::{
     live::{BinanceTicker, LiveMark, LivePriceStore, LiveTicker, TickerFetch},
 };
 
+pub mod anomalies;
+mod anomaly_dto;
 pub mod asset;
+mod attribution_dto;
 mod dto;
+pub mod forecast;
+mod forecast_dto;
 pub mod overview;
 mod overview_dto;
+mod regime_dto;
 pub mod risk;
 mod risk_dto;
 
+pub use anomaly_dto::*;
+pub use attribution_dto::*;
 pub use dto::*;
+pub use forecast_dto::*;
 pub use overview_dto::*;
+pub use regime_dto::*;
 pub use risk_dto::*;
 
 type MarketPriceSource = FallbackPriceSource<BinanceClient, CoinGeckoClient>;

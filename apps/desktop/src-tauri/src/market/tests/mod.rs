@@ -24,6 +24,7 @@ use super::*;
 use crate::{dto::decimal_text, live::TickerReply};
 
 mod asset;
+mod forecast;
 mod overview;
 mod risk;
 mod updates;

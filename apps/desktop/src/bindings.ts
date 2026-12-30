@@ -32,6 +32,13 @@ export const commands = {
 	getPriceCoverage: (options?: InvokeOptions) => __TAURI_INVOKE<AssetCoverageDto_Serialize[]>("get_price_coverage", undefined, options),
 	setRiskFreeRate: (percent: string, options?: InvokeOptions) => __TAURI_INVOKE<MarketSettingsDto>("set_risk_free_rate", { percent }, options),
 	getRiskReport: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<RiskReportDto_Serialize>("get_risk_report", { window }, options),
+	getForecastRisk: (options?: InvokeOptions) => __TAURI_INVOKE<ForecastRiskDto_Serialize>("get_forecast_risk", undefined, options),
+	getForecastRiskAttribution: (options?: InvokeOptions) => __TAURI_INVOKE<ForecastRiskAttributionDto_Serialize>("get_forecast_risk_attribution", undefined, options),
+	getMarketRegime: (options?: InvokeOptions) => __TAURI_INVOKE<MarketRegimeDto_Serialize | null>("get_market_regime", undefined, options),
+	getAnomalyReport: (options?: InvokeOptions) => __TAURI_INVOKE<AnomalyReportDto_Serialize>("get_anomaly_report", undefined, options),
+	confirmTransactionAnomaly: (input: ConfirmTransactionAnomalyInput_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TransactionAnomalyConfirmationDto_Serialize>("confirm_transaction_anomaly", { input }, options),
+	unconfirmTransactionAnomaly: (input: UnconfirmTransactionAnomalyInput, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("unconfirm_transaction_anomaly", { input }, options),
+	listTransactionAnomalyConfirmations: (options?: InvokeOptions) => __TAURI_INVOKE<TransactionAnomalyConfirmationDto_Serialize[]>("list_transaction_anomaly_confirmations", undefined, options),
 	getStressTest: (options?: InvokeOptions) => __TAURI_INVOKE<StressReportDto_Serialize>("get_stress_test", undefined, options),
 	getAssetCorrelations: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<CorrelationReportDto>("get_asset_correlations", { window }, options),
 	getPerformanceHistory: (window: RiskWindowInput, options?: InvokeOptions) => __TAURI_INVOKE<PerformanceHistoryDto_Serialize>("get_performance_history", { window }, options),
@@ -259,6 +266,28 @@ export type AnchorStatusDto_Serialize = {
 	alarm: AnchorAlarmDto_Serialize | null,
 };
 
+export type AnomalyReportDto = AnomalyReportDto_Serialize | AnomalyReportDto_Deserialize;
+
+export type AnomalyReportDto_Deserialize = {
+	generated_at: string,
+	market_anomalies: MarketAnomalyDto_Deserialize[],
+	transaction_anomalies: TransactionAnomalyDto_Deserialize[],
+	ecod_active_groups: string[],
+	open_transaction_anomaly_count: number,
+	needs_reversal_count: number,
+	confirmed_valid_count: number,
+};
+
+export type AnomalyReportDto_Serialize = {
+	generated_at: string,
+	market_anomalies: MarketAnomalyDto_Serialize[],
+	transaction_anomalies: TransactionAnomalyDto_Serialize[],
+	ecod_active_groups: string[],
+	open_transaction_anomaly_count: number,
+	needs_reversal_count: number,
+	confirmed_valid_count: number,
+};
+
 export type ApproveProposalBatchDto = {
 	batch_id: string,
 	resulting_seqs: number[],
@@ -346,6 +375,32 @@ export type AssetCoverageDto_Serialize = {
 	status: CoverageStatusDto,
 };
 
+export type AssetForecastDto = AssetForecastDto_Serialize | AssetForecastDto_Deserialize;
+
+export type AssetForecastDto_Deserialize = {
+	asset: string,
+	model: string,
+	valid_from: string,
+	valid_to: string,
+	volatility_1d?: string | null,
+	volatility_7d?: string | null,
+	levels: LevelForecastDto_Deserialize[],
+	weight?: string | null,
+	anchor: ForecastAnchorDto,
+};
+
+export type AssetForecastDto_Serialize = {
+	asset: string,
+	model: string,
+	valid_from: string,
+	valid_to: string,
+	volatility_1d: string | null,
+	volatility_7d: string | null,
+	levels: LevelForecastDto_Serialize[],
+	weight: string | null,
+	anchor: ForecastAnchorDto,
+};
+
 export type AssetMarketStatsDto = AssetMarketStatsDto_Serialize | AssetMarketStatsDto_Deserialize;
 
 export type AssetMarketStatsDto_Deserialize = {
@@ -392,6 +447,36 @@ export type AssetRefreshDto_Serialize = {
 	gap_days_remaining: number | null,
 };
 
+export type AssetRiskAttributionDto = AssetRiskAttributionDto_Serialize | AssetRiskAttributionDto_Deserialize;
+
+export type AssetRiskAttributionDto_Deserialize = {
+	asset: string,
+	tier: AttributionTierDto,
+	weight?: string | null,
+	mctr?: string | null,
+	component_vol?: string | null,
+	vol_share?: string | null,
+	component_es_95?: string | null,
+	es_95_share?: string | null,
+	component_es_99?: string | null,
+	es_99_share?: string | null,
+	btc_beta?: string | null,
+};
+
+export type AssetRiskAttributionDto_Serialize = {
+	asset: string,
+	tier: AttributionTierDto,
+	weight: string | null,
+	mctr: string | null,
+	component_vol: string | null,
+	vol_share: string | null,
+	component_es_95: string | null,
+	es_95_share: string | null,
+	component_es_99: string | null,
+	es_99_share: string | null,
+	btc_beta: string | null,
+};
+
 export type AssetShockDto = AssetShockDto_Serialize | AssetShockDto_Deserialize;
 
 export type AssetShockDto_Deserialize = {
@@ -412,6 +497,22 @@ export type AssetShockDto_Serialize = {
 	shock: string | null,
 	impact_usd: string,
 	method: ShockMethodDto,
+};
+
+export type AssetTrackRecordDto = AssetTrackRecordDto_Serialize | AssetTrackRecordDto_Deserialize;
+
+export type AssetTrackRecordDto_Deserialize = {
+	asset: string,
+	days: TrackDayDto_Deserialize[],
+	verified_days: number,
+	coverage: CoverageDto_Deserialize[],
+};
+
+export type AssetTrackRecordDto_Serialize = {
+	asset: string,
+	days: TrackDayDto_Serialize[],
+	verified_days: number,
+	coverage: CoverageDto_Serialize[],
 };
 
 export type AssistantLocaleDto = "id" | "en";
@@ -441,6 +542,8 @@ export type AssistantReplyDto_Serialize = {
 	output_tokens: number,
 	latency_ms: number,
 };
+
+export type AttributionTierDto = "core" | "short_history";
 
 export type BacktestDto = BacktestDto_Serialize | BacktestDto_Deserialize;
 
@@ -544,6 +647,22 @@ export type BenchmarkMetricsDto_Serialize = {
 	treynor_ratio: string | null,
 };
 
+export type BtcFactorDto = BtcFactorDto_Serialize | BtcFactorDto_Deserialize;
+
+export type BtcFactorDto_Deserialize = {
+	portfolio_beta?: string | null,
+	systematic_volatility?: string | null,
+	idiosyncratic_volatility?: string | null,
+	r_squared?: string | null,
+};
+
+export type BtcFactorDto_Serialize = {
+	portfolio_beta: string | null,
+	systematic_volatility: string | null,
+	idiosyncratic_volatility: string | null,
+	r_squared: string | null,
+};
+
 export type CarriedPriceDto = {
 	asset: string,
 	close_day: string,
@@ -615,6 +734,22 @@ export type CommandError_Serialize = {
 	exchange_reason: ExchangeErrorReason | null,
 };
 
+export type ConfirmTransactionAnomalyInput = ConfirmTransactionAnomalyInput_Serialize | ConfirmTransactionAnomalyInput_Deserialize;
+
+export type ConfirmTransactionAnomalyInput_Deserialize = {
+	seq: number,
+	code: TransactionAnomalyCodeDto,
+	status: TransactionAnomalyStatusDto,
+	note?: string | null,
+};
+
+export type ConfirmTransactionAnomalyInput_Serialize = {
+	seq: number,
+	code: TransactionAnomalyCodeDto,
+	status: TransactionAnomalyStatusDto,
+	note: string | null,
+};
+
 export type ConnectionSettingsDto = {
 	host: string,
 	port: number,
@@ -650,6 +785,8 @@ export type CorrelationReportDto = {
 	observations: number[][],
 };
 
+export type CorrelationSourceDto = "dynamic_snapshot" | "sample_fallback_90d";
+
 export type CostBasisPointDto = CostBasisPointDto_Serialize | CostBasisPointDto_Deserialize;
 
 export type CostBasisPointDto_Deserialize = {
@@ -674,6 +811,28 @@ export type CostBasisPointDto_Serialize = {
 	average_cost: string | null,
 	swap_role: SwapRoleDto | null,
 	counter_asset: string | null,
+};
+
+export type CoverageDto = CoverageDto_Serialize | CoverageDto_Deserialize;
+
+export type CoverageDto_Deserialize = {
+	level: number,
+	observations: number,
+	violations: number,
+	kupiec_p_value?: string | null,
+	christoffersen_p_value?: string | null,
+	mean_fz0?: string | null,
+	fz0_observations: number,
+};
+
+export type CoverageDto_Serialize = {
+	level: number,
+	observations: number,
+	violations: number,
+	kupiec_p_value: string | null,
+	christoffersen_p_value: string | null,
+	mean_fz0: string | null,
+	fz0_observations: number,
 };
 
 export type CoverageStatusDto = "ok" | "invalid_symbol" | "no_prices" | "stale" | "gaps";
@@ -713,6 +872,24 @@ export type DrawdownPointDto_Deserialize = {
 export type DrawdownPointDto_Serialize = {
 	day: string,
 	drawdown: string | null,
+};
+
+export type EcodFeatureKindDto = "notional_usd" | "fee_ratio" | "price_deviation" | "time_gap_seconds";
+
+export type EffectiveBetsDto = EffectiveBetsDto_Serialize | EffectiveBetsDto_Deserialize;
+
+export type EffectiveBetsDto_Deserialize = {
+	effective_bets?: string | null,
+	risky_asset_count: number,
+	efficiency_ratio?: string | null,
+	factor_shares: string[],
+};
+
+export type EffectiveBetsDto_Serialize = {
+	effective_bets: string | null,
+	risky_asset_count: number,
+	efficiency_ratio: string | null,
+	factor_shares: string[],
 };
 
 export type EventDraftInput = EventDraftInput_Serialize | EventDraftInput_Deserialize;
@@ -953,9 +1130,49 @@ export type ExchangeSyncReportDto = {
 
 export type ExclusionDto = { reason: "unpriced"; asset: string } | { reason: "short_history"; asset: string; days: number };
 
+export type FhsModeDto = "direct" | "cholesky_recolored";
+
 export type FillKindDto = "trade" | "deposit" | "withdraw" | "convert" | "internal_transfer" | "distribution" | "other";
 
 export type FindingKindDto = "unmatched_exchange_fill" | "unmatched_ledger_event" | "duplicate_ledger_event" | "missing_cash_leg_or_type_mismatch" | "base_fee_quantity_delta" | "fee_mismatch" | "amount_mismatch" | "timestamp_drift" | "unrecorded_fee_drift" | "wallet_balance_gap";
+
+export type ForecastAnchorDto = { state: "pending" } | { state: "before_end"; block_time: string } | { state: "after_end"; block_time: string };
+
+export type ForecastRiskAttributionDto = ForecastRiskAttributionDto_Serialize | ForecastRiskAttributionDto_Deserialize;
+
+export type ForecastRiskAttributionDto_Deserialize = {
+	generated_at: string,
+	portfolio?: PortfolioRiskAttributionDto_Deserialize | null,
+	portfolio_unavailable?: UndefinedReasonDto | null,
+};
+
+export type ForecastRiskAttributionDto_Serialize = {
+	generated_at: string,
+	portfolio: PortfolioRiskAttributionDto_Serialize | null,
+	portfolio_unavailable: UndefinedReasonDto | null,
+};
+
+export type ForecastRiskDto = ForecastRiskDto_Serialize | ForecastRiskDto_Deserialize;
+
+export type ForecastRiskDto_Deserialize = {
+	generated_at: string,
+	forecast_count: number,
+	assets: AssetForecastDto_Deserialize[],
+	missing_assets: string[],
+	portfolio?: PortfolioForecastDto_Deserialize | null,
+	portfolio_unavailable?: UndefinedReasonDto | null,
+	track_record: AssetTrackRecordDto_Deserialize[],
+};
+
+export type ForecastRiskDto_Serialize = {
+	generated_at: string,
+	forecast_count: number,
+	assets: AssetForecastDto_Serialize[],
+	missing_assets: string[],
+	portfolio: PortfolioForecastDto_Serialize | null,
+	portfolio_unavailable: UndefinedReasonDto | null,
+	track_record: AssetTrackRecordDto_Serialize[],
+};
 
 export type ForwardRiskDto = ForwardRiskDto_Serialize | ForwardRiskDto_Deserialize;
 
@@ -1117,6 +1334,37 @@ export type LedgerFindingValuesDto_Serialize = {
 	occurred_at: string | null,
 };
 
+export type LevelBreachDto = {
+	level: number,
+	breached: boolean,
+};
+
+export type LevelForecastDto = LevelForecastDto_Serialize | LevelForecastDto_Deserialize;
+
+export type LevelForecastDto_Deserialize = {
+	level: number,
+	value_at_risk?: string | null,
+	expected_shortfall?: string | null,
+};
+
+export type LevelForecastDto_Serialize = {
+	level: number,
+	value_at_risk: string | null,
+	expected_shortfall: string | null,
+};
+
+export type LevelValueDto = LevelValueDto_Serialize | LevelValueDto_Deserialize;
+
+export type LevelValueDto_Deserialize = {
+	level: number,
+	value?: string | null,
+};
+
+export type LevelValueDto_Serialize = {
+	level: number,
+	value: string | null,
+};
+
 export type ListProposalsInput = ListProposalsInput_Serialize | ListProposalsInput_Deserialize;
 
 export type ListProposalsInput_Deserialize = {
@@ -1161,6 +1409,36 @@ export type LlmTelemetryDto_Serialize = {
 	avg_latency_ms: number | null,
 };
 
+export type MarketAnomalyDirectionDto = "up" | "down";
+
+export type MarketAnomalyDto = MarketAnomalyDto_Serialize | MarketAnomalyDto_Deserialize;
+
+export type MarketAnomalyDto_Deserialize = {
+	asset: string,
+	day: string,
+	signal: MarketAnomalySignalDto,
+	method: string,
+	observed_value: string,
+	threshold_zq: string,
+	target_q: string,
+	excess_ratio: string,
+	direction?: MarketAnomalyDirectionDto | null,
+};
+
+export type MarketAnomalyDto_Serialize = {
+	asset: string,
+	day: string,
+	signal: MarketAnomalySignalDto,
+	method: string,
+	observed_value: string,
+	threshold_zq: string,
+	target_q: string,
+	excess_ratio: string,
+	direction: MarketAnomalyDirectionDto | null,
+};
+
+export type MarketAnomalySignalDto = "abs_return" | "variance_surprise";
+
 export type MarketRefreshDto = MarketRefreshDto_Serialize | MarketRefreshDto_Deserialize;
 
 export type MarketRefreshDto_Deserialize = {
@@ -1173,6 +1451,20 @@ export type MarketRefreshDto_Serialize = {
 	complete_through: string,
 	prices: AssetRefreshDto_Serialize[],
 	categories: CategoryRefreshDto_Serialize[],
+};
+
+export type MarketRegimeDto = MarketRegimeDto_Serialize | MarketRegimeDto_Deserialize;
+
+export type MarketRegimeDto_Deserialize = {
+	generated_at: string,
+	current: RegimeSnapshotDto_Deserialize,
+	history: RegimeSnapshotDto_Deserialize[],
+};
+
+export type MarketRegimeDto_Serialize = {
+	generated_at: string,
+	current: RegimeSnapshotDto_Serialize,
+	history: RegimeSnapshotDto_Serialize[],
 };
 
 export type MarketSettingsDto = {
@@ -1324,6 +1616,58 @@ export type PeriodPerformanceDto_Serialize = {
 	partial: boolean,
 	held_at_cost: string[],
 	carried_prices: CarriedPriceDto[],
+};
+
+export type PortfolioForecastDto = PortfolioForecastDto_Serialize | PortfolioForecastDto_Deserialize;
+
+export type PortfolioForecastDto_Deserialize = {
+	volatility_1d?: string | null,
+	levels: LevelForecastDto_Deserialize[],
+	covered_weight?: string | null,
+	uncovered_assets: string[],
+};
+
+export type PortfolioForecastDto_Serialize = {
+	volatility_1d: string | null,
+	levels: LevelForecastDto_Serialize[],
+	covered_weight: string | null,
+	uncovered_assets: string[],
+};
+
+export type PortfolioRiskAttributionDto = PortfolioRiskAttributionDto_Serialize | PortfolioRiskAttributionDto_Deserialize;
+
+export type PortfolioRiskAttributionDto_Deserialize = {
+	correlation_source: CorrelationSourceDto,
+	correlation_model?: string | null,
+	correlation_as_of_date?: string | null,
+	correlation_fallback_reason?: string | null,
+	fhs_mode: FhsModeDto,
+	volatility_covered_weight?: string | null,
+	volatility_core_weight?: string | null,
+	tail_covered_weight?: string | null,
+	uncovered_volatility_assets: string[],
+	vol_only_short_history_assets: string[],
+	tail_counts: TailCountDto[],
+	asset_attributions: AssetRiskAttributionDto_Deserialize[],
+	effective_bets?: EffectiveBetsDto_Deserialize | null,
+	btc_factor?: BtcFactorDto_Deserialize | null,
+};
+
+export type PortfolioRiskAttributionDto_Serialize = {
+	correlation_source: CorrelationSourceDto,
+	correlation_model: string | null,
+	correlation_as_of_date: string | null,
+	correlation_fallback_reason: string | null,
+	fhs_mode: FhsModeDto,
+	volatility_covered_weight: string | null,
+	volatility_core_weight: string | null,
+	tail_covered_weight: string | null,
+	uncovered_volatility_assets: string[],
+	vol_only_short_history_assets: string[],
+	tail_counts: TailCountDto[],
+	asset_attributions: AssetRiskAttributionDto_Serialize[],
+	effective_bets: EffectiveBetsDto_Serialize | null,
+	btc_factor: BtcFactorDto_Serialize | null,
 };
 
 export type PositionDeltaDto = {
@@ -1717,6 +2061,30 @@ export type RefreshOutcomeDto_Deserialize = { status: "stored"; source: string; 
 
 export type RefreshOutcomeDto_Serialize = { status: "stored"; source: string; requested_from: string; requested_to: string; inserted: number } | { status: "up_to_date" } | { status: "not_listed" } | { status: "needs_coin_id"; candidates: CoinCandidateDto[] } | { status: "jump_needs_confirmation"; hour: string; previous_close: string; candidate_close: string; inserted: number } | { status: "failed"; failure: PriceFailureDto; http_status: number | null; retryable: boolean };
 
+export type RegimeSnapshotDto = RegimeSnapshotDto_Serialize | RegimeSnapshotDto_Deserialize;
+
+export type RegimeSnapshotDto_Deserialize = {
+	as_of_date: string,
+	asset: string,
+	method: string,
+	state_count: number,
+	state_label: RegimeStateDto,
+	stress_prob: string,
+	jump_penalty?: string | null,
+};
+
+export type RegimeSnapshotDto_Serialize = {
+	as_of_date: string,
+	asset: string,
+	method: string,
+	state_count: number,
+	state_label: RegimeStateDto,
+	stress_prob: string,
+	jump_penalty: string | null,
+};
+
+export type RegimeStateDto = "calm" | "bull" | "stress";
+
 export type RejectionReason = "sequence_gap" | "negative_cash" | "insufficient_quantity" | "target_not_found" | "cannot_reverse_reversal" | "already_reversed" | "invalid_event" | "amount_overflow" | "invalid_format" | "swap_fee_not_below_amount" | "swap_cash_asset" | "swap_same_asset" | "swap_price_not_allowed";
 
 export type ResolutionStatusDto = "ignored" | "resolved";
@@ -1975,6 +2343,12 @@ export type SyncProgressDto = {
 
 export type SyncStreamDto = "spot_executions" | "uta_tx_log" | "deposits" | "internal_deposits" | "withdrawals" | "convert" | "wallet_balances" | "csv_import";
 
+export type TailCountDto = {
+	level: number,
+	tail_count: number,
+	sample_count: number,
+};
+
 export type ToolSourceDto = ToolSourceDto_Serialize | ToolSourceDto_Deserialize;
 
 export type ToolSourceDto_Deserialize = {
@@ -1989,7 +2363,92 @@ export type ToolSourceDto_Serialize = {
 	head_seq: number | null,
 };
 
+export type TrackDayDto = TrackDayDto_Serialize | TrackDayDto_Deserialize;
+
+export type TrackDayDto_Deserialize = {
+	day: string,
+	forecast_volatility?: string | null,
+	realized_volatility?: string | null,
+	realized_return?: string | null,
+	value_at_risk: LevelValueDto_Deserialize[],
+	breaches: LevelBreachDto[],
+	anchor: ForecastAnchorDto,
+};
+
+export type TrackDayDto_Serialize = {
+	day: string,
+	forecast_volatility: string | null,
+	realized_volatility: string | null,
+	realized_return: string | null,
+	value_at_risk: LevelValueDto_Serialize[],
+	breaches: LevelBreachDto[],
+	anchor: ForecastAnchorDto,
+};
+
 export type TradeSideDto = "BUY" | "SELL";
+
+export type TransactionAnomalyCodeDto = "price_deviation" | "excessive_fee" | "near_duplicate" | "ecod_outlier";
+
+export type TransactionAnomalyConfirmationDto = TransactionAnomalyConfirmationDto_Serialize | TransactionAnomalyConfirmationDto_Deserialize;
+
+export type TransactionAnomalyConfirmationDto_Deserialize = {
+	seq: number,
+	code: TransactionAnomalyCodeDto,
+	status: TransactionAnomalyStatusDto,
+	note?: string | null,
+	created_at: string,
+	updated_at: string,
+};
+
+export type TransactionAnomalyConfirmationDto_Serialize = {
+	seq: number,
+	code: TransactionAnomalyCodeDto,
+	status: TransactionAnomalyStatusDto,
+	note: string | null,
+	created_at: string,
+	updated_at: string,
+};
+
+export type TransactionAnomalyDto = TransactionAnomalyDto_Serialize | TransactionAnomalyDto_Deserialize;
+
+export type TransactionAnomalyDto_Deserialize = {
+	seq: number,
+	occurred_at: string,
+	event_type: string,
+	asset?: string | null,
+	layer: TransactionAnomalyLayerDto,
+	code: TransactionAnomalyCodeDto,
+	observed_value: string,
+	threshold_value: string,
+	top_feature?: EcodFeatureKindDto | null,
+	top_feature_percentile?: string | null,
+	peer_seq?: number | null,
+	confirmation?: TransactionAnomalyConfirmationDto_Deserialize | null,
+};
+
+export type TransactionAnomalyDto_Serialize = {
+	seq: number,
+	occurred_at: string,
+	event_type: string,
+	asset: string | null,
+	layer: TransactionAnomalyLayerDto,
+	code: TransactionAnomalyCodeDto,
+	observed_value: string,
+	threshold_value: string,
+	top_feature: EcodFeatureKindDto | null,
+	top_feature_percentile: string | null,
+	peer_seq: number | null,
+	confirmation: TransactionAnomalyConfirmationDto_Serialize | null,
+};
+
+export type TransactionAnomalyLayerDto = "rule" | "ecod";
+
+export type TransactionAnomalyStatusDto = "confirmed_valid" | "needs_reversal";
+
+export type UnconfirmTransactionAnomalyInput = {
+	seq: number,
+	code: TransactionAnomalyCodeDto,
+};
 
 export type UndefinedReasonDto = "no_history" | "first_day" | "zero_prior_value" | "prior_day_undefined" | "missing_price" | "replay_failed" | "arithmetic_overflow" | "gap" | "empty_portfolio" | "not_computable";
 
