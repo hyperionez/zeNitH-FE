@@ -63,7 +63,9 @@ function SignerStatus({ status }: { status: AnchorStatusDto }) {
       {status.signer.address === null ? null : (
         <p className="[overflow-wrap:anywhere]">
           {t("settings.anchor.signer.address")}{" "}
-          <span className="font-mono text-xs">{status.signer.address}</span>
+          <span className="text-xs break-all tabular-nums">
+            {status.signer.address}
+          </span>
         </p>
       )}
       {found && status.settings !== null ? (
@@ -181,7 +183,7 @@ function AnchorSettingsForm({ status }: { status: AnchorStatusDto }) {
             }}
             autoComplete="off"
             spellCheck={false}
-            className={`${inputClass} font-mono text-xs`}
+            className={`${inputClass} text-xs tabular-nums`}
           />
         </label>
       </div>
