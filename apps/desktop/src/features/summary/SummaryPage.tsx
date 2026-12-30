@@ -1,11 +1,13 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/Skeleton";
 import { signOf } from "@/lib/format";
-import { DataQualityCard } from "./DataQualityCard";
+import { DataQualityCard, type FixRequest } from "./DataQualityCard";
 import {
+  assetMarketStatsQueryOptions,
   marketSettingsQueryOptions,
   performanceOverviewQueryOptions,
+  recentEventsQueryOptions,
   summaryQueryOptions,
   valuationQueryOptions,
   verificationQueryOptions,
@@ -38,6 +40,10 @@ export function SummaryPage() {
     ...performanceOverviewQueryOptions,
     enabled: ready,
   });
+  const stats = useQuery({ ...assetMarketStatsQueryOptions, enabled: ready });
+  const events = useQuery({ ...recentEventsQueryOptions, enabled: ready });
+  const [previewing, setPreviewing] = useState(false);
+  const [fixRequest, setFixRequest] = useState<FixRequest>();
   const { report, requestRefresh } = useMarketRefresh(ready);
   const relevant = new Set([
     ...(summary.data?.positions ?? [])
@@ -62,6 +68,12 @@ export function SummaryPage() {
         failureCount: valuation.failureCount,
       }}
       performance={performance.data}
+      weekChanges={
+        Array.isArray(stats.data)
+          ? new Map(stats.data.map((entry) => [entry.asset, entry.change_7d]))
+          : undefined
+      }
+      recentEvents={events.data?.items}
       verification={verification.data}
       verificationError={verification.error}
       verifying={verification.isFetching}
@@ -81,19 +93,36 @@ export function SummaryPage() {
             <PerformanceSection
               overview={performance.data}
               error={performance.error}
+              onFix={(asset) => {
+                setFixRequest((current) => ({
+                  asset,
+                  sequence: (current?.sequence ?? 0) + 1,
+                }));
+              }}
             />
           </Suspense>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="masonry-columns overview-insights">
             <TopMovers />
-            <RebalanceCard />
-            <DataQualityCard report={report} onFixed={requestRefresh} />
+            <RebalanceCard previewing={previewing} onPreview={setPreviewing} />
+            <DataQualityCard
+              report={report}
+              onFixed={requestRefresh}
+              fixRequest={fixRequest}
+            />
             <MarketIntelCard />
           </div>
         </>
       }
       allocation={(market) => (
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <AllocationSection valuation={market} settings={settings.data} />
+          <AllocationSection
+            valuation={market}
+            settings={settings.data}
+            previewing={previewing}
+            onExitPreview={() => {
+              setPreviewing(false);
+            }}
+          />
         </Suspense>
       )}
     />
