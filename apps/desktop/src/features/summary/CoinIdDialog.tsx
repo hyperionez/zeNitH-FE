@@ -92,7 +92,7 @@ export function CoinIdDialog({
                 autoComplete="off"
                 spellCheck={false}
                 aria-describedby={`${id}-manual-hint`}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 font-mono text-sm user-invalid:border-2 user-invalid:border-destructive"
+                className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm tabular-nums user-invalid:border-2 user-invalid:border-destructive"
               />
             </div>
           ) : (
@@ -114,7 +114,7 @@ export function CoinIdDialog({
                   />
                   <span className="flex flex-col">
                     {candidate.name} ({candidate.symbol.toUpperCase()})
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {candidate.id}
                     </span>
                   </span>
