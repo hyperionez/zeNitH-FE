@@ -119,7 +119,68 @@ function LegsDialog({ plan }: { plan: RebalancePlanDto }) {
   );
 }
 
-function PlanSummary({ plan }: { plan: RebalancePlanDto }) {
+const driftLegs = 4;
+
+function driftOf(leg: RebalanceLegDto) {
+  return Math.abs(
+    Number(leg.target_weight) - Number(leg.current_weight ?? "0"),
+  );
+}
+
+function barWidth(weight: string | null) {
+  return `${String(Math.min(1, Math.max(0, Number(weight ?? "0"))) * 100)}%`;
+}
+
+function DriftBars({ legs }: { legs: RebalanceLegDto[] }) {
+  const { t } = useTranslation();
+  const largest = [...legs]
+    .sort((left, right) => driftOf(right) - driftOf(left))
+    .slice(0, driftLegs);
+  if (largest.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="flex flex-col gap-3">
+      {largest.map((leg) => (
+        <li key={leg.asset} className="flex flex-col gap-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+            <span className="font-medium">{leg.asset}</span>
+            <span className="text-muted-foreground">
+              {weightText(leg.current_weight)} →{" "}
+              {formatPercent(leg.target_weight)}
+            </span>
+            <span className="inline-flex items-baseline gap-1">
+              {signOf(leg.value_delta ?? "0") === "negative"
+                ? t("summary.rebalance.sell")
+                : t("summary.rebalance.buy")}
+              <Amount value={leg.value_delta} kind="signedUsd" />
+            </span>
+          </span>
+          <span aria-hidden="true" className="drift-track">
+            <span
+              className="drift-fill"
+              style={{ inlineSize: barWidth(leg.current_weight) }}
+            />
+            <span
+              className="drift-pin"
+              style={{ insetInlineStart: barWidth(leg.target_weight) }}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PlanSummary({
+  plan,
+  previewing,
+  onPreview,
+}: {
+  plan: RebalancePlanDto;
+  previewing: boolean;
+  onPreview?: (next: boolean) => void;
+}) {
   const { t } = useTranslation();
   const trades = plan.legs.filter(isTrade);
   const sells = trades.filter(
@@ -155,12 +216,33 @@ function PlanSummary({ plan }: { plan: RebalancePlanDto }) {
           {t("summary.rebalance.cashShort")}
         </p>
       ) : null}
+      <DriftBars legs={trades} />
+      {onPreview === undefined ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={previewing}
+          className="w-fit aria-pressed:bg-accent"
+          onClick={() => {
+            onPreview(!previewing);
+          }}
+        >
+          {t("summary.rebalance.preview")}
+        </Button>
+      )}
       <LegsDialog plan={plan} />
     </>
   );
 }
 
-export function RebalanceCard() {
+export function RebalanceCard({
+  previewing = false,
+  onPreview,
+}: {
+  previewing?: boolean;
+  onPreview?: (next: boolean) => void;
+}) {
   const { t } = useTranslation();
   const settings = useQuery(marketSettingsQueryOptions);
   const hasTarget =
@@ -181,7 +263,11 @@ export function RebalanceCard() {
             {t("summary.rebalance.noTarget")}
           </p>
         ) : (
-          <PlanSummary plan={loaded} />
+          <PlanSummary
+            plan={loaded}
+            previewing={previewing}
+            onPreview={onPreview}
+          />
         )
       }
     </InsightCard>
