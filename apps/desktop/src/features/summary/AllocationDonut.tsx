@@ -1,6 +1,12 @@
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties, type Key } from "react";
 import { useTranslation } from "react-i18next";
-import { Pie, PieChart, Tooltip } from "recharts";
+import {
+  Pie,
+  PieChart,
+  Sector,
+  Tooltip,
+  type PieSectorShapeProps,
+} from "recharts";
 import { useAmountsHidden } from "@/app/privacy";
 import { Amount } from "@/components/Amount";
 import { TableRegion } from "@/components/TableRegion";
@@ -11,7 +17,10 @@ import {
   cashAsset,
   categoryWeights,
   rankSlices,
+  restColor,
   restKey,
+  targetWeights,
+  unallocatedKey,
   weightText,
   type Slice,
 } from "./allocation";
@@ -22,22 +31,46 @@ import {
   Swatch,
   tooltipRow,
 } from "@/components/charts";
-import type { ValuationDto } from "./types";
+import type { TargetAllocation, ValuationDto } from "./types";
 
 type GroupBy = "asset" | "category";
 
-export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
+const popDistance = 9;
+
+function popStyle(midAngle: number) {
+  const radians = (-midAngle * Math.PI) / 180;
+  return {
+    "--pop-x": `${(Math.cos(radians) * popDistance).toFixed(2)}px`,
+    "--pop-y": `${(Math.sin(radians) * popDistance).toFixed(2)}px`,
+  } as CSSProperties;
+}
+
+export function AllocationDonut({
+  valuation,
+  target,
+}: {
+  valuation: ValuationDto;
+  target?: TargetAllocation;
+}) {
   const { t } = useTranslation();
   const id = useId();
   const motion = useChartEntryMotion();
   const hidden = useAmountsHidden();
   const [groupBy, setGroupBy] = useState<GroupBy>("asset");
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const slices = rankSlices(
-    groupBy === "asset" ? assetWeights(valuation) : categoryWeights(valuation),
+    target !== undefined
+      ? targetWeights(target, valuation, groupBy === "category")
+      : groupBy === "asset"
+        ? assetWeights(valuation)
+        : categoryWeights(valuation),
   );
   const labelOf = (slice: Slice) => {
     if (slice.key === restKey) {
       return t("summary.allocation.rest");
+    }
+    if (slice.key === unallocatedKey) {
+      return t("summary.target.unallocated");
     }
     if (groupBy === "category") {
       return t(`summary.categories.${categoryOf(slice.key)}`);
@@ -46,11 +79,13 @@ export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
   };
   const rows = slices.map((slice) => ({
     ...slice,
+    color: slice.key === unallocatedKey ? restColor : slice.color,
     label: labelOf(slice),
     percent: formatPercent(weightText(slice.basisPoints)),
   }));
   const total = valuation.total_value ?? valuation.priced_value;
   const largest = rows.at(0);
+  const active = rows.find((row) => row.key === activeKey);
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
@@ -85,13 +120,38 @@ export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
           aria-describedby={`${id}-summary`}
           className="relative size-52 shrink-0"
         >
-          <PieChart width={208} height={208} accessibilityLayer={false}>
+          <PieChart
+            width={208}
+            height={208}
+            accessibilityLayer={false}
+            className="allocation-chart"
+          >
             <Pie
               data={rows.map((row) => ({ ...row, fill: row.color }))}
               dataKey="basisPoints"
               nameKey="label"
-              innerRadius={68}
-              outerRadius={100}
+              innerRadius={64}
+              outerRadius={94}
+              shape={({
+                key,
+                ...props
+              }: PieSectorShapeProps & { key?: Key | null }) => (
+                <Sector
+                  key={key}
+                  {...props}
+                  className="allocation-sector"
+                  data-active={
+                    rows.at(props.index)?.key === activeKey ? "" : undefined
+                  }
+                  style={popStyle(props.midAngle ?? 0)}
+                />
+              )}
+              onMouseEnter={(_, index) => {
+                setActiveKey(rows.at(index)?.key ?? null);
+              }}
+              onMouseLeave={() => {
+                setActiveKey(null);
+              }}
               stroke="var(--background)"
               strokeWidth={2}
               isAnimationActive={motion}
@@ -113,7 +173,16 @@ export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
             />
           </PieChart>
           <p className="pointer-events-none absolute inset-0 grid place-content-center text-center text-sm font-medium">
-            {hidden ? "100%" : <Amount value={total} kind="usd" />}
+            {active !== undefined ? (
+              <span className="flex flex-col">
+                <span>{active.label}</span>
+                <span className="tabular-nums">{active.percent}</span>
+              </span>
+            ) : hidden || target !== undefined ? (
+              "100%"
+            ) : (
+              <Amount value={total} kind="usd" />
+            )}
           </p>
         </div>
         <TableRegion
@@ -132,10 +201,25 @@ export function AllocationDonut({ valuation }: { valuation: ValuationDto }) {
             {rows.map((row) => (
               <tr key={row.key}>
                 <th scope="row" className="font-normal">
-                  <span className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-sm"
+                    onFocus={() => {
+                      setActiveKey(row.key);
+                    }}
+                    onBlur={() => {
+                      setActiveKey(null);
+                    }}
+                    onPointerEnter={() => {
+                      setActiveKey(row.key);
+                    }}
+                    onPointerLeave={() => {
+                      setActiveKey(null);
+                    }}
+                  >
                     <Swatch color={row.color} />
                     {row.label}
-                  </span>
+                  </button>
                 </th>
                 <td>{row.percent}</td>
               </tr>
