@@ -64,7 +64,7 @@ export function RiskPage() {
         <div
           role="tablist"
           aria-label={t("risk.tabs.label")}
-          className="inline-flex rounded-lg border border-input p-0.5"
+          className="seg-control"
         >
           {riskTabs.map((option, index) => (
             <button
@@ -84,7 +84,7 @@ export function RiskPage() {
                 select(option);
               }}
               onKeyDown={onKeyDown}
-              className="inline-flex min-h-9 items-center rounded-md px-4 text-sm aria-selected:bg-accent aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex min-h-9 items-center px-4 text-sm aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {t(`risk.tabs.${option}`)}
             </button>
