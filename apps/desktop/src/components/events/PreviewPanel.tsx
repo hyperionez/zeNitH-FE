@@ -15,7 +15,7 @@ function held(summary: PreviewDto["before"], asset: string) {
 
 export function PreviewPanel({
   preview,
-  className = "rounded-xl bg-card px-4 pt-3 pb-1 text-card-foreground ring-1 ring-foreground/10",
+  className = "zenith-card px-4 pt-3 pb-1",
   note,
 }: {
   preview: PreviewDto;
