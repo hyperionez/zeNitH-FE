@@ -110,7 +110,7 @@ function BackupCheck() {
                   <dt className="text-muted-foreground">
                     {t("settings.backup.head")}
                   </dt>
-                  <dd className="font-mono text-xs break-all">
+                  <dd className="text-xs break-all tabular-nums">
                     {result.head_seq === null || result.head_hash === null
                       ? "-"
                       : `#${String(result.head_seq)} ${result.head_hash}`}
