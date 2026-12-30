@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -24,8 +25,10 @@ export function EventDetailView({
   failureReason,
   failureCount,
   blocked = false,
+  aside,
   ...handlers
 }: {
+  aside?: ReactNode;
   event?: EventDto;
   isPending: boolean;
   error: unknown;
@@ -54,11 +57,14 @@ export function EventDetailView({
           skeleton={<FormSkeleton fields={8} />}
         >
           {(data) => (
-            <div className="flex flex-col items-start gap-4">
-              <div className="w-full">
-                <EventDetail event={data} />
+            <div className="event-layout">
+              <div className="flex min-w-0 flex-col items-start gap-4">
+                <div className="w-full">
+                  <EventDetail event={data} />
+                </div>
+                <ReverseEvent event={data} blocked={blocked} {...handlers} />
               </div>
-              <ReverseEvent event={data} blocked={blocked} {...handlers} />
+              {aside}
             </div>
           )}
         </QueryState>
@@ -81,6 +87,7 @@ export function EventDetailPage() {
   return (
     <div className="flex flex-col gap-4">
       <EventDetailView
+        aside={event.data === undefined ? null : <EventAnchorCard seq={seq} />}
         blocked={blocked}
         event={event.data}
         isPending={event.isPending}
@@ -98,7 +105,6 @@ export function EventDetailPage() {
           });
         }}
       />
-      {event.data === undefined ? null : <EventAnchorCard seq={seq} />}
     </div>
   );
 }
