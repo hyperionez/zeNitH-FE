@@ -4,6 +4,10 @@ target
 apps/desktop/src-tauri/gen
 apps/desktop/src-tauri/binaries
 .env
+.env.*
+!.env.example
+*.tsbuildinfo
+*.zbk
 .cargo/config.toml
 *.log
 *.local
