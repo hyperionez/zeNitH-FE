@@ -49,12 +49,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           workspaces: apps/desktop/src-tauri
-      - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555
-        with:
-          ssh-private-key: ${{ secrets.BE_DEPLOY_KEY }}
-      - run: git config --global url."ssh://git@github.com/hyperionez/zeNitH-BE".insteadOf "https://github.com/hyperionez/zeNitH-BE"
       - run: cargo fetch --locked
-      - run: ssh-add -D
       - run: cargo install --locked cargo-deny@0.22.0 cargo-audit@0.23.0
       - run: cargo deny fetch db
       - run: cargo deny --locked --offline check
